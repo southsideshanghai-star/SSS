@@ -507,3 +507,14 @@ a.tab[aria-current="page"] { background: var(--ink); color: var(--bg); border-co
 .chip-btn[aria-pressed="true"] { outline: 2px solid var(--sky); }
 .admin { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
 .admin__item { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- таблицы и выноски справочника ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.ref-table { width: 100%; border-collapse: collapse; font-size: 0.92rem; font-variant-numeric: tabular-nums; }
+.ref-table th, .ref-table td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+.ref-table thead th { background: var(--surface-2); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); white-space: nowrap; }
+.ref-table tbody th { font-weight: 600; white-space: nowrap; }
+.ref-table tbody tr:last-child th, .ref-table tbody tr:last-child td { border-bottom: 0; }
+.callout { background: var(--gold-soft); border-left: 4px solid var(--gold); border-radius: var(--radius-sm); padding: 10px 14px; margin: 0; }
+.callout.bad { background: var(--bad-soft); border-left-color: var(--bad); }
+.formula { font-variant-numeric: tabular-nums; background: var(--surface-2); padding: 8px 12px; border-radius: var(--radius-sm); font-weight: 600; }

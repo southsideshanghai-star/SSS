@@ -1260,6 +1260,22 @@ ${body}`);
     <div class="field"><label for="s-list">Цены аналогов за м² (через запятую)</label><textarea id="s-list" rows="2">1300, 1350, 1400, 1420, 1500</textarea><small>Любая валюта, но одна для всех. Пример — условные цифры.</small></div>
     <div class="out" id="s-out"></div>
   </section>
+
+  <section class="card" aria-labelledby="calc-t">
+    <h2 id="calc-t" style="font-size:var(--step-1)">Налог при продаже</h2>
+    <div class="fields">
+      <div class="field"><label for="t-kind">Объект</label><select id="t-kind"><option value="residential">Жилой фонд (квартира, дом)</option><option value="nonresidential">Нежилой (офис, магазин, склад, паркинг)</option><option value="ddu">Строящийся объект (ДДУ, уступка)</option><option value="land">Участок без жилого дома</option></select></div>
+      <div class="field" id="f-t-basis"><label for="t-basis">Как получен</label><select id="t-basis"><option value="purchase">Купля-продажа, мена, отступное, приватизация</option><option value="gift">Дарение или наследство</option></select></div>
+      <div class="field" id="f-t-acq"><label for="t-acq" id="l-t-acq">Дата регистрации права</label><input id="t-acq" type="date"></div>
+      <div class="field" id="f-t-com"><label for="t-com">Дата ввода дома (если введён)</label><input id="t-com" type="date"></div>
+      <div class="field"><label for="t-sold">Дата продажи</label><input id="t-sold" type="date"></div>
+      <div class="field" id="f-t-buy"><label for="t-buy" id="l-t-buy">Цена покупки</label><input id="t-buy" type="number" inputmode="numeric" min="0" step="1000" value="50000"></div>
+      <div class="field"><label for="t-sell">Цена продажи</label><input id="t-sell" type="number" inputmode="numeric" min="0" step="1000" value="60000"></div>
+    </div>
+    <div class="out" id="t-out"></div>
+    <p class="small" id="t-rule"></p>
+    <p class="small muted">Ставка 10% по конспекту раздела VII НК КР; суммы — в одной валюте. Перед консультацией сверяйте с ГНС. <a href="#ref-taxes">Матрица и кейсы →</a></p>
+  </section>
 </div>`);
 
     const val = (id) => {
@@ -1327,9 +1343,55 @@ ${body}`);
     ["m-price", "m-down", "m-rate", "m-years"].forEach((id) => document.getElementById(id).addEventListener("input", mortgage));
     ["c-price", "c-rate", "c-share"].forEach((id) => document.getElementById(id).addEventListener("input", commission));
     ["s-area", "s-adj", "s-list"].forEach((id) => document.getElementById(id).addEventListener("input", comps));
+    const isoDate = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const now = new Date();
+    const halfYearAgo = new Date(now);
+    halfYearAgo.setMonth(halfYearAgo.getMonth() - 6);
+    document.getElementById("t-acq").value = isoDate(halfYearAgo);
+    document.getElementById("t-sold").value = isoDate(now);
+    function saleTax() {
+      const kind = document.getElementById("t-kind").value;
+      const basis = document.getElementById("t-basis").value;
+      const gift = basis === "gift" && kind !== "ddu";
+      document.getElementById("f-t-basis").hidden = kind === "ddu";
+      document.getElementById("f-t-acq").hidden = kind !== "residential";
+      document.getElementById("f-t-com").hidden = kind !== "ddu";
+      document.getElementById("f-t-buy").hidden = gift;
+      document.getElementById("l-t-acq").textContent = gift ? "Дата регистрации у дарителя или наследодателя" : "Дата регистрации права";
+      document.getElementById("l-t-buy").textContent = kind === "ddu" ? "Цена по ДДУ" : "Цена покупки";
+      const r = window.UY_TAX
+        ? window.UY_TAX.saleTax({
+            kind,
+            basis,
+            acquired: document.getElementById("t-acq").value,
+            commissioned: document.getElementById("t-com").value,
+            sold: document.getElementById("t-sold").value,
+            buyPrice: val("t-buy"),
+            sellPrice: val("t-sell")
+          })
+        : { error: "Модуль расчёта не загрузился" };
+      const rule = document.getElementById("t-rule");
+      if (r.error) {
+        out("t-out", [["Проверьте данные", r.error]]);
+        rule.textContent = "";
+        return;
+      }
+      out("t-out", [
+        ["Налог", fmt(r.tax, 2), true],
+        ["Облагаемая база", fmt(r.base)],
+        ["Ставка", r.exempt ? "освобождение" : "10%"]
+      ]);
+      rule.textContent = r.rule;
+    }
+    ["t-kind", "t-basis", "t-acq", "t-com", "t-sold", "t-buy", "t-sell"].forEach((id) => {
+      const el = document.getElementById(id);
+      el.addEventListener("input", saleTax);
+      el.addEventListener("change", saleTax);
+    });
     mortgage();
     commission();
     comps();
+    saleTax();
   }
 
   /* ================= план недели ================= */
@@ -1517,7 +1579,10 @@ ${body}`);
   /* ================= справочник ================= */
   const REF_TABS = [
     ["types", "Виды и документы"],
+    ["packages", "Пакеты по ПУД"],
     ["legal", "Юридические документы"],
+    ["taxes", "Налоги"],
+    ["newbuilds", "Новостройки"],
     ["series", "Серии и планировки"],
     ["areas", "Районы Бишкека"],
     ["regions", "Регионы"],
@@ -1527,6 +1592,9 @@ ${body}`);
   const REF_PLACEHOLDER = {
     types: "Например: госакт, дача, гараж",
     legal: "Например: доверенность",
+    packages: "Например: приватизация, развод",
+    taxes: "Например: дарение",
+    newbuilds: "Например: зелёная книга",
     series: "Например: 106",
     areas: "Например: Джал, Дзержинка",
     regions: "Например: Чолпон-Ата",
@@ -1541,6 +1609,13 @@ ${body}`);
     all.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
     return all.map((x) => `<option value="${esc(x)}" ${ui.refSeries === x ? "selected" : ""}>${esc(x)}</option>`).join("");
   }
+
+  const li = (x) => `<li>${esc(x)}</li>`;
+  const TONE = { bad: "chip--accent", gold: "chip--gold", ok: "chip--ok", sky: "chip--sky" };
+  const tableHTML = (head, rows) =>
+    `<div class="table-wrap"><table class="ref-table"><thead><tr>${head.map((h) => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead><tbody>${rows
+      .map((r) => `<tr>${r.map((c, i) => (i === 0 ? `<th scope="row">${esc(c)}</th>` : `<td>${esc(c)}</td>`)).join("")}</tr>`)
+      .join("")}</tbody></table></div>`;
 
   const kv = (pairs) =>
     `<dl class="kv">${pairs.filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
@@ -1575,20 +1650,27 @@ ${body}`);
         .join("");
     },
     series(match) {
-      const items = (C.series || []).filter((x) => match([x.name, x.floors, x.years, x.walls, x.layout, x.minus, x.where].join(" ")));
+      const items = (C.series || []).filter((x) =>
+        match(Object.keys(x).map((k) => (Array.isArray(x[k]) ? x[k].flat().join(" ") : x[k])).join(" "))
+      );
       if (!items.length) return "";
-      return `<p class="small muted">${esc(C.referenceNote || "")}</p><div class="grid">${items
+      return `<p class="small muted">${esc(C.referenceNote || "")}</p><div class="grid grid--2">${items
         .map((x) => {
           const key = seriesKey(x.name);
           const areas = (C.areas || []).filter((a) => a.housing.includes(key)).map((a) => a.name);
           return `<article class="card ref-card"><h3>${esc(x.name)}</h3>${kv([
-            ["Этажность", x.floors],
             ["Годы", x.years],
+            ["Этажность", x.floors],
             ["Стены", x.walls],
+            ["Потолки", x.ceilings],
+            ["Крыша, лифт", x.roof],
+            ["На площадке", x.perLanding],
+            ["Санузел", x.bath],
+            ["Балконы, лоджии", x.balcony],
             ["Планировка", x.layout],
             ["Минусы", x.minus],
             ["Где встречается", x.where]
-          ])}${areas.length ? `<p class="small"><a href="#ref-areas" data-pick-series="${esc(key)}">Районы с этим типом дома (${areas.length}) →</a></p>` : ""}</article>`;
+          ])}${x.rooms ? tableHTML(C.seriesRoomsHead || [], x.rooms) : ""}${areas.length ? `<p class="small"><a href="#ref-areas" data-pick-series="${esc(key)}">Районы с этим типом дома (${areas.length}) →</a></p>` : ""}</article>`;
         })
         .join("")}</div>`;
     },
@@ -1618,6 +1700,91 @@ ${body}`);
       return `${admin}<section class="stack"><div class="row" style="justify-content:space-between"><h2>Районы и народные названия${s ? " · " + esc(s) : ""}</h2>${
         s ? `<button class="btn btn--ghost" type="button" data-series="">Сбросить фильтр</button>` : ""
       }</div><p class="small muted">${esc(C.referenceNote || "")}</p>${list}</section>`;
+    },
+    packages(match) {
+      const kit = C.baseKit;
+      const ins = C.insurance;
+      const top =
+        kit && ins && match(kit.items.join(" ") + " " + [ins.title, ins.text, ins.where, ins.cost].join(" "))
+          ? `<div class="grid grid--2">
+        <article class="card ref-card"><h3>Базовый комплект для любого объекта</h3><ul class="doclist">${kit.items.map(li).join("")}</ul><p class="small muted">${esc(kit.note)}</p></article>
+        <article class="card ref-card"><div class="ref-card__head"><h3>${esc(ins.title)}</h3><span class="chip chip--accent">Каждая сделка</span></div><p>${esc(ins.text)}</p>
+          ${kv([["Где оформить", ins.where], ["Стоимость", ins.cost], ["Формат", ins.format]])}
+          <h4>Чек-лист перед Госрегистром</h4><ul class="doclist">${ins.checklist.map(li).join("")}</ul></article>
+      </div>`
+          : "";
+      const pk = (C.pudPackages || []).filter((p) =>
+        match([p.title, p.badge, p.essence, p.rule].concat(p.docs || [], p.consents || [], p.where || [], p.warnings || [], p.tips || [], p.table ? p.table.rows.flat() : []).join(" "))
+      );
+      const cards = pk
+        .map(
+          (p) => `<article class="card ref-card" id="pud-${esc(p.id)}">
+        <div class="ref-card__head"><h3>${esc(p.title)}</h3>${p.badge ? `<span class="chip ${TONE[p.tone] || ""}">${esc(p.badge)}</span>` : ""}</div>
+        <p>${esc(p.essence)}</p>
+        ${p.rule ? `<p class="callout bad"><b>Критическое правило:</b> ${esc(p.rule)}</p>` : ""}
+        ${p.docs && p.docs.length ? `<h4>Документы</h4><ul class="doclist">${p.docs.map(li).join("")}</ul>` : ""}
+        ${p.consents && p.consents.length ? `<h4>Согласия и участники</h4><ul class="doclist">${p.consents.map(li).join("")}</ul>` : ""}
+        ${p.where && p.where.length ? `<h4>Где получить справку о составе семьи</h4><ol class="doclist">${p.where.map(li).join("")}</ol>` : ""}
+        ${p.warnings && p.warnings.length ? `<h4>Важно</h4><ul class="risklist">${p.warnings.map(li).join("")}</ul>` : ""}
+        ${p.table ? tableHTML(p.table.head, p.table.rows) : ""}
+        ${(p.tips || []).map((t) => `<p class="callout">${esc(t)}</p>`).join("")}
+      </article>`
+        )
+        .join("");
+      const kr = C.childrenRules;
+      const kids = kr && match("дети ребёнок опека " + kr.rows.flat().join(" ")) ? `<section class="stack"><h2>Дети в сделке</h2>${tableHTML(kr.head, kr.rows)}</section>` : "";
+      const special = (C.specialParticipants || []).filter((x) => match(x));
+      const sp = special.length
+        ? `<section class="stack"><h2>Особые участники сделки</h2><article class="card ref-card"><ul class="risklist">${special.map(li).join("")}</ul></article></section>`
+        : "";
+      if (!top && !cards && !kids && !sp) return "";
+      return `${top}${cards ? `<div class="stack">${cards}</div>` : ""}${kids}${sp}`;
+    },
+    taxes(match) {
+      const T = C.taxRules;
+      if (!T) return "";
+      const blob = [T.intro]
+        .concat(T.payers, T.funds.map((f) => f.title + " " + f.text), T.matrix.rows.flat(), T.cases.map((c) => c.title + " " + c.text), T.notes)
+        .join(" ");
+      if (!match(blob)) return "";
+      return `<p class="small muted">По конспекту раздела VII Налогового кодекса КР. Перед консультацией клиента сверяйте с действующей редакцией и ГНС.</p>
+      <article class="card ref-card"><p>${esc(T.intro)}</p><h4>Кто платит</h4><ul class="doclist">${T.payers.map(li).join("")}</ul></article>
+      <div class="grid grid--2">${T.funds.map((f) => `<article class="card ref-card"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p></article>`).join("")}</div>
+      <section class="stack"><h2>Сводная матрица</h2>${tableHTML(T.matrix.head, T.matrix.rows)}</section>
+      <section class="stack"><div class="ref-card__head"><h2>Кейсы с расчётом</h2><a class="btn" href="#calc">Калькулятор налога →</a></div>
+        <div class="grid">${T.cases
+          .map(
+            (c) => `<article class="card ref-card"><div class="ref-card__head"><h3>${esc(c.title)}</h3><span class="chip ${c.ok ? "chip--ok" : "chip--accent"}">${esc(c.result)}</span></div>
+          <p>${esc(c.text)}</p><p class="formula small">${esc(c.calc)}</p></article>`
+          )
+          .join("")}</div></section>
+      <section class="stack"><h2>Особые случаи</h2><article class="card ref-card"><ul class="risklist">${T.notes.map(li).join("")}</ul></article></section>`;
+    },
+    newbuilds(match) {
+      const N = C.newBuilds;
+      if (!N) return "";
+      const blob = [N.intro, N.moratorium, N.price]
+        .concat(
+          N.check,
+          N.land.map((x) => x.title + " " + x.sub + " " + x.text),
+          N.permits.map((x) => x.name + " " + x.text),
+          N.materials.map((x) => x.name + " " + x.text),
+          N.heating.map((x) => x.name + " " + x.text),
+          N.classes.rows.flat()
+        )
+        .join(" ");
+      if (!match(blob)) return "";
+      const named = (arr) => `<ul class="doclist">${arr.map((x) => `<li><b>${esc(x.name)}.</b> ${esc(x.text)}</li>`).join("")}</ul>`;
+      return `<article class="card ref-card"><p>${esc(N.intro)}</p><h4>Алгоритм проверки застройщика</h4><ol class="doclist">${N.check.map(li).join("")}</ol></article>
+      <section class="stack"><h2>Статус земли</h2>
+        <div class="grid grid--2">${N.land
+          .map((x, i) => `<article class="card ref-card"><div class="ref-card__head"><h3>${esc(x.title)}</h3><span class="chip ${i ? "chip--gold" : "chip--ok"}">${esc(x.sub)}</span></div><p>${esc(x.text)}</p></article>`)
+          .join("")}</div>
+        <p class="callout">${esc(N.moratorium)}</p></section>
+      <section class="stack"><h2>Разрешительные документы СК</h2><article class="card ref-card">${named(N.permits)}</article></section>
+      <div class="grid grid--2"><article class="card ref-card"><h3>Материалы стен и каркаса</h3>${named(N.materials)}</article><article class="card ref-card"><h3>Отопление</h3>${named(N.heating)}</article></div>
+      <section class="stack"><h2>Классы жилья в Бишкеке</h2><p>${esc(N.price)}</p>${tableHTML(N.classes.head, N.classes.rows)}</section>
+      <p class="small"><a href="#ref-packages">ДДУ и уступка права требования — в разделе «Пакеты по ПУД» →</a></p>`;
     },
     regions(match) {
       const items = (C.regions || []).filter((r) => match([r.name, r.about, r.demand, r.tips].join(" ")));

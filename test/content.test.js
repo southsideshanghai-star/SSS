@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const ctx = { window: {} };
 vm.createContext(ctx);
-for (const f of ["content-course.js", "content-practice.js", "content-reference.js", "content-plan.js"]) {
+for (const f of ["content-course.js", "content-practice.js", "content-reference.js", "content-plan.js", "content-deals.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "public", "js", f), "utf8"), ctx, { filename: f });
 }
 const C = ctx.window.UY_CONTENT;
@@ -72,7 +72,7 @@ ok(new Set(terms).size === terms.length, "термины словаря не п�
 
 // план: все ссылки ведут на существующие страницы
 const modIds = new Set(C.modules.map((m) => m.id));
-const refTabs = new Set(["types", "legal", "series", "areas", "regions", "updates", "glossary"]);
+const refTabs = new Set(["types", "packages", "legal", "taxes", "newbuilds", "series", "areas", "regions", "updates", "glossary"]);
 const pages = new Set(["home", "plan", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"]);
 const caseIds = new Set(C.cases.map((c) => c.id));
 const scenarioIds = new Set(P.SCENARIOS.map((s) => s.id));
@@ -103,5 +103,25 @@ for (const d of C.plan) {
     }
   }
 }
+
+// пакеты по ПУД, налоги, новостройки (из конспектов)
+ok(C.pudPackages.length >= 8, "пакеты по видам ПУД");
+for (const p of C.pudPackages) ok(p.title && p.essence && (p.docs || []).length > 0, `пакет «${p.title}» заполнен`);
+ok(C.childrenRules.rows.length === 3, "таблица по детям");
+for (const s of C.series) if (s.rooms) for (const r of s.rooms) ok(r.length === C.seriesRoomsHead.length, `строка площадей «${s.name}: ${r[0]}» полная`);
+ok(C.newBuilds.classes.rows.length === 5, "пять классов новостроек");
+
+// налоговый калькулятор считает кейсы из конспекта так же, как в справочнике
+const TAX = require("../public/js/tax.js");
+for (const c of C.taxRules.cases) {
+  const r = TAX.saleTax(c.input);
+  const expected = Number(c.result.replace(/[^\d]/g, ""));
+  ok(!r.error && r.tax === expected, `кейс «${c.title}»: ${r.tax} = ${expected}`);
+}
+ok(TAX.saleTax({ kind: "residential", basis: "purchase", acquired: "2023-01-01", sold: "2024-01-01", buyPrice: 1, sellPrice: 11 }).tax === 1, "ровно год — ещё не освобождение");
+ok(TAX.saleTax({ kind: "ddu", sold: "2026-01-01", buyPrice: 40000, sellPrice: 50000 }).tax === 1000, "ДДУ до ввода — 10% с разницы");
+ok(TAX.saleTax({ kind: "ddu", commissioned: "2024-06-01", sold: "2026-01-01", buyPrice: 40000, sellPrice: 50000 }).tax === 0, "ДДУ через год после ввода — 0");
+ok(TAX.saleTax({ kind: "land", basis: "purchase", sold: "2026-01-01", buyPrice: 10000, sellPrice: 15000 }).tax === 500, "участок без дома — 10% всегда");
+ok(!!TAX.saleTax({ kind: "residential", basis: "purchase", acquired: "2026-01-01", sold: "2025-01-01", buyPrice: 1, sellPrice: 2 }).error, "продажа раньше покупки — ошибка");
 
 console.log(`content: ${checks} проверок пройдено`);
