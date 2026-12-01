@@ -9,7 +9,7 @@
 
   /* ================= хранилище прогресса (только этот браузер) ================= */
   const KEY = "uy-academy-v1";
-  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {} });
+  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {} });
   function load() {
     const d = defaults();
     try {
@@ -326,12 +326,14 @@
     streaming: null,
     pendingPrompt: "",
     scriptsTab: "scripts",
-    glossaryQuery: "",
+    refTab: "types",
+    refQuery: "",
+    refSeries: "",
     resetArmed: null
   };
 
   /* ================= маршрутизация ================= */
-  const NAV = ["home", "course", "tutor", "cases", "scripts", "checklists", "calc", "glossary"];
+  const NAV = ["home", "plan", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"];
 
   function route() {
     const hash = (location.hash || "#home").slice(1);
@@ -353,9 +355,17 @@
       const c = (C.cases || []).find((x) => x.id === hash.slice(5));
       navKey = "cases";
       c ? startCase(c) : renderNotFound();
+    } else if (hash.startsWith("ref-") || hash === "glossary") {
+      const tab = hash === "glossary" ? "glossary" : hash.slice(4);
+      navKey = "reference";
+      if (REF_TABS.some(([k]) => k === tab)) {
+        if (ui.refTab !== tab) ui.refQuery = "";
+        ui.refTab = tab;
+        renderReference();
+      } else renderNotFound();
     } else if (NAV.includes(hash)) {
       navKey = hash;
-      ({ home: renderHome, course: renderCourse, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc, glossary: renderGlossary })[hash]();
+      ({ home: renderHome, plan: renderPlan, course: renderCourse, reference: renderReference, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc })[hash]();
     } else {
       renderHome();
     }
@@ -411,6 +421,8 @@
   </svg>
 </section>
 
+${todayBlock()}
+
 <section class="stats" aria-label="Прогресс">
   <div class="stat"><span class="stat__value">${pct}%</span><span class="stat__label">курса пройдено</span><div class="bar" aria-hidden="true"><span style="width:${pct}%"></span></div></div>
   <div class="stat"><span class="stat__value">${done}/${lessons}</span><span class="stat__label">уроков</span></div>
@@ -437,6 +449,7 @@
     <h2>Практика</h2>
     <a class="card" href="#tutor"><h3>ИИ-тренажёр</h3><p class="muted">Ролевые игры с клиентами, экзамен, разбор объявления и наставник для вопросов.</p></a>
     <a class="card" href="#cases"><h3>Ситуации</h3><p class="muted">Звонок «без посредников», доверенность, показ, задаток — выберите лучший ответ.</p></a>
+    <a class="card" href="#ref-areas"><h3>Справочник</h3><p class="muted">Виды недвижимости и документы к ним, юридические документы, серии домов, районы Бишкека с народными названиями.</p></a>
     <a class="card" href="#calc"><h3>Калькуляторы</h3><p class="muted">Ипотечный платёж, комиссия и мини-анализ цены по аналогам.</p></a>
     ${tip ? `<div class="tip"><strong>Совет дня</strong>${esc(tip)}</div>` : ""}
   </div>
@@ -531,16 +544,30 @@
         location.hash = "#m-" + m.id + "-" + (idx + 1);
       });
     }
-    bindAskLinks();
   }
 
-  function bindAskLinks() {
-    view.querySelectorAll("[data-ask]").forEach((a) =>
-      a.addEventListener("click", () => {
-        ui.tutorMode = "mentor";
-        ui.pendingPrompt = a.getAttribute("data-ask");
-      })
-    );
+  /* Ссылки в ИИ-тренажёр: data-ask (готовый вопрос), data-tutor-mode, data-scenario, data-exam-topic, data-exam-level. */
+  function onTutorLinkClick(e) {
+    const t = e.target.closest("[data-ask], [data-tutor-mode]");
+    if (!t) return;
+    const mode = t.getAttribute("data-tutor-mode") || "mentor";
+    if (!P.MODES[mode]) return;
+    if (ui.streaming) ui.streaming.abort();
+    ui.tutorMode = mode;
+    const ask = t.getAttribute("data-ask");
+    if (ask) ui.pendingPrompt = ask;
+    const scenario = t.getAttribute("data-scenario");
+    const topic = t.getAttribute("data-exam-topic");
+    const level = t.getAttribute("data-exam-level");
+    if (scenario || topic) {
+      const chat = chatFor(mode);
+      const differs = (scenario && chat.scenarioId !== scenario) || (topic && chat.topic !== topic) || (level && chat.level !== level);
+      if (differs) chat.messages = [];
+      if (scenario) chat.scenarioId = scenario;
+      if (topic) chat.topic = topic;
+      if (level) chat.level = level;
+      save();
+    }
   }
 
   /* ================= тест ================= */
@@ -595,7 +622,6 @@
         q.picked = null;
         renderQuiz();
       });
-    bindAskLinks();
   }
 
   function renderQuizResult(m) {
@@ -1306,27 +1332,371 @@ ${body}`);
     comps();
   }
 
-  /* ================= словарь ================= */
-  function renderGlossary() {
+  /* ================= план недели ================= */
+  const PLAN = C.plan || [];
+  const KIND = {
+    read: ["Читать", "chip--sky"],
+    quiz: ["Тест", "chip--gold"],
+    ai: ["ИИ", "chip--accent"],
+    practice: ["Практика", "chip--ok"],
+    field: ["Задание", ""]
+  };
+  const pad2 = (n) => String(n).padStart(2, "0");
+  const todayISO = () => {
+    const d = new Date();
+    return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+  };
+  const parseISO = (iso) => {
+    const [y, m, d] = String(iso).split("-").map(Number);
+    return new Date(y, (m || 1) - 1, d || 1);
+  };
+
+  function planStart() {
+    if (!state.plan || typeof state.plan !== "object") state.plan = {};
+    if (!state.plan.done || typeof state.plan.done !== "object") state.plan.done = {};
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(state.plan.start || "")) {
+      state.plan.start = todayISO();
+      save();
+    }
+    return state.plan.start;
+  }
+  const planDayIndex = () => Math.round((parseISO(todayISO()) - parseISO(planStart())) / 86400000);
+  function planDayDate(i) {
+    const d = parseISO(planStart());
+    d.setDate(d.getDate() + i);
+    return d.toLocaleDateString("ru-RU", { weekday: "short", day: "numeric", month: "long" });
+  }
+  const taskDone = (t) => !!(state.plan && state.plan.done && state.plan.done[t.id]);
+  const dayDoneCount = (day) => day.tasks.filter(taskDone).length;
+  function planTotals() {
+    let all = 0, done = 0;
+    for (const d of PLAN) {
+      all += d.tasks.length;
+      done += dayDoneCount(d);
+    }
+    return { all, done };
+  }
+
+  function tutorAttrs(t) {
+    if (!t.tutor) return "";
+    const a = t.tutor;
+    return [
+      `data-tutor-mode="${esc(a.mode)}"`,
+      a.ask ? `data-ask="${esc(a.ask)}"` : "",
+      a.scenario ? `data-scenario="${esc(a.scenario)}"` : "",
+      a.topic ? `data-exam-topic="${esc(a.topic)}"` : "",
+      a.level ? `data-exam-level="${esc(a.level)}"` : ""
+    ].join(" ");
+  }
+
+  function taskHTML(t, prefix) {
+    const [label, cls] = KIND[t.kind] || ["Задача", ""];
+    const id = prefix + "-" + t.id;
+    const done = taskDone(t);
+    return `<li class="task ${done ? "is-done" : ""}">
+      <input type="checkbox" id="${id}" data-task="${esc(t.id)}" ${done ? "checked" : ""}>
+      <label for="${id}">${esc(t.text)}</label>
+      <span class="task__meta"><span class="chip ${cls}">${label}</span>${t.href ? `<a href="${esc(t.href)}" ${tutorAttrs(t)}>Открыть →</a>` : ""}</span>
+    </li>`;
+  }
+
+  function onPlanTaskChange(e) {
+    const cb = e.target && e.target.closest ? e.target.closest("input[data-task]") : null;
+    if (!cb) return;
+    planStart();
+    if (cb.checked) state.plan.done[cb.dataset.task] = true;
+    else delete state.plan.done[cb.dataset.task];
+    save();
+    const li = cb.closest(".task");
+    if (li) li.classList.toggle("is-done", cb.checked);
+    updatePlanCounters();
+  }
+
+  function updatePlanCounters() {
+    for (const d of PLAN) {
+      const n = dayDoneCount(d);
+      view.querySelectorAll(`[data-day-count="${d.id}"]`).forEach((el) => {
+        el.textContent = n + "/" + d.tasks.length;
+        el.className = "chip " + (n === d.tasks.length ? "chip--ok" : "");
+      });
+    }
+    const { all, done } = planTotals();
+    view.querySelectorAll("[data-plan-progress]").forEach((el) => (el.style.width = Math.round((done / all) * 100) + "%"));
+    view.querySelectorAll("[data-plan-count]").forEach((el) => (el.textContent = done + " из " + all));
+  }
+
+  function todayBlock() {
+    if (!PLAN.length) return "";
+    planStart();
+    const idx = planDayIndex();
+    const { all, done } = planTotals();
+    if (done === all) {
+      return `<section class="today"><div class="today__head"><div><span class="eyebrow">Интенсив · ${PLAN.length} дней</span><h2>Все задачи интенсива выполнены</h2></div><a class="btn" href="#plan">Открыть план</a></div>
+        <p class="muted">Повторяйте справочник и тренируйтесь в ИИ-тренажёре, чтобы знания не забылись.</p></section>`;
+    }
+    const late = idx >= PLAN.length;
+    let i = Math.min(Math.max(idx, 0), PLAN.length - 1);
+    if (late) i = PLAN.findIndex((d) => dayDoneCount(d) < d.tasks.length);
+    const day = PLAN[i];
+    const n = dayDoneCount(day);
+    return `<section class="today" aria-labelledby="today-h">
+      <div class="today__head">
+        <div class="stack" style="gap:4px;min-width:0">
+          <span class="eyebrow">${late ? "Осталось доделать" : "Задачи на сегодня"} · День ${i + 1} из ${PLAN.length} · ${esc(planDayDate(i))}</span>
+          <h2 id="today-h">${esc(day.theme)}</h2>
+        </div>
+        <div class="row"><span class="chip ${n === day.tasks.length ? "chip--ok" : ""}" data-day-count="${day.id}">${n}/${day.tasks.length}</span><a class="btn" href="#plan">Весь план недели</a></div>
+      </div>
+      <ul class="tasks">${day.tasks.map((t) => taskHTML(t, "ht")).join("")}</ul>
+    </section>`;
+  }
+
+  function renderPlan() {
+    planStart();
+    const idx = planDayIndex();
+    const { all, done } = planTotals();
+    const firstOpen = PLAN.findIndex((d) => dayDoneCount(d) < d.tasks.length);
+    const openIdx = idx >= 0 && idx < PLAN.length ? idx : firstOpen;
+    const status = idx >= 0 && idx < PLAN.length ? `Сегодня — день ${idx + 1} из ${PLAN.length}` : "Сроки интенсива прошли — доделайте оставшиеся задачи";
     mount(`
 <div class="page-head">
-  <span class="eyebrow">Словарь · ${(C.glossary || []).length} терминов</span>
-  <h1>Термины рынка</h1>
-  <p>Юридические понятия и профессиональный жаргон, которые встречаются в работе агента.</p>
+  <span class="eyebrow">План обучения · ${esc(planDayDate(0))} — ${esc(planDayDate(PLAN.length - 1))}</span>
+  <h1>Интенсив до конца недели</h1>
+  <p>Виды недвижимости и участки, документы к каждому виду, юридические документы, районы Бишкека и жилой фонд. Каждый день — 5–6 задач примерно на 1,5–2 часа. Отмечайте выполненное галочкой.</p>
 </div>
-<div class="field" style="max-width:420px"><label for="g-search">Поиск</label><input id="g-search" class="search" type="search" placeholder="Например: задаток" value="${esc(ui.glossaryQuery)}"></div>
-<dl class="terms" id="g-list"></dl>`);
-    const list = document.getElementById("g-list");
+<section class="plan-summary">
+  <div class="stack" style="gap:6px;min-width:0;flex:1 1 320px">
+    <div class="row" style="justify-content:space-between"><strong>${status}</strong><span class="muted small">Выполнено <span data-plan-count>${done} из ${all}</span></span></div>
+    <div class="bar"><span data-plan-progress style="width:${all ? Math.round((done / all) * 100) : 0}%"></span></div>
+  </div>
+  <button class="btn btn--ghost" type="button" id="plan-restart">Начать заново с сегодняшнего дня</button>
+</section>
+<div class="days">
+  ${PLAN.map((d, i) => {
+    const n = dayDoneCount(d);
+    const full = n === d.tasks.length;
+    const isToday = i === idx;
+    const overdue = i < idx && !full;
+    return `<details class="day ${isToday ? "is-today" : ""}" ${i === openIdx ? "open" : ""}>
+      <summary>
+        <span class="day__num ${full ? "done" : ""}">${full ? "✓" : i + 1}</span>
+        <span class="day__title"><span class="small muted">${esc(planDayDate(i))}${isToday ? " · сегодня" : ""}${overdue ? " · не завершён" : ""}</span><strong>${esc(d.theme)}</strong></span>
+        <span class="chip ${full ? "chip--ok" : ""}" data-day-count="${d.id}">${n}/${d.tasks.length}</span>
+      </summary>
+      <div class="day__body">
+        <p><b>Цель дня:</b> ${esc(d.goal)}</p>
+        <ul class="tasks">${d.tasks.map((t) => taskHTML(t, "pt")).join("")}</ul>
+        <details class="selfcheck"><summary>Вопросы для самопроверки (${d.check.length})</summary>
+          <ol>${d.check.map((c) => `<li><p>${esc(c.q)}</p><details><summary>Показать ответ</summary><p class="muted">${esc(c.a)}</p></details></li>`).join("")}</ol>
+        </details>
+      </div>
+    </details>`;
+  }).join("")}
+</div>`);
+
+    const btn = document.getElementById("plan-restart");
+    btn.addEventListener("click", () => {
+      if (ui.resetArmed !== "plan") {
+        ui.resetArmed = "plan";
+        btn.textContent = "Сбросить отметки и начать с сегодня? Нажмите ещё раз";
+        setTimeout(() => {
+          if (ui.resetArmed === "plan") {
+            ui.resetArmed = null;
+            if (btn.isConnected) btn.textContent = "Начать заново с сегодняшнего дня";
+          }
+        }, 4000);
+        return;
+      }
+      ui.resetArmed = null;
+      state.plan = { start: todayISO(), done: {} };
+      save();
+      renderPlan();
+    });
+  }
+
+  /* ================= справочник ================= */
+  const REF_TABS = [
+    ["types", "Виды и документы"],
+    ["legal", "Юридические документы"],
+    ["series", "Серии и планировки"],
+    ["areas", "Районы Бишкека"],
+    ["regions", "Регионы"],
+    ["updates", "Изменения 2026"],
+    ["glossary", "Словарь"]
+  ];
+  const REF_PLACEHOLDER = {
+    types: "Например: госакт, дача, гараж",
+    legal: "Например: доверенность",
+    series: "Например: 106",
+    areas: "Например: Джал, Дзержинка",
+    regions: "Например: Чолпон-Ата",
+    updates: "Например: адрес",
+    glossary: "Например: задаток"
+  };
+  const seriesKey = (name) => String(name).split(" (")[0];
+
+  function seriesOptions() {
+    const order = (C.series || []).map((x) => seriesKey(x.name));
+    const all = [...new Set((C.areas || []).flatMap((a) => a.housing))];
+    all.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99));
+    return all.map((x) => `<option value="${esc(x)}" ${ui.refSeries === x ? "selected" : ""}>${esc(x)}</option>`).join("");
+  }
+
+  const kv = (pairs) =>
+    `<dl class="kv">${pairs.filter(([, v]) => v).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+
+  const REF_RENDER = {
+    types(match) {
+      const items = (C.propertyTypes || []).filter((p) => match([p.title, p.group, p.what].concat(p.docs, p.risks).join(" ")));
+      if (!items.length) return "";
+      return `<div class="grid grid--2">${items
+        .map(
+          (p) => `<article class="card ref-card">
+        <div class="ref-card__head"><h3>${esc(p.title)}</h3><span class="chip">${esc(p.group)}</span></div>
+        <p>${esc(p.what)}</p>
+        <h4>Документы</h4><ul class="doclist">${p.docs.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
+        <h4>На что смотреть</h4><ul class="risklist">${p.risks.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>
+      </article>`
+        )
+        .join("")}</div>`;
+    },
+    legal(match) {
+      const groups = (C.legalDocs || [])
+        .map((g) => Object.assign({}, g, { items: g.items.filter((it) => match([g.group, it.name, it.what, it.where, it.check].join(" "))) }))
+        .filter((g) => g.items.length);
+      if (!groups.length) return "";
+      return groups
+        .map(
+          (g) => `<section class="stack ref-group"><h2>${esc(g.group)}</h2><p class="muted">${esc(g.desc)}</p>
+        <div class="grid">${g.items
+          .map((it) => `<article class="card doc-card"><h3>${esc(it.name)}</h3><p>${esc(it.what)}</p>${kv([["Где оформляют", it.where], ["Что проверить", it.check]])}</article>`)
+          .join("")}</div></section>`
+        )
+        .join("");
+    },
+    series(match) {
+      const items = (C.series || []).filter((x) => match([x.name, x.floors, x.years, x.walls, x.layout, x.minus, x.where].join(" ")));
+      if (!items.length) return "";
+      return `<p class="small muted">${esc(C.referenceNote || "")}</p><div class="grid">${items
+        .map((x) => {
+          const key = seriesKey(x.name);
+          const areas = (C.areas || []).filter((a) => a.housing.includes(key)).map((a) => a.name);
+          return `<article class="card ref-card"><h3>${esc(x.name)}</h3>${kv([
+            ["Этажность", x.floors],
+            ["Годы", x.years],
+            ["Стены", x.walls],
+            ["Планировка", x.layout],
+            ["Минусы", x.minus],
+            ["Где встречается", x.where]
+          ])}${areas.length ? `<p class="small"><a href="#ref-areas" data-pick-series="${esc(key)}">Районы с этим типом дома (${areas.length}) →</a></p>` : ""}</article>`;
+        })
+        .join("")}</div>`;
+    },
+    areas(match) {
+      const s = ui.refSeries;
+      const items = (C.areas || []).filter(
+        (a) => (!s || a.housing.includes(s)) && match([a.name, a.direction, a.about, a.buyers, a.tips].concat(a.aka, a.housing).join(" "))
+      );
+      const admin = `<section class="stack"><h2>Административные районы</h2>
+        <div class="admin">${(C.adminDistricts || []).map((d) => `<div class="admin__item"><strong>${esc(d.name)}</strong><span class="muted small">${esc(d.where)}</span></div>`).join("")}</div>
+        <p class="small muted">${esc(C.districtsNote || "")}</p></section>`;
+      const list = items.length
+        ? `<div class="grid grid--2">${items
+            .map(
+              (a) => `<article class="card ref-card">
+          <div class="ref-card__head"><h3>${esc(a.name)}</h3><span class="chip">${esc(a.direction)}</span></div>
+          <div class="aka"><span class="small muted">В народе:</span> ${a.aka.map((x) => `<span class="chip chip--gold">${esc(x)}</span>`).join(" ")}</div>
+          <div class="aka"><span class="small muted">Жилой фонд:</span> ${a.housing
+            .map((x) => `<button type="button" class="chip chip--sky chip-btn" data-series="${esc(x)}" aria-pressed="${ui.refSeries === x}">${esc(x)}</button>`)
+            .join(" ")}</div>
+          <p>${esc(a.about)}</p>
+          ${kv([["Кто покупает", a.buyers], ["Совет агенту", a.tips]])}
+        </article>`
+            )
+            .join("")}</div>`
+        : `<p class="muted">Нет районов по этому фильтру.</p>`;
+      return `${admin}<section class="stack"><div class="row" style="justify-content:space-between"><h2>Районы и народные названия${s ? " · " + esc(s) : ""}</h2>${
+        s ? `<button class="btn btn--ghost" type="button" data-series="">Сбросить фильтр</button>` : ""
+      }</div><p class="small muted">${esc(C.referenceNote || "")}</p>${list}</section>`;
+    },
+    regions(match) {
+      const items = (C.regions || []).filter((r) => match([r.name, r.about, r.demand, r.tips].join(" ")));
+      if (!items.length) return "";
+      return `<div class="grid grid--2">${items
+        .map((r) => `<article class="card ref-card"><h3>${esc(r.name)}</h3><p>${esc(r.about)}</p>${kv([["Спрос", r.demand], ["Совет агенту", r.tips]])}</article>`)
+        .join("")}</div>`;
+    },
+    updates(match) {
+      const items = (C.updates2026 || []).filter((u) => match([u.date, u.title, u.text, u.action].join(" ")));
+      if (!items.length) return "";
+      return `<p class="small muted">Собрано по сообщениям СМИ. Прежде чем советовать клиенту, откройте первоисточник и проверьте, что изменилось с тех пор.</p>
+      <div class="stack">${items
+        .map(
+          (u) => `<article class="card"><div class="ref-card__head"><h3>${esc(u.title)}</h3><span class="chip chip--sky">${esc(u.date)}</span></div>
+        <p>${esc(u.text)}</p><p><b>Что делать агенту:</b> ${esc(u.action)}</p>
+        <p class="small">Источник: ${u.sources
+          .filter((x) => /^https:\/\//.test(x.url))
+          .map((x) => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">${esc(x.title)}</a>`)
+          .join(" · ")}</p></article>`
+        )
+        .join("")}</div>`;
+    },
+    glossary(match) {
+      const all = (C.glossary || []).concat(C.glossaryExtra || []).sort((a, b) => a.term.localeCompare(b.term, "ru"));
+      const items = all.filter((g) => match(g.term + " " + g.def));
+      if (!items.length) return "";
+      return `<p class="small muted">${all.length} терминов</p><dl class="terms">${items
+        .map((g) => `<div class="term"><dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd></div>`)
+        .join("")}</dl>`;
+    }
+  };
+
+  function renderReference() {
+    const tab = REF_RENDER[ui.refTab] ? ui.refTab : "types";
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Справочник</span>
+  <h1>Справочник агента</h1>
+  <p>Виды недвижимости и документы к ним, юридические документы, серии домов, районы Бишкека с народными названиями, регионы и изменения 2026 года.</p>
+</div>
+<nav class="tabs" aria-label="Разделы справочника">${REF_TABS.map(
+      ([k, t]) => `<a class="tab" href="#ref-${k}" ${k === tab ? 'aria-current="page"' : ""}>${t}</a>`
+    ).join("")}</nav>
+<div class="ref-tools">
+  <div class="field"><label for="ref-q">Поиск в разделе</label><input id="ref-q" class="search" type="search" value="${esc(ui.refQuery)}" placeholder="${esc(REF_PLACEHOLDER[tab] || "Поиск")}"></div>
+  ${tab === "areas" ? `<div class="field"><label for="ref-series">Тип дома</label><select id="ref-series"><option value="">Все типы</option>${seriesOptions()}</select></div>` : ""}
+</div>
+<div id="ref-body" class="stack" style="gap:24px"></div>`);
+
+    const body = document.getElementById("ref-body");
+    const sel = document.getElementById("ref-series");
     const draw = () => {
-      const q = ui.glossaryQuery.trim().toLowerCase();
-      const items = (C.glossary || []).filter((g) => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
-      list.innerHTML = items.length
-        ? items.map((g) => `<div class="term"><dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd></div>`).join("")
-        : `<p class="muted">Ничего не найдено. Спросите ИИ-наставника.</p>`;
+      const q = ui.refQuery.trim().toLowerCase();
+      const match = (text) => !q || String(text).toLowerCase().includes(q);
+      body.innerHTML = REF_RENDER[tab](match) || `<p class="muted">Ничего не найдено. Попробуйте другое слово или спросите ИИ-наставника.</p>`;
+      if (sel) sel.value = ui.refSeries;
     };
-    document.getElementById("g-search").addEventListener("input", (e) => {
-      ui.glossaryQuery = e.target.value;
+    document.getElementById("ref-q").addEventListener("input", (e) => {
+      ui.refQuery = e.target.value;
       draw();
+    });
+    if (sel)
+      sel.addEventListener("change", () => {
+        ui.refSeries = sel.value;
+        draw();
+      });
+    body.addEventListener("click", (e) => {
+      const chip = e.target.closest("[data-series]");
+      if (chip) {
+        ui.refSeries = chip.getAttribute("data-series");
+        draw();
+        return;
+      }
+      const pick = e.target.closest("[data-pick-series]");
+      if (pick) {
+        ui.refSeries = pick.getAttribute("data-pick-series");
+        ui.refQuery = "";
+      }
     });
     draw();
   }
@@ -1335,6 +1705,8 @@ ${body}`);
   const disc = document.getElementById("disclaimer");
   if (disc) disc.textContent = C.disclaimer || "";
   window.addEventListener("hashchange", route);
+  view.addEventListener("click", onTutorLinkClick);
+  view.addEventListener("change", onPlanTaskChange);
   route();
   Tutor.detect();
 })();

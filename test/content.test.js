@@ -7,7 +7,7 @@ const vm = require("node:vm");
 
 const ctx = { window: {} };
 vm.createContext(ctx);
-for (const f of ["content-course.js", "content-practice.js"]) {
+for (const f of ["content-course.js", "content-practice.js", "content-reference.js", "content-plan.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", "public", "js", f), "utf8"), ctx, { filename: f });
 }
 const C = ctx.window.UY_CONTENT;
@@ -52,5 +52,56 @@ for (const mode of Object.keys(P.MODES)) {
   }
 }
 ok(P.buildInstructions("unknown") === null, "неизвестный режим отклоняется");
+
+// справочник
+ok(C.propertyTypes.length >= 10, "виды недвижимости");
+for (const t of C.propertyTypes) ok(t.docs.length >= 3 && t.risks.length >= 2 && t.what, `вид ${t.id}: документы и риски`);
+ok(C.legalDocs.length >= 5, "группы юридических документов");
+for (const g of C.legalDocs) for (const it of g.items) ok(it.name && it.what && it.where && it.check, `документ «${it.name}» заполнен`);
+ok(C.adminDistricts.length === 4, "четыре района Бишкека");
+const seriesKeys = C.series.map((x) => x.name.split(" (")[0]);
+for (const a of C.areas) {
+  ok(a.aka.length > 0 && a.housing.length > 0, `район «${a.name}»: названия и жилой фонд`);
+  for (const h of a.housing) ok(seriesKeys.includes(h), `тип дома «${h}» есть в справочнике серий`);
+}
+for (const u of C.updates2026) {
+  ok(u.sources.length > 0 && u.sources.every((x) => /^https:\/\//.test(x.url)), `источник «${u.title}» — https`);
+}
+const terms = C.glossary.concat(C.glossaryExtra).map((g) => g.term.toLowerCase());
+ok(new Set(terms).size === terms.length, "термины словаря не повторяются");
+
+// план: все ссылки ведут на существующие страницы
+const modIds = new Set(C.modules.map((m) => m.id));
+const refTabs = new Set(["types", "legal", "series", "areas", "regions", "updates", "glossary"]);
+const pages = new Set(["home", "plan", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"]);
+const caseIds = new Set(C.cases.map((c) => c.id));
+const scenarioIds = new Set(P.SCENARIOS.map((s) => s.id));
+const examTopics = new Set(["Вся программа"].concat(C.modules.map((m) => m.title)));
+const taskIds = new Set();
+ok(C.plan.length === 6, "план на 6 дней");
+for (const d of C.plan) {
+  ok(d.tasks.length >= 4 && d.check.length >= 2, `день ${d.id}: задачи и самопроверка`);
+  for (const t of d.tasks) {
+    ok(!taskIds.has(t.id), `id задачи уникален: ${t.id}`);
+    taskIds.add(t.id);
+    ok(["read", "quiz", "ai", "practice", "field"].includes(t.kind), `тип задачи ${t.id}`);
+    if (t.kind !== "field") ok(!!t.href, `у задачи ${t.id} есть ссылка`);
+    if (!t.href) continue;
+    const h = t.href.slice(1);
+    let valid = pages.has(h);
+    let m;
+    if ((m = h.match(/^m-([a-z]+)-(\d+)$/))) valid = modIds.has(m[1]) && Number(m[2]) <= C.modules.find((x) => x.id === m[1]).lessons.length;
+    else if ((m = h.match(/^quiz-([a-z]+)$/))) valid = modIds.has(m[1]);
+    else if ((m = h.match(/^ref-([a-z]+)$/))) valid = refTabs.has(m[1]);
+    else if ((m = h.match(/^case-(.+)$/))) valid = caseIds.has(m[1]);
+    ok(valid, `ссылка задачи ${t.id} ведёт на существующую страницу: ${t.href}`);
+    if (t.tutor) {
+      ok(!!P.MODES[t.tutor.mode], `режим тренажёра в ${t.id}`);
+      if (t.tutor.scenario) ok(scenarioIds.has(t.tutor.scenario), `сценарий в ${t.id}`);
+      if (t.tutor.topic) ok(examTopics.has(t.tutor.topic), `тема экзамена в ${t.id} совпадает с модулем`);
+      if (t.tutor.level) ok(P.EXAM_LEVELS.includes(t.tutor.level), `уровень экзамена в ${t.id}`);
+    }
+  }
+}
 
 console.log(`content: ${checks} проверок пройдено`);
