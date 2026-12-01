@@ -11,6 +11,15 @@
   const ICON_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.4 7.4L3.5 20.5l1.5-4.4a8.4 8.4 0 1 1 15.5-4.5z"/></svg>';
   const ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
+  // Группы мышц: ключ хранится в базе, название — на экране.
+  const MUSCLES = [['chest', 'Грудь'], ['back', 'Спина'], ['legs', 'Ноги'], ['shoulders', 'Плечи'], ['arms', 'Руки'], ['abs', 'Пресс'], ['cardio', 'Кардио'], ['stretch', 'Растяжка']];
+  const MUSCLE_NAME = Object.fromEntries(MUSCLES);
+  // Для старых записей без отметок — угадываем по заметке.
+  const MUSCLE_HINTS = [['chest', /груд|жим леж|жим лёж/i], ['back', /спин|тяг/i], ['legs', /ног|присед|ягодиц/i], ['shoulders', /плеч|дельт/i], ['arms', /рук|бицеп|трицеп/i], ['abs', /пресс/i], ['cardio', /кардио|бег|дорожк|велос|эллипс/i], ['stretch', /растяж|йог|мобил/i]];
+  const musclesOf = (s) => (s.muscles && s.muscles.length ? s.muscles : MUSCLE_HINTS.filter(([, re]) => re.test(s.note || '')).map(([k]) => k));
+  const musclesLabel = (arr) => (arr || []).map((k) => MUSCLE_NAME[k]).filter(Boolean).join(', ');
+  const sortMuscles = (arr) => MUSCLES.map(([k]) => k).filter((k) => arr.includes(k));
+
   const $ = (sel, root = document) => root.querySelector(sel);
   const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -99,6 +108,10 @@
     pendingSlot: null,
     flashId: null,
     unsub: [],
+    view: 'calendar',
+    statsMonth: today().slice(0, 7),
+    statsCache: new Map(),
+    statsSeq: 0,
   };
 
   const me = () => (S.meKey ? S.members.get(S.meKey) : null);
@@ -115,17 +128,18 @@
   // остаётся нажать «Отправить». Поэтому тексты — от первого лица.
   const linkLine = (id, label) => `\n\n${label ? label + ' 👉 ' : ''}${slotLink(id)}`;
   const noteLine = (n) => (n ? `\n📝 ${n}` : '');
+  const muscleLine = (s) => { const l = musclesLabel(s.muscles); return l ? `\n💪 ${l}` : ''; };
   const MSG = {
     created: (list) => {
       const s = list[0];
       let t = `🏋️ Предлагаю тренировку\n*${whenMsg(s)}*`;
       if (list.length > 1) t += `\n🔁 каждую неделю, ${list.length} ${plural(list.length, 'раз', 'раза', 'раз')} (до ${fmt(list[list.length - 1].date, { day: 'numeric', month: 'long' })})`;
-      return t + noteLine(s.note) + linkLine(s.id, 'Подтверди или откажись тут');
+      return t + muscleLine(s) + noteLine(s.note) + linkLine(s.id, 'Подтверди или откажись тут');
     },
     updated: (s, prev) => prev
-      ? `✏️ Тренировка перенесена\nБыло: ~${whenMsg(prev)}~\nСтало: *${whenMsg(s)}*${noteLine(s.note)}${linkLine(s.id, 'Подтверди новое время тут')}`
+      ? `✏️ Тренировка перенесена\nБыло: ~${whenMsg(prev)}~\nСтало: *${whenMsg(s)}*${muscleLine(s)}${noteLine(s.note)}${linkLine(s.id, 'Подтверди новое время тут')}`
       : `✏️ Изменение в тренировке\n*${whenMsg(s)}*${noteLine(s.note || 'заметка удалена')}${linkLine(s.id, 'Посмотреть')}`,
-    confirmed: (s) => `✅ Подтверждаю тренировку\n*${whenMsg(s)}*${noteLine(s.note)}\n\nДо встречи в зале! 💪${linkLine(s.id)}`,
+    confirmed: (s) => `✅ Подтверждаю тренировку\n*${whenMsg(s)}*${muscleLine(s)}${noteLine(s.note)}\n\nДо встречи в зале! 💪${linkLine(s.id)}`,
     declined: (s, c) => `❌ Не смогу на тренировку\n${whenMsg(s)}${c ? `\n💬 ${c}` : ''}${linkLine(s.id, 'Предложи другое время тут')}`,
     deleted: (s, wasConfirmed) => `🗑 ${wasConfirmed ? 'Отменяю тренировку' : 'Убираю своё свободное время'}\n~${whenMsg(s)}~\n\nКалендарь 👉 ${calendarLink()}`,
     about: (s) => `🏋️ Про тренировку *${whenMsg(s)}*${linkLine(s.id)}`,
@@ -221,7 +235,7 @@
     const series = repeat > 0 ? newId('r') : null;
     const list = Array.from({ length: repeat + 1 }, (_, i) => ({
       id: newId('w') + i,
-      ownerKey: S.meKey, date: addDays(body.date, 7 * i), start: body.start, end: body.end, note: body.note,
+      ownerKey: S.meKey, date: addDays(body.date, 7 * i), start: body.start, end: body.end, note: body.note, muscles: body.muscles || [],
       status: 'free', responderKey: null, responseNote: '', seriesId: series, createdAt: now, updatedAt: now,
     }));
     const saving = Promise.all(list.map(({ id, ...doc }) => write(() => S.db.collection('slots').doc(id).set(doc))));
@@ -235,19 +249,23 @@
   async function updateSlot(slot, body) {
     const timeChanged = body.date !== slot.date || body.start !== slot.start || body.end !== slot.end;
     const noteChanged = body.note !== (slot.note || '');
-    if (!timeChanged && !noteChanged) return toast('Ничего не изменилось');
+    const muscles = body.muscles || [];
+    const musclesChanged = muscles.join() !== (slot.muscles || []).join();
+    if (!timeChanged && !noteChanged && !musclesChanged) return toast('Ничего не изменилось');
     const ref = S.db.collection('slots').doc(slot.id);
     const patch = timeChanged
-      ? { date: body.date, start: body.start, end: body.end, note: body.note, status: 'free', responderKey: null, responseNote: '', updatedAt: Date.now() }
-      : { note: body.note, updatedAt: Date.now() };
+      ? { date: body.date, start: body.start, end: body.end, note: body.note, muscles, status: 'free', responderKey: null, responseNote: '', updatedAt: Date.now() }
+      : { note: body.note, muscles, updatedAt: Date.now() };
     const next = { ...slot, ...patch };
     const prev = timeChanged ? { date: slot.date, start: slot.start, end: slot.end } : null;
     const saving = write(() => ref.update(patch), { ref });
-    const url = openWhatsApp(MSG.updated(next, prev));
+    // Отметки «что качаем» — мелочь, партнёру не пишем; перенос и заметка — пишем.
+    const url = timeChanged || noteChanged ? openWhatsApp(MSG.updated(next, prev)) : null;
     await saving;
     S.flashId = slot.id;
-    logHistory('updated', next, { prev, wasStatus: slot.status });
-    afterAction('Сохранено', url);
+    if (timeChanged || noteChanged) logHistory('updated', next, { prev, wasStatus: slot.status });
+    if (url) afterAction('Сохранено', url);
+    else toast('Сохранено');
   }
 
   async function setResponse(slot, status, comment = '') {
@@ -259,6 +277,11 @@
     await saving;
     logHistory(status, next, status === 'declined' ? { comment, wasStatus: slot.status } : {});
     afterAction(status === 'confirmed' ? 'Тренировка подтверждена ✅' : 'Ответ сохранён', url);
+  }
+
+  async function saveMuscles(slot, muscles) {
+    const ref = S.db.collection('slots').doc(slot.id);
+    await write(() => ref.update({ muscles, updatedAt: Date.now() }), { ref });
   }
 
   async function deleteSlot(slot) {
@@ -289,8 +312,6 @@
     try {
       const old = await S.db.collection('history').where('createdAt', '<', Date.now() - 120 * 86400000).limit(50).get();
       for (const d of old.docs) await S.db.collection('history').doc(d.id).delete();
-      const oldSlots = await S.db.collection('slots').where('date', '<', addDays(today(), -365)).limit(50).get();
-      for (const d of oldSlots.docs) await S.db.collection('slots').doc(d.id).delete();
     } catch { /* не критично */ }
   }
 
@@ -306,6 +327,11 @@
 
   // ───────── отрисовка ─────────
   function renderAll() {
+    if (S.view === 'stats') {
+      renderPeople();
+      renderStats();
+      return;
+    }
     renderPeople();
     renderBanners();
     renderToolbar();
@@ -318,7 +344,7 @@
 
   function renderPeople() {
     const list = [...S.members.entries()].sort((a, b) => a[1].color - b[1].color);
-    let html = list.map(([k, m]) => `<span class="person c${m.color % 4}"><span class="avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>${esc(m.name)}${k === S.meKey ? ' (я)' : ''}</span>`).join('');
+    let html = list.map(([k, m]) => `<span class="person c${m.color % 4} ${k === S.meKey ? 'me' : ''}" title="${esc(m.name)}${k === S.meKey ? ' (я)' : ''}"><span class="avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span><span class="pname">${esc(m.name)}${k === S.meKey ? ' (я)' : ''}</span></span>`).join('');
     if (S.loaded.members && list.length < 2) html += '<span class="person empty">ждём партнёра</span>';
     $('#people').innerHTML = html;
   }
@@ -471,7 +497,7 @@
     return `<button type="button" class="${cls}" data-id="${esc(s.id)}" aria-label="${esc(label)}" style="top:calc(var(--hour) * ${top} + 1px);height:calc(var(--hour) * ${height} - 2px);left:calc(${col} * 100% / ${ncol} + 3px);width:calc(100% / ${ncol} - 6px)">
       <span class="slot-time">${esc(s.start)}–<wbr>${esc(s.end)}</span>
       <span class="slot-who">${icon}${esc(nameOf(s.ownerKey))}</span>
-      ${s.note ? `<span class="slot-note">${esc(s.note)}</span>` : ''}
+      ${s.note || musclesOf(s).length ? `<span class="slot-note">${esc(s.note || musclesLabel(musclesOf(s)))}</span>` : ''}
     </button>`;
   }
 
@@ -579,6 +605,12 @@
       confirmed: `<div class="status confirmed">✅ Тренировка подтверждена${responder ? ` · ${esc(responder)}` : ''}</div>`,
       declined: `<div class="status declined">❌ ${esc(responder)}: не получится${s.responseNote ? `<span class="comment">«${esc(s.responseNote)}»</span>` : ''}</div>`,
     }[s.status] || '';
+    const canTag = !!me() && (mine || s.responderKey === S.meKey) && s.status !== 'declined';
+    const tagged = musclesOf(s);
+    const musclesBlock = canTag
+      ? `<div class="muscles-edit"><div class="meta">${past || s.status === 'confirmed' ? 'Что качали — отметьте, это пойдёт в статистику' : 'Что качаем'}</div>
+           <div class="chips" id="m-edit">${MUSCLES.map(([k, n]) => `<button type="button" class="chip ${tagged.includes(k) ? 'active' : ''}" data-m="${k}" aria-pressed="${tagged.includes(k)}">${n}</button>`).join('')}</div></div>`
+      : tagged.length ? `<div class="muscles-edit"><div class="meta">Что качаем</div><div>💪 ${esc(musclesLabel(tagged))}</div></div>` : '';
     const partnerWithPhone = others().find((p) => p.phone);
     const links = [];
     if (me() && partnerWithPhone && !past) links.push(`<a class="link" href="${esc(waLink(partnerWithPhone.phone, notifyTextFor(s)))}" target="_blank" rel="noopener">💬 Написать в WhatsApp</a>`);
@@ -611,13 +643,14 @@
       actions = '<div class="actions"><button class="btn primary" type="button" id="act-who">Кто вы? Выбрать себя</button></div>';
     }
 
-    const html = `${head(mine ? 'Моё свободное время' : 'Свободное время партнёра')}
+    const html = `${head(s.status === 'confirmed' ? 'Тренировка' : mine ? 'Моё свободное время' : 'Свободное время партнёра')}
       <div class="slot-card ${colorClass(s.ownerKey)}">
         <div class="who"><i class="dot"></i>${esc(nameOf(s.ownerKey))}${mine ? ' (я)' : ''}</div>
         <div class="when">${esc(s.start)}–${esc(s.end)}<small>${rel ? `${rel}, ${esc(fmt(s.date, { weekday: 'long', day: 'numeric', month: 'long' }))}` : esc(fmtLong(s.date))}</small></div>
         ${s.note ? `<div class="note">📝 ${esc(s.note)}</div>` : ''}
       </div>
       ${status}
+      ${musclesBlock}
       ${overlap ? '<div class="match-hint">⚡ В это время у меня тоже отмечено свободное время</div>' : ''}
       ${past ? '<p class="hint" style="margin-bottom:12px">Этот день уже прошёл.</p>' : ''}
       ${links.length ? `<div class="side-links">${links.join('')}</div>` : ''}
@@ -629,6 +662,14 @@
 
     const on = (id, fn) => { const b = $('#' + id, modal); if (b) b.onclick = () => fn(b); };
     on('act-who', () => openWho());
+    $$('#m-edit [data-m]', modal).forEach((c) => (c.onclick = () => {
+      const active = !c.classList.contains('active');
+      c.classList.toggle('active', active);
+      c.setAttribute('aria-pressed', String(active));
+      const picked = sortMuscles($$('#m-edit .chip.active', modal).map((x) => x.dataset.m));
+      clearTimeout(S.muscleTimer);
+      S.muscleTimer = setTimeout(() => saveMuscles(s, picked).then(() => toast('Отмечено: ' + (musclesLabel(picked) || 'ничего'))).catch((e) => toast(e.message)), 700);
+    }));
     on('act-confirm', (b) => busy(b, async () => { await setResponse(s, 'confirmed'); closeModal(); }));
     on('act-edit', () => openForm({ slot: s }));
     on('act-propose', () => openForm({ date: s.date, start: s.start, end: s.end }));
@@ -665,7 +706,10 @@
           <button type="button" class="chip" data-dur="90">1,5 ч</button>
           <button type="button" class="chip" data-dur="120">2 ч</button>
         </div>
-        <label class="field"><span>Заметка <i>(необязательно)</i></span><input id="f-note" maxlength="200" placeholder="Например: ноги, кардио, бассейн" value="${esc(slot?.note || '')}"></label>
+        <div class="field"><span>Что качаем <i>(необязательно)</i></span>
+          <div class="chips" id="f-muscles" role="group" aria-label="Группы мышц">${MUSCLES.map(([k, n]) => `<button type="button" class="chip ${(slot ? musclesOf(slot) : []).includes(k) ? 'active' : ''}" data-m="${k}">${n}</button>`).join('')}</div>
+        </div>
+        <label class="field"><span>Заметка <i>(необязательно)</i></span><input id="f-note" maxlength="200" placeholder="Например: новый рекорд в жиме" value="${esc(slot?.note || '')}"></label>
         ${isEdit
           ? (slot.status !== 'free' ? '<div class="notice">Если изменить дату или время, подтверждение сбросится и партнёру нужно будет подтвердить заново.</div>' : '')
           : `<label class="field"><span>Повтор</span><select id="f-repeat">
@@ -686,9 +730,10 @@
     let duration = toMin(en) - toMin(st);
     const mark = () => {
       const dur = fs.value && fe.value ? toMin(fe.value) - toMin(fs.value) : 0;
-      $$('.chip', modal).forEach((c) => c.classList.toggle('active', Number(c.dataset.dur) === dur));
+      $$('[data-dur]', modal).forEach((c) => c.classList.toggle('active', Number(c.dataset.dur) === dur));
     };
-    $$('.chip', modal).forEach((c) => (c.onclick = () => {
+    $$('#f-muscles [data-m]', modal).forEach((c) => (c.onclick = () => c.classList.toggle('active')));
+    $$('[data-dur]', modal).forEach((c) => (c.onclick = () => {
       duration = Number(c.dataset.dur);
       if (fs.value) fe.value = fromMin(Math.min(toMin(fs.value) + duration, 23 * 60 + 59));
       mark();
@@ -701,7 +746,7 @@
       e.preventDefault();
       const err = $('#f-error', modal);
       err.textContent = '';
-      const body = { date: $('#f-date', modal).value, start: fs.value.slice(0, 5), end: fe.value.slice(0, 5), note: $('#f-note', modal).value.replace(/\s+/g, ' ').trim().slice(0, 200) };
+      const body = { date: $('#f-date', modal).value, start: fs.value.slice(0, 5), end: fe.value.slice(0, 5), note: $('#f-note', modal).value.replace(/\s+/g, ' ').trim().slice(0, 200), muscles: sortMuscles($$('#f-muscles .chip.active', modal).map((c) => c.dataset.m)) };
       if (!isDate(body.date)) return (err.textContent = 'Укажите дату');
       if (!isTime(body.start) || !isTime(body.end)) return (err.textContent = 'Укажите время начала и конца');
       if (toMin(body.end) <= toMin(body.start)) return (err.textContent = 'Конец должен быть позже начала');
@@ -873,6 +918,203 @@
     };
   }
 
+  // ───────── статистика (отдельная страница) ─────────
+  const MONTH_DAT = ['январю', 'февралю', 'марту', 'апрелю', 'маю', 'июню', 'июлю', 'августу', 'сентябрю', 'октябрю', 'ноябрю', 'декабрю'];
+  const MONTH_PREP = ['январе', 'феврале', 'марте', 'апреле', 'мае', 'июне', 'июле', 'августе', 'сентябре', 'октябре', 'ноябре', 'декабре'];
+  const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number); return new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); };
+  const ymLast = (ym) => addDays(ymAdd(ym, 1) + '-01', -1);
+  const monthIdx = (ym) => Number(ym.slice(5)) - 1;
+  const monthTitle = (ym) => cap(new Intl.DateTimeFormat('ru-RU', { month: 'long', timeZone: 'UTC' }).format(new Date(ym + '-01T00:00:00Z'))) + ' ' + ym.slice(0, 4);
+  const durMin = (s) => toMin(s.end) - toMin(s.start);
+  function fmtDur(min) {
+    const h = Math.floor(min / 60), m = Math.round(min % 60);
+    if (!h) return `${m} мин`;
+    return m ? `${h} ч ${m} мин` : `${h} ч`;
+  }
+  // Тренировка «состоялась», если подтверждена и уже закончилась.
+  const isDone = (s) => s.status === 'confirmed' && (s.date < today() || (s.date === today() && toMin(s.end) <= nowMinutes()));
+
+  async function slotsForMonth(ym) {
+    const start = ym + '-01', end = ymLast(ym);
+    if (start >= addDays(today(), -120)) return S.slots.filter((x) => x.date >= start && x.date <= end);
+    if (S.statsCache.has(ym)) return S.statsCache.get(ym);
+    const snap = await S.db.collection('slots').where('date', '>=', start).where('date', '<=', end).get();
+    const list = snap.docs.map((d) => validSlot(d.id, d.data())).filter(Boolean);
+    S.statsCache.set(ym, list);
+    return list;
+  }
+
+  function weekStreak(done) {
+    const weeks = new Set(done.map((x) => weekStartOf(x.date)));
+    let w = weekStartOf(today());
+    if (!weeks.has(w)) w = addDays(w, -7);
+    let n = 0;
+    while (weeks.has(w)) { n++; w = addDays(w, -7); }
+    return n;
+  }
+
+  function computeStats(list, prevList) {
+    const byTime = (a, b) => (a.date + a.start).localeCompare(b.date + b.start);
+    const done = list.filter(isDone).sort(byTime);
+    const planned = list.filter((x) => x.status === 'confirmed' && !isDone(x)).sort(byTime);
+    const minutes = done.reduce((a, x) => a + durMin(x), 0);
+    const prevDone = prevList.filter(isDone);
+    const muscles = new Map(MUSCLES.map(([k]) => [k, { count: 0, minutes: 0 }]));
+    const weekday = Array(7).fill(0);
+    const daypart = [0, 0, 0];
+    const starts = new Map();
+    const byOwner = new Map();
+    let untagged = 0;
+    for (const x of done) {
+      const ms = musclesOf(x);
+      if (!ms.length) untagged++;
+      for (const k of ms) { const m = muscles.get(k); m.count++; m.minutes += durMin(x); }
+      weekday[(new Date(x.date + 'T00:00:00Z').getUTCDay() + 6) % 7]++;
+      const st = toMin(x.start);
+      daypart[st < 12 * 60 ? 0 : st < 17 * 60 ? 1 : 2]++;
+      starts.set(x.start, (starts.get(x.start) || 0) + 1);
+      byOwner.set(x.ownerKey, (byOwner.get(x.ownerKey) || 0) + 1);
+    }
+    const topStart = [...starts.entries()].sort((a, b) => b[1] - a[1])[0] || null;
+    return {
+      done, planned, minutes, untagged, muscles, weekday, daypart, topStart, byOwner,
+      prevCount: prevDone.length, prevMinutes: prevDone.reduce((a, x) => a + durMin(x), 0),
+    };
+  }
+
+  function deltaText(diff, ym, unit) {
+    const i = monthIdx(ymAdd(ym, -1));
+    if (!diff) return `как в ${MONTH_PREP[i]}`;
+    return `${diff > 0 ? '+' : '−'}${unit(Math.abs(diff))} к ${MONTH_DAT[i]}`;
+  }
+
+  // Горизонтальные столбики: один ряд данных — один цвет, подписи и значения текстом.
+  function hbars(rows, emptyText) {
+    if (!rows.some((r) => r.value)) return `<p class="empty-note">${esc(emptyText)}</p>`;
+    const max = Math.max(...rows.map((r) => r.value));
+    return `<div class="hbars">${rows.map((r) => `
+      <div class="hbar ${r.muted ? 'muted' : ''}" title="${esc(r.title || `${r.label}: ${r.text}`)}">
+        <span class="hbar-label">${esc(r.label)}</span>
+        <span class="hbar-val">${esc(r.text)}</span>
+        <span class="hbar-track"><span class="hbar-fill" style="width:${r.value ? Math.max(3, (r.value / max) * 100) : 0}%"></span></span>
+      </div>`).join('')}</div>`;
+  }
+
+  function vbars(values, labels) {
+    const max = Math.max(1, ...values);
+    return `<div class="vbars" role="img" aria-label="${esc(values.map((v, i) => `${labels[i]}: ${v}`).join(', '))}">${values.map((v, i) => `
+      <div class="vbar" title="${esc(`${labels[i]}: ${v} ${plural(v, 'тренировка', 'тренировки', 'тренировок')}`)}">
+        <span class="vbar-num">${v || ''}</span>
+        <span class="vbar-fill" style="height:${v ? Math.max(4, (v / max) * 100) : 0}%"></span>
+        <span class="vbar-lbl">${labels[i]}</span>
+      </div>`).join('')}</div>`;
+  }
+
+  function statsHead(ym) {
+    const nextAllowed = ym < ymAdd(today().slice(0, 7), 1);
+    return `<div class="stats-head">
+      <button class="btn ghost" type="button" id="st-back">← Календарь</button>
+      <div class="week-nav">
+        <button class="icon-btn" type="button" id="st-prev" aria-label="Предыдущий месяц">‹</button>
+        <h2>${esc(monthTitle(ym))}</h2>
+        <button class="icon-btn" type="button" id="st-next" aria-label="Следующий месяц" ${nextAllowed ? '' : 'disabled'}>›</button>
+      </div>
+    </div>`;
+  }
+
+  function bindStatsHead(el) {
+    $('#st-back', el).onclick = () => setView('calendar');
+    $('#st-prev', el).onclick = () => { S.statsMonth = ymAdd(S.statsMonth, -1); renderStats(); };
+    const next = $('#st-next', el);
+    if (next) next.onclick = () => { S.statsMonth = ymAdd(S.statsMonth, 1); renderStats(); };
+  }
+
+  async function renderStats() {
+    const el = $('#stats');
+    const ym = S.statsMonth;
+    const seq = ++S.statsSeq;
+    if (!S.db) {
+      el.innerHTML = `<div class="stats-inner">${statsHead(ym)}<p class="empty-note">Статистика появится, когда календарь подключится к базе.</p></div>`;
+      return bindStatsHead(el);
+    }
+    let list, prev;
+    try {
+      [list, prev] = await Promise.all([slotsForMonth(ym), slotsForMonth(ymAdd(ym, -1))]);
+    } catch {
+      el.innerHTML = `<div class="stats-inner">${statsHead(ym)}<p class="empty-note">Не удалось загрузить данные за этот месяц. Проверьте интернет.</p></div>`;
+      return bindStatsHead(el);
+    }
+    if (seq !== S.statsSeq) return;
+    const st = computeStats(list, prev);
+    const known = new Map([...S.slots, ...[...S.statsCache.values()].flat()].map((x) => [x.id, x]));
+    const streak = weekStreak([...known.values()].filter(isDone));
+    const n = st.done.length;
+    const mp = MONTH_PREP[monthIdx(ym)];
+
+    const tiles = `<section class="tiles">
+      <div class="tile"><div class="tile-label">Тренировок</div><div class="tile-value">${n}</div><div class="tile-sub">${esc(deltaText(n - st.prevCount, ym, (v) => String(v)))}</div></div>
+      <div class="tile"><div class="tile-label">Время в зале</div><div class="tile-value">${esc(fmtDur(st.minutes))}</div><div class="tile-sub">${esc(deltaText(st.minutes - st.prevMinutes, ym, fmtDur))}</div></div>
+      <div class="tile"><div class="tile-label">В среднем</div><div class="tile-value">${n ? esc(fmtDur(Math.round(st.minutes / n))) : '—'}</div><div class="tile-sub">за одну тренировку</div></div>
+      <div class="tile"><div class="tile-label">Серия</div><div class="tile-value">${streak} ${plural(streak, 'неделя', 'недели', 'недель')}</div><div class="tile-sub">подряд с тренировками</div></div>
+    </section>`;
+
+    const muscleRows = [...st.muscles.entries()].filter(([, v]) => v.count).sort((a, b) => b[1].count - a[1].count || b[1].minutes - a[1].minutes)
+      .map(([k, v]) => ({ label: MUSCLE_NAME[k], value: v.count, text: `${v.count} ${plural(v.count, 'раз', 'раза', 'раз')} · ${fmtDur(v.minutes)}` }));
+    if (st.untagged) muscleRows.push({ label: 'Не отмечено', value: st.untagged, text: `${st.untagged} ${plural(st.untagged, 'тренировка', 'тренировки', 'тренировок')}`, muted: true });
+    const musclesCard = `<section class="card"><h3>Что качали</h3>
+      ${hbars(muscleRows, `В ${mp} пока нет прошедших тренировок.`)}
+      ${st.untagged ? '<p class="hint" style="margin-top:10px">Откройте тренировку в календаре и отметьте, что качали, — статистика станет точнее.</p>' : ''}
+    </section>`;
+
+    const whenCard = `<div class="card-row">
+      <section class="card"><h3>Дни недели</h3>${n ? vbars(st.weekday, WD) : '<p class="empty-note">Пока нет данных.</p>'}</section>
+      <section class="card"><h3>Время суток</h3>
+        ${hbars([
+          { label: 'Утро', value: st.daypart[0], text: String(st.daypart[0]), title: `Утро (до 12:00): ${st.daypart[0]}` },
+          { label: 'День', value: st.daypart[1], text: String(st.daypart[1]), title: `День (12:00–17:00): ${st.daypart[1]}` },
+          { label: 'Вечер', value: st.daypart[2], text: String(st.daypart[2]), title: `Вечер (после 17:00): ${st.daypart[2]}` },
+        ], 'Нет данных.')}
+        ${st.topStart ? `<p class="hint" style="margin-top:10px">Чаще всего начинаете в <b>${esc(st.topStart[0])}</b>.</p>` : ''}
+      </section>
+    </div>`;
+
+    const rows = [...st.done.map((x) => ({ x, planned: false })), ...st.planned.map((x) => ({ x, planned: true }))];
+    const owners = [...st.byOwner.entries()].map(([k, v]) => `<span class="${colorClass(k)}"><i class="dot"></i> ${esc(nameOf(k))} — ${v}</span>`).join(' · ');
+    const listCard = `<section class="card"><h3>Тренировки за ${esc(monthTitle(ym).split(' ')[0].toLowerCase())}</h3>
+      ${owners ? `<p class="owners">Предлагали: ${owners}</p>` : ''}
+      ${rows.length ? `<ul class="tr-list">${rows.map(({ x, planned }) => `
+        <li class="tr-row ${planned ? 'planned' : ''} ${findSlot(x.id) ? 'clickable' : ''}" data-id="${esc(x.id)}">
+          <div class="tr-date"><b>${Number(x.date.slice(8))}</b><span>${WD[(new Date(x.date + 'T00:00:00Z').getUTCDay() + 6) % 7]}</span></div>
+          <div class="tr-main">
+            <div class="tr-time">${esc(x.start)}–${esc(x.end)} · ${esc(fmtDur(durMin(x)))}${planned ? ' <span class="badge-soft">впереди</span>' : ''}</div>
+            <div class="tr-meta"><span class="${colorClass(x.ownerKey)}"><i class="dot"></i> ${esc(nameOf(x.ownerKey))}</span>${musclesOf(x).length ? ` · ${esc(musclesLabel(musclesOf(x)))}` : ''}${x.note ? ` · ${esc(x.note)}` : ''}</div>
+          </div>
+        </li>`).join('')}</ul>` : `<p class="empty-note">В ${mp} тренировок пока нет. Подтверждённые тренировки появятся здесь.</p>`}
+    </section>`;
+
+    el.innerHTML = `<div class="stats-inner">${statsHead(ym)}${tiles}${musclesCard}${whenCard}${listCard}</div>`;
+    bindStatsHead(el);
+    $$('.tr-row.clickable', el).forEach((li) => (li.onclick = () => { setView('calendar'); goToSlot(li.dataset.id); }));
+  }
+
+  function setView(v) {
+    S.view = v;
+    const stats = v === 'stats';
+    $('#stats').hidden = !stats;
+    for (const sel of ['#banners', '.toolbar', '#daystrip', '#calendar']) $(sel).hidden = stats;
+    const btn = $('#btn-stats');
+    btn.classList.toggle('active', stats);
+    btn.setAttribute('aria-pressed', String(stats));
+    if (stats) {
+      $('#fab').hidden = true;
+      $('#stats').scrollTop = 0;
+      renderStats();
+    } else {
+      S.scrollPending = true;
+      renderAll();
+    }
+  }
+
   // ───────── подключение к базе ─────────
   async function connectFirebase(config, calId) {
     const [{ initializeApp }, F] = await Promise.all([
@@ -905,7 +1147,7 @@
 
   function validSlot(id, d) {
     return d && isDate(d.date) && isTime(d.start) && isTime(d.end) && typeof d.ownerKey === 'string'
-      ? { id, ownerKey: d.ownerKey, date: d.date, start: d.start, end: d.end, note: typeof d.note === 'string' ? d.note : '', status: ['free', 'confirmed', 'declined'].includes(d.status) ? d.status : 'free', responderKey: typeof d.responderKey === 'string' ? d.responderKey : null, responseNote: typeof d.responseNote === 'string' ? d.responseNote : '', createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0 }
+      ? { id, ownerKey: d.ownerKey, date: d.date, start: d.start, end: d.end, note: typeof d.note === 'string' ? d.note : '', status: ['free', 'confirmed', 'declined'].includes(d.status) ? d.status : 'free', responderKey: typeof d.responderKey === 'string' ? d.responderKey : null, responseNote: typeof d.responseNote === 'string' ? d.responseNote : '', muscles: Array.isArray(d.muscles) ? sortMuscles(d.muscles.filter((k) => MUSCLE_NAME[k])) : [], createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0 }
       : null;
   }
 
@@ -997,6 +1239,7 @@
   $('#add').onclick = () => openForm({});
   $('#fab').onclick = () => openForm({});
   $('#btn-history').onclick = openHistory;
+  $('#btn-stats').onclick = () => setView(S.view === 'stats' ? 'calendar' : 'stats');
   $('#btn-settings').onclick = openSettings;
   MOBILE.addEventListener('change', () => { S.scrollPending = true; renderAll(); });
   window.addEventListener('hashchange', () => {
@@ -1004,7 +1247,7 @@
     if (p.get('c') && p.get('c') !== S.calId) return location.reload();
     if (p.get('slot')) { const id = p.get('slot'); cleanHash(); goToSlot(id); }
   });
-  setInterval(() => { if (!document.hidden && !S.modal) renderCalendar(); }, 60000);
+  setInterval(() => { if (!document.hidden && !S.modal && S.view === 'calendar') renderCalendar(); }, 60000);
 
   let touch = null;
   const cal = $('#calendar');

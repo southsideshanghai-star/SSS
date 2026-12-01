@@ -296,6 +296,65 @@ details.cmb { border: 1px solid var(--line); border-radius: 12px; padding: 10px 
 details.cmb summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; }
 code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; padding: 2px 6px; border-radius: 6px; background: var(--surface); border: 1px solid var(--line); word-break: break-word; }
+
+/* ───────── статистика ───────── */
+.icon-btn.active { background: var(--ink); color: var(--ink-text); }
+.stats { --bar: var(--ink); flex: 1 1 auto; min-height: 0; overflow-y: auto; padding-top: 12px; padding-bottom: 28px; }
+.stats-inner { max-width: 980px; margin: 0 auto; display: grid; gap: 14px; }
+.stats-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stats-head .week-nav h2 { min-width: 14ch; }
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; min-width: 0; }
+.tile-label { font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.tile-value { font-family: var(--font-display); font-weight: 700; font-size: 22px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.tile-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; min-width: 0; }
+.card h3 { margin: 0 0 12px; font-size: 15px; }
+.card-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.empty-note { margin: 0; color: var(--muted); font-size: 14px; }
+.hbars { display: grid; gap: 12px; }
+.hbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label val" "track track"; align-items: baseline; gap: 4px 10px; font-size: 13px; }
+.hbar-label { grid-area: label; }
+.hbar-val { grid-area: val; }
+.hbar-track { grid-area: track; display: block; }
+.hbar-label { font-weight: 600; }
+.hbar-track { height: 10px; border-radius: 0 4px 4px 0; background: var(--line-soft); overflow: hidden; }
+.hbar-fill { display: block; height: 100%; background: var(--bar); border-radius: 0 4px 4px 0; }
+.hbar.muted .hbar-fill { background: var(--muted); opacity: .45; }
+.hbar.muted .hbar-label { color: var(--muted); font-weight: 500; }
+.hbar-val { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vbars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; height: 150px; align-items: end; border-bottom: 1px solid var(--line); padding-bottom: 0; }
+.vbar { height: 100%; display: grid; grid-template-rows: 18px 1fr; justify-items: center; align-items: end; position: relative; }
+.vbar-num { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; align-self: end; }
+.vbar-fill { width: 62%; max-width: 30px; background: var(--bar); border-radius: 4px 4px 0 0; align-self: end; }
+.vbar-lbl { position: absolute; bottom: -20px; font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+.vbars + * { margin-top: 26px; }
+.card .vbars { margin-bottom: 22px; }
+.owners { margin: -4px 0 10px; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.owners .dot, .tr-meta .dot { width: 8px; height: 8px; }
+.tr-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.tr-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 12px; align-items: center; padding: 8px 6px; border-radius: 10px; }
+.tr-row.clickable { cursor: pointer; }
+.tr-row.clickable:hover { background: var(--surface-2); }
+.tr-row.planned { opacity: .72; }
+.tr-date { display: grid; justify-items: center; line-height: 1.1; }
+.tr-date b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.tr-date span { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+.tr-time { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tr-meta { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.badge-soft { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--text); font-size: 12px; font-weight: 600; margin-left: 4px; }
+.muscles-edit { margin-bottom: 14px; display: grid; gap: 8px; }
+.muscles-edit .chips .chip { min-height: 32px; padding: 0 12px; font-size: 13px; }
+@media (max-width: 760px) {
+  .tiles { grid-template-columns: 1fr 1fr; }
+  .card-row { grid-template-columns: 1fr; }
+  .tile-value { font-size: 19px; }
+  .stats-head .week-nav h2 { min-width: 0; }
+  .person { padding: 2px; }
+  .person .pname { display: none; }
+  .person.me .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--c); }
+  .people { gap: 8px; padding: 0 4px; }
+}
 </style>
 </head>
 <body>
@@ -307,6 +366,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
     </div>
     <div class="people" id="people"></div>
     <div class="top-actions">
+      <button class="icon-btn" id="btn-stats" type="button" title="Статистика" aria-label="Статистика" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 20h18"/><path d="M6 16v-5"/><path d="M11 16V6"/><path d="M16 16v-8"/></svg></button>
       <button class="icon-btn" id="btn-history" type="button" title="История изменений" aria-label="История изменений"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
       <button class="icon-btn" id="btn-settings" type="button" title="Настройки и ссылка для партнёра" aria-label="Настройки и ссылка для партнёра"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
     </div>
@@ -325,6 +385,7 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
   </nav>
   <div class="daystrip gx" id="daystrip"></div>
   <main class="calendar gx" id="calendar"></main>
+  <main class="stats gx" id="stats" hidden></main>
 </div>
 <button class="fab" id="fab" type="button" aria-label="Добавить свободное время">+</button>
 <div id="modal-root" hidden></div>
