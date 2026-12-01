@@ -1,5 +1,5 @@
 // Тренировки вдвоём — сайт без сервера: страница на GitHub Pages, общая база Firebase,
-// уведомления в WhatsApp через CallMeBot (или кнопкой «Отправить» со ссылкой wa.me).
+// уведомления: после каждого изменения сайт открывает WhatsApp с готовым сообщением партнёру.
 (() => {
   'use strict';
 
@@ -8,7 +8,6 @@
   const HOUR_END = 24;
   const MOBILE = window.matchMedia('(max-width: 760px)');
   const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
-  const CMB_HELP = 'https://www.callmebot.com/blog/free-api-whatsapp-messages/';
   const ICON_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.4 7.4L3.5 20.5l1.5-4.4a8.4 8.4 0 1 1 15.5-4.5z"/></svg>';
   const ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
 
@@ -112,35 +111,46 @@
   const meStorageKey = () => `gymcal:${S.calId}:me`;
 
   // ───────── WhatsApp ─────────
-  /** Отправка через CallMeBot прямо из браузера. Ответ сервиса недоступен (no-cors), поэтому
-   *  «отправлено» означает «запрос ушёл». */
-  async function sendCallMeBot(phone, apikey, text) {
-    const url = `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent('+' + phone)}&text=${encodeURIComponent(text)}&apikey=${encodeURIComponent(apikey)}`;
-    try {
-      await fetch(url, { mode: 'no-cors', cache: 'no-store', referrerPolicy: 'no-referrer' });
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  const linkLine = (id, label) => `\n\n${label ? label + ': ' : ''}${slotLink(id)}`;
+  // Сообщение уходит с WhatsApp самого человека: сайт открывает чат с партнёром и готовым текстом,
+  // остаётся нажать «Отправить». Поэтому тексты — от первого лица.
+  const linkLine = (id, label) => `\n\n${label ? label + ' 👉 ' : ''}${slotLink(id)}`;
   const noteLine = (n) => (n ? `\n📝 ${n}` : '');
   const MSG = {
-    created: (who, list) => {
+    created: (list) => {
       const s = list[0];
-      let t = `🏋️ ${who}: есть время для тренировки\n*${whenMsg(s)}*`;
+      let t = `🏋️ Предлагаю тренировку\n*${whenMsg(s)}*`;
       if (list.length > 1) t += `\n🔁 каждую неделю, ${list.length} ${plural(list.length, 'раз', 'раза', 'раз')} (до ${fmt(list[list.length - 1].date, { day: 'numeric', month: 'long' })})`;
-      return t + noteLine(s.note) + linkLine(s.id, 'Подтвердить');
+      return t + noteLine(s.note) + linkLine(s.id, 'Подтверди или откажись тут');
     },
-    updated: (who, s, prev) => prev
-      ? `✏️ ${who}: время тренировки изменено\nБыло: ~${whenMsg(prev)}~\nСтало: *${whenMsg(s)}*${noteLine(s.note)}${linkLine(s.id, 'Подтвердить')}`
-      : `✏️ ${who}: изменена заметка к тренировке\n*${whenMsg(s)}*${noteLine(s.note || '(без заметки)')}${linkLine(s.id)}`,
-    confirmed: (who, s) => `✅ ${who}: тренировка подтверждена\n*${whenMsg(s)}*${noteLine(s.note)}\n\nДо встречи в зале! 💪${linkLine(s.id)}`,
-    declined: (who, s, c) => `❌ ${who}: не получится\n${whenMsg(s)}${c ? `\n💬 «${c}»` : ''}${linkLine(s.id)}`,
-    deleted: (who, s, wasConfirmed) => `🗑 ${who}: ${wasConfirmed ? 'тренировка отменена' : 'свободное время удалено'}\n~${whenMsg(s)}~\n\n${calendarLink()}`,
-    about: (who, s) => `🏋️ ${who}: про тренировку *${whenMsg(s)}*${linkLine(s.id)}`,
+    updated: (s, prev) => prev
+      ? `✏️ Тренировка перенесена\nБыло: ~${whenMsg(prev)}~\nСтало: *${whenMsg(s)}*${noteLine(s.note)}${linkLine(s.id, 'Подтверди новое время тут')}`
+      : `✏️ Изменение в тренировке\n*${whenMsg(s)}*${noteLine(s.note || 'заметка удалена')}${linkLine(s.id, 'Посмотреть')}`,
+    confirmed: (s) => `✅ Подтверждаю тренировку\n*${whenMsg(s)}*${noteLine(s.note)}\n\nДо встречи в зале! 💪${linkLine(s.id)}`,
+    declined: (s, c) => `❌ Не смогу на тренировку\n${whenMsg(s)}${c ? `\n💬 ${c}` : ''}${linkLine(s.id, 'Предложи другое время тут')}`,
+    deleted: (s, wasConfirmed) => `🗑 ${wasConfirmed ? 'Отменяю тренировку' : 'Убираю своё свободное время'}\n~${whenMsg(s)}~\n\nКалендарь 👉 ${calendarLink()}`,
+    about: (s) => `🏋️ Про тренировку *${whenMsg(s)}*${linkLine(s.id)}`,
   };
+
+  const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+
+  /** Ссылка на чат с партнёром и готовым текстом. Если номера партнёра ещё нет — WhatsApp предложит выбрать контакт. */
+  function partnerChatLink(message) {
+    const partner = others().find((p) => p.phone);
+    return partner ? waLink(partner.phone, message) : `https://wa.me/?text=${encodeURIComponent(message)}`;
+  }
+
+  /** Открыть WhatsApp. Вызывать прямо из нажатия кнопки (до любых await), иначе браузер заблокирует переход.
+   *  На телефоне ссылка wa.me открывает приложение WhatsApp, а календарь остаётся на месте;
+   *  на компьютере WhatsApp открывается в новой вкладке. */
+  function openWhatsApp(message) {
+    const url = partnerChatLink(message);
+    if (!isPhone()) {
+      const w = window.open(url, '_blank');
+      if (w) { try { w.opener = null; } catch { /* ignore */ } return url; }
+    }
+    location.href = url;
+    return url;
+  }
 
   // ───────── всплывающие сообщения ─────────
   function toast(text, { sub, actions = [], timeout = 5000 } = {}) {
@@ -157,26 +167,13 @@
     setTimeout(remove, timeout);
   }
 
-  /** После действия: автоматически отправить партнёру сообщение в WhatsApp (CallMeBot)
-   *  или предложить кнопку «Отправить» (wa.me). */
-  async function afterAction(done, message) {
-    const partners = others();
-    if (!partners.length) return toast(done, { sub: 'Партнёр ещё не присоединился — отправьте ему ссылку на календарь (кнопка ⚙).', timeout: 8000 });
-    const auto = partners.filter((p) => p.phone && p.cmbKey);
-    const manual = partners.filter((p) => p.phone && !p.cmbKey);
-    const none = partners.filter((p) => !p.phone);
-    const results = await Promise.all(auto.map((p) => sendCallMeBot(p.phone, p.cmbKey, message)));
-    const sent = auto.filter((_, i) => results[i]);
-    const failed = auto.filter((_, i) => !results[i]);
-    const targets = [...manual, ...failed];
-    const subs = [];
-    if (sent.length) subs.push(`✓ Уведомление ушло в WhatsApp: ${sent.map((p) => p.name).join(', ')}`);
-    if (targets.length) subs.push(`Сообщите в WhatsApp: ${targets.map((p) => p.name).join(', ')}`);
-    if (none.length) subs.push(`${none.map((p) => p.name).join(', ')}: WhatsApp не подключён`);
+  /** Подсказка после действия: WhatsApp уже открыт; кнопка — если он не открылся. */
+  function afterAction(done, url) {
+    const partner = others().find((p) => p.phone);
     toast(done, {
-      sub: subs.join(' · '),
-      actions: targets.map((t) => ({ label: targets.length > 1 ? t.name : 'Отправить', href: waLink(t.phone, message) })),
-      timeout: targets.length ? 20000 : 6000,
+      sub: partner ? 'Открыт WhatsApp с готовым сообщением партнёру — нажмите «Отправить».' : 'Открыт WhatsApp — выберите партнёра и отправьте сообщение.',
+      actions: [{ label: 'Открыть ещё раз', href: url }],
+      timeout: 12000,
     });
   }
 
@@ -217,6 +214,8 @@
   }
 
   // ───────── действия ─────────
+  // Все данные известны заранее (id создаются на устройстве), поэтому порядок такой:
+  // запускаем запись → сразу открываем WhatsApp (ещё внутри нажатия) → ждём подтверждения записи.
   async function createSlots(body, repeat) {
     const now = Date.now();
     const series = repeat > 0 ? newId('r') : null;
@@ -225,10 +224,12 @@
       ownerKey: S.meKey, date: addDays(body.date, 7 * i), start: body.start, end: body.end, note: body.note,
       status: 'free', responderKey: null, responseNote: '', seriesId: series, createdAt: now, updatedAt: now,
     }));
-    await Promise.all(list.map(({ id, ...doc }) => write(() => S.db.collection('slots').doc(id).set(doc))));
+    const saving = Promise.all(list.map(({ id, ...doc }) => write(() => S.db.collection('slots').doc(id).set(doc))));
+    const url = openWhatsApp(MSG.created(list));
+    await saving;
     S.flashId = list[0].id;
     logHistory('created', list[0], { count: list.length });
-    afterAction(list.length > 1 ? `Добавлено на ${list.length} ${plural(list.length, 'неделю', 'недели', 'недель')}` : 'Добавлено', MSG.created(me().name, list));
+    afterAction(list.length > 1 ? `Добавлено на ${list.length} ${plural(list.length, 'неделю', 'недели', 'недель')}` : 'Добавлено', url);
   }
 
   async function updateSlot(slot, body) {
@@ -239,38 +240,43 @@
     const patch = timeChanged
       ? { date: body.date, start: body.start, end: body.end, note: body.note, status: 'free', responderKey: null, responseNote: '', updatedAt: Date.now() }
       : { note: body.note, updatedAt: Date.now() };
-    await write(() => ref.update(patch), { ref });
     const next = { ...slot, ...patch };
     const prev = timeChanged ? { date: slot.date, start: slot.start, end: slot.end } : null;
+    const saving = write(() => ref.update(patch), { ref });
+    const url = openWhatsApp(MSG.updated(next, prev));
+    await saving;
     S.flashId = slot.id;
     logHistory('updated', next, { prev, wasStatus: slot.status });
-    afterAction('Сохранено', MSG.updated(me().name, next, prev));
+    afterAction('Сохранено', url);
   }
 
   async function setResponse(slot, status, comment = '') {
     const ref = S.db.collection('slots').doc(slot.id);
     const patch = { status, responderKey: S.meKey, responseNote: comment, updatedAt: Date.now() };
-    await write(() => ref.update(patch), { ref });
     const next = { ...slot, ...patch };
+    const saving = write(() => ref.update(patch), { ref });
+    const url = openWhatsApp(status === 'confirmed' ? MSG.confirmed(next) : MSG.declined(next, comment));
+    await saving;
     logHistory(status, next, status === 'declined' ? { comment, wasStatus: slot.status } : {});
-    if (status === 'confirmed') afterAction('Тренировка подтверждена ✅', MSG.confirmed(me().name, next));
-    else afterAction('Ответ сохранён', MSG.declined(me().name, next, comment));
+    afterAction(status === 'confirmed' ? 'Тренировка подтверждена ✅' : 'Ответ сохранён', url);
   }
 
   async function deleteSlot(slot) {
-    await write(() => S.db.collection('slots').doc(slot.id).delete());
+    const saving = write(() => S.db.collection('slots').doc(slot.id).delete());
+    const url = slot.date >= today() ? openWhatsApp(MSG.deleted(slot, slot.status === 'confirmed')) : null;
+    await saving;
     logHistory('deleted', slot, { wasStatus: slot.status });
-    if (slot.date >= today()) afterAction('Удалено', MSG.deleted(me().name, slot, slot.status === 'confirmed'));
+    if (url) afterAction('Удалено', url);
     else toast('Удалено');
   }
 
-  async function saveProfile({ name, phone, cmbKey }) {
+  async function saveProfile({ name, phone }) {
     const key = S.meKey || newId('m');
     const existing = S.members.get(key);
     const used = new Set([...S.members.entries()].filter(([k]) => k !== key).map(([, m]) => m.color));
     let color = existing?.color;
     if (color === undefined) { color = 0; while (used.has(color)) color++; }
-    const doc = { name, phone, cmbKey, color, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+    const doc = { name, phone, color, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
     await write(() => S.db.collection('members').doc(key).set(doc));
     S.meKey = key;
     LS.set(meStorageKey(), key);
@@ -328,9 +334,6 @@
     if (me()) {
       if (others().length === 0) {
         out.push('<div class="banner"><div class="grow"><div class="banner-title">Пригласите партнёра</div>Отправьте ему ссылку на этот календарь — он откроет её в браузере, без регистрации.</div><button class="btn primary" type="button" data-act="share">Отправить ссылку</button></div>');
-      }
-      if (!me().cmbKey) {
-        out.push('<div class="banner"><div class="grow"><div class="banner-title">Включите автоматические сообщения</div>Пока партнёру придётся нажимать «Отправить». С ключом CallMeBot уведомления будут приходить вам сами.</div><button class="btn" type="button" data-act="profile">Настроить</button></div>');
       }
       const todays = S.slots.filter((s) => s.date === t && s.status === 'confirmed' && toMin(s.end) > nowMinutes()).sort((a, b) => toMin(a.start) - toMin(b.start));
       if (todays.length) out.push(`<div class="banner ok"><div class="grow"><span class="banner-title">💪 Сегодня тренировка:</span> ${todays.map((s) => `${s.start}–${s.end}`).join(', ')}</div></div>`);
@@ -556,10 +559,10 @@
 
   function notifyTextFor(s) {
     const mine = s.ownerKey === S.meKey;
-    if (mine && s.status === 'free') return MSG.created(me().name, [s]);
-    if (s.responderKey === S.meKey && s.status === 'confirmed') return MSG.confirmed(me().name, s);
-    if (s.responderKey === S.meKey && s.status === 'declined') return MSG.declined(me().name, s, s.responseNote);
-    return MSG.about(me().name, s);
+    if (mine && s.status === 'free') return MSG.created([s]);
+    if (s.responderKey === S.meKey && s.status === 'confirmed') return MSG.confirmed(s);
+    if (s.responderKey === S.meKey && s.status === 'declined') return MSG.declined(s, s.responseNote);
+    return MSG.about(s);
   }
 
   function renderSlotModal(s, { keep = false } = {}) {
@@ -671,7 +674,7 @@
               <option value="3">Каждую неделю — 4 недели</option>
               <option value="7">Каждую неделю — 8 недель</option>
             </select></label>`}
-        <p class="hint">💬 ${esc(who)} получит сообщение в WhatsApp.</p>
+        <p class="hint">💬 После сохранения откроется WhatsApp с готовым сообщением ${partners.length ? 'партнёру' : '— выберите в нём партнёра'}. Останется нажать «Отправить».</p>
         <p class="error" id="f-error" role="alert"></p>
         <div class="actions">
           <button type="button" class="btn ghost" data-dismiss>Отмена</button>
@@ -742,29 +745,16 @@
     $('#who-new', modal).onclick = () => openProfile({ fresh: true });
   }
 
-  // Профиль: имя, WhatsApp, ключ CallMeBot для автоматических сообщений
+  // Профиль: имя и номер WhatsApp (на него партнёр будет писать из календаря)
   function openProfile({ fresh = false } = {}) {
     if (!S.db) return;
     const m = fresh ? null : me();
     const modal = openModal(`${head(m ? 'Профиль и WhatsApp' : 'Добро пожаловать 👋')}
-      ${m ? '' : '<p class="lead">Это общий календарь тренировок на двоих. Укажите имя и номер WhatsApp — туда будут приходить сообщения, когда партнёр что-то меняет.</p>'}
+      ${m ? '' : '<p class="lead">Это общий календарь тренировок на двоих. Укажите имя и номер WhatsApp — когда партнёр что-то меняет, его WhatsApp сразу откроет чат с вами и готовым сообщением.</p>'}
       <form id="profile-form" class="stack" novalidate>
         <label class="field"><span>Как вас зовут</span><input id="p-name" maxlength="40" autocomplete="given-name" placeholder="Например: Алексей" value="${esc(m?.name || '')}" required></label>
         <label class="field"><span>Номер WhatsApp</span><input id="p-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 123-45-67" value="${m?.phone ? '+' + esc(m.phone) : ''}" required></label>
-        <details class="cmb" ${m && !m.cmbKey ? 'open' : ''}>
-          <summary>Автоматические сообщения в WhatsApp ${m?.cmbKey ? '<span class="pill on">включены</span>' : '<span class="pill off">рекомендуем</span>'}</summary>
-          <div class="stack" style="margin-top:10px">
-            <p class="hint">Бесплатный сервис CallMeBot будет присылать вам в WhatsApp сообщения о каждом изменении партнёра. Настройка — один раз, около минуты:</p>
-            <ol class="steps">
-              <li>Откройте <a class="link" href="${CMB_HELP}" target="_blank" rel="noopener">инструкцию CallMeBot</a> и добавьте номер бота в контакты телефона.</li>
-              <li>Отправьте этому контакту в WhatsApp фразу:<br><code id="cmb-phrase">I allow callmebot to send me messages</code> <button type="button" class="link" id="cmb-copy">копировать</button></li>
-              <li>Бот ответит сообщением с ключом <b>APIKEY</b> — вставьте его сюда.</li>
-            </ol>
-            <label class="field"><span>Ключ CallMeBot (APIKEY)</span><input id="p-cmb" inputmode="numeric" autocomplete="off" placeholder="Например: 1234567" value="${esc(m?.cmbKey || '')}"></label>
-            <div><button type="button" class="btn" id="cmb-test">${ICON_CHAT} Прислать себе проверочное сообщение</button></div>
-          </div>
-        </details>
-        <p class="hint">Номер и ключ видит только партнёр — у кого есть ссылка на этот календарь.</p>
+        <p class="hint">Номер видит только партнёр — у кого есть ссылка на этот календарь.</p>
         <p class="error" id="p-error" role="alert"></p>
         <div class="actions">
           <button type="button" class="btn ghost" data-dismiss>${m ? 'Отмена' : 'Позже'}</button>
@@ -777,31 +767,20 @@
       if (phone.length === 11 && phone.startsWith('8')) phone = '7' + phone.slice(1);
       return phone;
     };
-    const readKey = () => $('#p-cmb', modal).value.trim().replace(/\s+/g, '').slice(0, 40);
-    $('#cmb-copy', modal).onclick = () => navigator.clipboard?.writeText($('#cmb-phrase', modal).textContent).then(() => toast('Фраза скопирована'), () => toast('Выделите фразу и скопируйте'));
-    $('#cmb-test', modal).onclick = async () => {
-      const phone = readPhone();
-      const key = readKey();
-      if (phone.length < 10 || !key) return toast('Сначала укажите номер и ключ CallMeBot');
-      await sendCallMeBot(phone, key, '✅ Календарь тренировок: автоматические сообщения подключены.');
-      toast('Проверочное сообщение отправлено', { sub: 'Если через минуту оно не пришло — проверьте номер и ключ.' });
-    };
     $('#profile-form', modal).onsubmit = async (e) => {
       e.preventDefault();
       const err = $('#p-error', modal);
       err.textContent = '';
       const name = $('#p-name', modal).value.replace(/\s+/g, ' ').trim().slice(0, 40);
       const phone = readPhone();
-      const cmbKey = readKey();
       if (!name) return (err.textContent = 'Укажите имя');
       if (phone.length < 10 || phone.length > 15) return (err.textContent = 'Укажите номер полностью, с кодом страны, например +7 900 123-45-67');
-      if (cmbKey && !/^[A-Za-z0-9-]{4,40}$/.test(cmbKey)) return (err.textContent = 'Ключ CallMeBot выглядит неверно — скопируйте его из сообщения бота');
       const btn = $('[type=submit]', modal);
       btn.disabled = true;
       try {
         if (fresh) { S.meKey = null; }
         const first = !m;
-        await saveProfile({ name, phone, cmbKey });
+        await saveProfile({ name, phone });
         closeModal();
         renderAll();
         toast(first ? 'Готово ✓' : 'Сохранено', { sub: first ? (others().length ? 'Теперь отметьте свободное время — нажмите на нужный час.' : 'Теперь отправьте ссылку партнёру — кнопка «Отправить ссылку».') : undefined, timeout: 7000 });
@@ -829,14 +808,18 @@
       </div>
       <div class="section">
         <h4>Я</h4>
-        <p><span class="dot ${colorClass(S.meKey)}"></span> ${esc(m.name)} · WhatsApp +${esc(m.phone)} · ${m.cmbKey ? 'автосообщения включены' : 'автосообщения не настроены'}</p>
+        <p><span class="dot ${colorClass(S.meKey)}"></span> ${esc(m.name)} · WhatsApp +${esc(m.phone)}</p>
         <div class="chips"><button class="chip" type="button" id="s-edit">Изменить профиль</button><button class="chip" type="button" id="s-switch">Это не я</button></div>
       </div>
       <div class="section">
         <h4>Партнёр</h4>
         ${partners.length
-          ? partners.map((p) => `<p><span class="dot c${p.color % 4}"></span> ${esc(p.name)} · ${p.cmbKey ? 'получает сообщения автоматически' : p.phone ? 'сообщения — кнопкой «Отправить»' : 'WhatsApp не подключён'}</p>`).join('')
+          ? partners.map((p) => `<p><span class="dot c${p.color % 4}"></span> ${esc(p.name)} · ${p.phone ? 'WhatsApp +' + esc(p.phone) : 'номер WhatsApp не указан'}</p>`).join('')
           : '<p>Партнёр ещё не присоединился. Отправьте ему ссылку выше.</p>'}
+      </div>
+      <div class="section">
+        <h4>Сообщения в WhatsApp</h4>
+        <p>После каждого изменения сайт сам открывает ваш WhatsApp: чат с партнёром и готовый текст со ссылкой на тренировку. Останется нажать «Отправить».</p>
       </div>
       <div class="section">
         <p>Совет: добавьте сайт на главный экран телефона — «Поделиться» → «На экран Домой».</p>
@@ -943,7 +926,7 @@
       const map = new Map();
       for (const d of snap.docs) {
         const v = d.data();
-        if (v && typeof v.name === 'string') map.set(d.id, { name: v.name.slice(0, 40), phone: String(v.phone || '').replace(/\D/g, ''), cmbKey: typeof v.cmbKey === 'string' ? v.cmbKey : '', color: Number(v.color) || 0, createdAt: Number(v.createdAt) || 0 });
+        if (v && typeof v.name === 'string') map.set(d.id, { name: v.name.slice(0, 40), phone: String(v.phone || '').replace(/\D/g, ''), color: Number(v.color) || 0, createdAt: Number(v.createdAt) || 0 });
       }
       S.members = map;
       S.loaded.members = true;
