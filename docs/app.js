@@ -120,7 +120,20 @@
   const colorClass = (k) => `c${(member(k)?.color ?? 0) % 4}`;
   const others = () => [...S.members.entries()].filter(([k]) => k !== S.meKey).map(([k, m]) => ({ key: k, ...m }));
   const findSlot = (id) => S.slots.find((s) => s.id === id);
-  const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+  const isAndroid = () => /Android/i.test(navigator.userAgent);
+  const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  // Если на Android стоят оба WhatsApp, ссылка wa.me может открыть Business. Поэтому на Android
+  // открываем нужное приложение напрямую (по умолчанию — обычный WhatsApp), а wa.me — запасной вариант.
+  const WA_PACKAGES = { normal: 'com.whatsapp', business: 'com.whatsapp.w4b' };
+  const waApp = () => (LS.get('gymcal:waApp') === 'business' ? 'business' : 'normal');
+  function waLink(phone, text) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    const web = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+    if (!isAndroid()) return web;
+    const query = `${digits ? `phone=${digits}&` : ''}text=${encodeURIComponent(text)}`;
+    return `intent://send?${query}#Intent;scheme=whatsapp;package=${WA_PACKAGES[waApp()]};S.browser_fallback_url=${encodeURIComponent(web)};end`;
+  }
+  const linkTarget = (href) => (String(href).startsWith('intent:') ? '' : ' target="_blank" rel="noopener"');
   const meStorageKey = () => `gymcal:${S.calId}:me`;
 
   // ───────── WhatsApp ─────────
@@ -150,7 +163,7 @@
   /** Ссылка на чат с партнёром и готовым текстом. Если номера партнёра ещё нет — WhatsApp предложит выбрать контакт. */
   function partnerChatLink(message) {
     const partner = others().find((p) => p.phone);
-    return partner ? waLink(partner.phone, message) : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    return waLink(partner ? partner.phone : '', message);
   }
 
   /** Открыть WhatsApp. Вызывать прямо из нажатия кнопки (до любых await), иначе браузер заблокирует переход.
@@ -171,24 +184,73 @@
     const el = document.createElement('div');
     el.className = 'toast';
     el.innerHTML = `<div class="toast-text"><span>${esc(text)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${actions
-      .map((a) => `<a class="toast-action" href="${esc(a.href)}" target="_blank" rel="noopener">${ICON_CHAT}${esc(a.label)}</a>`)
+      .map((a, i) => (a.href
+        ? `<a class="toast-action" href="${esc(a.href)}"${linkTarget(a.href)}>${ICON_CHAT}${esc(a.label)}</a>`
+        : `<button class="toast-action alt" type="button" data-i="${i}">${esc(a.label)}</button>`))
       .join('')}<button class="toast-x" type="button" aria-label="Закрыть">×</button>`;
     const remove = () => el.remove();
     $('.toast-x', el).onclick = remove;
-    $$('.toast-action', el).forEach((a) => a.addEventListener('click', () => setTimeout(remove, 400)));
+    $$('.toast-action', el).forEach((a) => a.addEventListener('click', () => {
+      const act = actions[Number(a.dataset.i)];
+      if (a.dataset.i !== undefined && act?.onClick) act.onClick();
+      setTimeout(remove, 400);
+    }));
     $('#toasts').append(el);
     while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
     setTimeout(remove, timeout);
   }
 
   /** Подсказка после действия: WhatsApp уже открыт; кнопка — если он не открылся. */
-  function afterAction(done, url) {
+  function afterAction(done, url, { remind } = {}) {
     const partner = others().find((p) => p.phone);
+    const actions = [{ label: 'WhatsApp ещё раз', href: url }];
+    if (remind) actions.push({ label: '⏰ Напомнить мне', onClick: () => addReminder(remind) });
     toast(done, {
       sub: partner ? 'Открыт WhatsApp с готовым сообщением партнёру — нажмите «Отправить».' : 'Открыт WhatsApp — выберите партнёра и отправьте сообщение.',
-      actions: [{ label: 'Открыть ещё раз', href: url }],
-      timeout: 12000,
+      actions,
+      timeout: remind ? 20000 : 12000,
     });
+  }
+
+  // ───────── напоминание: событие в календаре телефона ─────────
+  // Без своего сервера сайт не может сам прислать сообщение в нужный момент, а календарь телефона — может.
+  const localDate = (date, time) => { const [y, m, d] = date.split('-').map(Number); const [hh, mm] = time.split(':').map(Number); return new Date(y, m - 1, d, hh, mm); };
+  const trainingTitle = (s) => `🏋️ Тренировка: ${[nameOf(s.ownerKey), s.responderKey ? nameOf(s.responderKey) : ''].filter(Boolean).join(' + ')}`;
+  const trainingDetails = (s) => [musclesLabel(musclesOf(s)) && `💪 ${musclesLabel(musclesOf(s))}`, s.note, slotLink(s.id)].filter(Boolean).join('\n');
+
+  function icsFor(s) {
+    const stamp = (dt) => dt.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+    const txt = (t) => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+    return [
+      'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Gym Calendar//RU', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
+      `UID:${s.id}@gym-calendar`, `DTSTAMP:${stamp(new Date())}`,
+      `DTSTART:${stamp(localDate(s.date, s.start))}`, `DTEND:${stamp(localDate(s.date, s.end))}`,
+      `SUMMARY:${txt(trainingTitle(s))}`, `DESCRIPTION:${txt(trainingDetails(s))}`, `URL:${slotLink(s.id)}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Через час тренировка', 'TRIGGER:-PT1H', 'END:VALARM',
+      'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Через 15 минут тренировка', 'TRIGGER:-PT15M', 'END:VALARM',
+      'END:VEVENT', 'END:VCALENDAR',
+    ].join('\r\n');
+  }
+
+  function androidCalendarIntent(s) {
+    const e = encodeURIComponent;
+    return `intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.item/event;S.title=${e(trainingTitle(s))};l.beginTime=${localDate(s.date, s.start).getTime()};l.endTime=${localDate(s.date, s.end).getTime()};S.description=${e(trainingDetails(s))};S.browser_fallback_url=${e(gcalLink(s))};end`;
+  }
+
+  /** Добавить тренировку в календарь телефона — он сам напомнит перед ней. Вызывать из нажатия. */
+  function addReminder(s) {
+    if (isIOS()) {
+      const url = URL.createObjectURL(new Blob([icsFor(s)], { type: 'text/calendar;charset=utf-8' }));
+      location.href = url;
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+      toast('Добавьте событие в календарь', { sub: 'iPhone напомнит за час и за 15 минут до тренировки.' });
+    } else if (isAndroid()) {
+      location.href = androidCalendarIntent(s);
+      toast('Сохраните событие в календаре', { sub: 'Календарь телефона напомнит перед тренировкой — время напоминания можно поменять в событии.' });
+    } else {
+      const w = window.open(gcalLink(s), '_blank');
+      if (!w) location.href = gcalLink(s);
+    }
   }
 
   // ───────── запись в базу ─────────
@@ -276,7 +338,7 @@
     const url = openWhatsApp(status === 'confirmed' ? MSG.confirmed(next) : MSG.declined(next, comment));
     await saving;
     logHistory(status, next, status === 'declined' ? { comment, wasStatus: slot.status } : {});
-    afterAction(status === 'confirmed' ? 'Тренировка подтверждена ✅' : 'Ответ сохранён', url);
+    afterAction(status === 'confirmed' ? 'Тренировка подтверждена ✅' : 'Ответ сохранён', url, status === 'confirmed' && next.date >= today() ? { remind: next } : {});
   }
 
   async function saveMuscles(slot, muscles) {
@@ -613,8 +675,8 @@
       : tagged.length ? `<div class="muscles-edit"><div class="meta">Что качаем</div><div>💪 ${esc(musclesLabel(tagged))}</div></div>` : '';
     const partnerWithPhone = others().find((p) => p.phone);
     const links = [];
-    if (me() && partnerWithPhone && !past) links.push(`<a class="link" href="${esc(waLink(partnerWithPhone.phone, notifyTextFor(s)))}" target="_blank" rel="noopener">💬 Написать в WhatsApp</a>`);
-    if (s.status === 'confirmed' && !past) links.push(`<a class="link" href="${esc(gcalLink(s))}" target="_blank" rel="noopener">📅 В Google Календарь</a>`);
+    if (me() && partnerWithPhone && !past) { const href = waLink(partnerWithPhone.phone, notifyTextFor(s)); links.push(`<a class="link" href="${esc(href)}"${linkTarget(href)}>💬 Написать в WhatsApp</a>`); }
+    if (s.status === 'confirmed' && !past) links.push('<button type="button" class="link" id="act-remind">⏰ Напомнить мне</button>');
 
     let actions = '';
     if (canAct && mine) {
@@ -662,6 +724,7 @@
 
     const on = (id, fn) => { const b = $('#' + id, modal); if (b) b.onclick = () => fn(b); };
     on('act-who', () => openWho());
+    on('act-remind', () => addReminder(s));
     $$('#m-edit [data-m]', modal).forEach((c) => (c.onclick = () => {
       const active = !c.classList.contains('active');
       c.classList.toggle('active', active);
@@ -849,7 +912,7 @@
         <h4>Ссылка на календарь</h4>
         <p>Отправьте её партнёру — он откроет календарь в обычном браузере, без регистрации. Ссылка — это ключ: у кого она есть, тот видит и меняет расписание.</p>
         <div class="copy-row"><input readonly id="s-link" value="${esc(link)}" aria-label="Ссылка на календарь"><button class="btn" type="button" id="s-copy">Копировать</button></div>
-        <div style="margin-top:10px"><a class="btn wa" href="${esc(`https://wa.me/?text=${encodeURIComponent(invite)}`)}" target="_blank" rel="noopener">${ICON_CHAT} Отправить ссылку в WhatsApp</a></div>
+        <div style="margin-top:10px"><a class="btn wa" href="${esc(waLink('', invite))}"${linkTarget(waLink('', invite))}>${ICON_CHAT} Отправить ссылку в WhatsApp</a></div>
       </div>
       <div class="section">
         <h4>Я</h4>
@@ -865,11 +928,22 @@
       <div class="section">
         <h4>Сообщения в WhatsApp</h4>
         <p>После каждого изменения сайт сам открывает ваш WhatsApp: чат с партнёром и готовый текст со ссылкой на тренировку. Останется нажать «Отправить».</p>
+        ${isAndroid() ? `<p style="margin-top:6px">Какой WhatsApp открывать на этом телефоне:</p>
+          <div class="chips"><button class="chip ${waApp() === 'normal' ? 'active' : ''}" type="button" data-wa="normal">WhatsApp</button><button class="chip ${waApp() === 'business' ? 'active' : ''}" type="button" data-wa="business">WhatsApp Business</button></div>` : ''}
+      </div>
+      <div class="section">
+        <h4>Напоминания</h4>
+        <p>Откройте подтверждённую тренировку и нажмите «⏰ Напомнить мне» — она сохранится в календаре телефона, и он напомнит перед ней.</p>
       </div>
       <div class="section">
         <p>Совет: добавьте сайт на главный экран телефона — «Поделиться» → «На экран Домой».</p>
       </div>`, 'settings');
     $('#s-copy', modal).onclick = () => copyText(link, $('#s-link', modal));
+    $$('[data-wa]', modal).forEach((b) => (b.onclick = () => {
+      LS.set('gymcal:waApp', b.dataset.wa);
+      $$('[data-wa]', modal).forEach((x) => x.classList.toggle('active', x === b));
+      toast(b.dataset.wa === 'business' ? 'Будет открываться WhatsApp Business' : 'Будет открываться обычный WhatsApp');
+    }));
     $('#s-edit', modal).onclick = () => openProfile();
     $('#s-switch', modal).onclick = () => { LS.del(meStorageKey()); S.meKey = null; closeModal(); renderAll(); openWho(); };
   }
@@ -1201,7 +1275,10 @@
         for (const ch of snap.docChanges()) {
           const h = ch.doc.data();
           if (ch.type === 'added' && h && h.actorKey !== S.meKey && Number(h.createdAt) > Date.now() - 120000) {
-            toast(`🔄 ${nameOf(h.actorKey)}: ${describe({ ...h })}`, { timeout: 7000 });
+            const slot = h.action === 'confirmed' ? findSlot(h.slotId) : null;
+            toast(`🔄 ${nameOf(h.actorKey)}: ${describe({ ...h })}`, slot && slot.date >= today()
+              ? { actions: [{ label: '⏰ Напомнить мне', onClick: () => addReminder(slot) }], timeout: 15000 }
+              : { timeout: 7000 });
           }
         }
       }
