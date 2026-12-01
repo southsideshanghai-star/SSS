@@ -1,0 +1,12 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Календарь доступен только тем, у кого есть ссылка с его кодом (код — не короче 20 символов).
+    // Список всех календарей получить нельзя: правила для /calendars/{cal} нет.
+    match /calendars/{cal}/{coll}/{doc} {
+      allow read, delete: if cal.size() >= 20 && coll in ['members', 'slots', 'history'];
+      allow create, update: if cal.size() >= 20 && coll in ['members', 'slots', 'history']
+                            && request.resource.data.size() <= 20;
+    }
+  }
+}
