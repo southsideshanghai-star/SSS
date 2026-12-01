@@ -1,0 +1,14 @@
+services:
+  calendar:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DB_PATH: /data/calendar.db
+    ports:
+      - "3000:3000"
+    volumes:
+      - calendar-data:/data
+
+volumes:
+  calendar-data:
