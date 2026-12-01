@@ -282,6 +282,7 @@ svg { display: block; }
   .modal::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: -8px auto 14px; }
   .actions .btn { flex: 1 1 auto; }
   #toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#modal-root:not([hidden])) #toasts { top: calc(12px + env(safe-area-inset-top, 0px)); bottom: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 
