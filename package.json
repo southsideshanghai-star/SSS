@@ -1,0 +1,19 @@
+{
+  "name": "uy-academy",
+  "version": "1.0.0",
+  "description": "Үй Академия — ассистент для обучения агентов по недвижимости в Кыргызстане: курс, тесты, тренажёр ситуаций и ИИ-наставник на Claude.",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/content.test.js && node test/server.test.js",
+    "build:artifact": "node scripts/build-artifact.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.15.0"
+  },
+  "license": "MIT"
+}

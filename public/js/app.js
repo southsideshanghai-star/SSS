@@ -1,0 +1,1340 @@
+/* Үй Академия — логика приложения (без сборки и зависимостей). */
+(function () {
+  "use strict";
+
+  const C = window.UY_CONTENT || {};
+  const P = window.TUTOR_PROMPTS;
+  const MODULES = C.modules || [];
+  const PASS_SHARE = 0.8;
+
+  /* ================= хранилище прогресса (только этот браузер) ================= */
+  const KEY = "uy-academy-v1";
+  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {} });
+  function load() {
+    const d = defaults();
+    try {
+      const raw = window.localStorage.getItem(KEY);
+      const s = raw ? JSON.parse(raw) : null;
+      if (s && typeof s === "object") {
+        for (const k of Object.keys(d)) if (s[k] && typeof s[k] === "object") d[k] = s[k];
+      }
+    } catch (e) {
+      /* хранилище недоступно — работаем без сохранения */
+    }
+    return d;
+  }
+  let state = load();
+  function save() {
+    try {
+      window.localStorage.setItem(KEY, JSON.stringify(state));
+    } catch (e) {
+      /* ignore */
+    }
+  }
+
+  /* ================= утилиты ================= */
+  const view = document.getElementById("view");
+  const esc = (s) =>
+    String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  const fmt = (n, digits = 0) =>
+    Number.isFinite(n) ? n.toLocaleString("ru-RU", { maximumFractionDigits: digits, minimumFractionDigits: 0 }) : "—";
+  const plural = (n, one, few, many) => {
+    const m10 = n % 10, m100 = n % 100;
+    if (m10 === 1 && m100 !== 11) return one;
+    if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return few;
+    return many;
+  };
+  const moduleById = (id) => MODULES.find((m) => m.id === id) || null;
+  const lessonKey = (mid, i) => mid + ":" + i;
+  const isLessonDone = (mid, i) => !!state.lessons[lessonKey(mid, i)];
+  const lessonsDone = (m) => m.lessons.filter((_, i) => isLessonDone(m.id, i)).length;
+  const passMark = (m) => Math.ceil(m.quiz.length * PASS_SHARE);
+  const quizPassed = (m) => (state.quiz[m.id] || 0) >= passMark(m);
+  const totalLessons = () => MODULES.reduce((n, m) => n + m.lessons.length, 0);
+  const totalDone = () => MODULES.reduce((n, m) => n + lessonsDone(m), 0);
+
+  function nextStep() {
+    for (const m of MODULES) {
+      const i = m.lessons.findIndex((_, idx) => !isLessonDone(m.id, idx));
+      if (i >= 0) return { href: "#m-" + m.id + "-" + i, label: m.title + ": " + m.lessons[i].title };
+      if (!quizPassed(m)) return { href: "#quiz-" + m.id, label: "Тест: " + m.title };
+    }
+    return null;
+  }
+
+  async function copyText(text, btn) {
+    const done = () => {
+      const old = btn.textContent;
+      btn.textContent = "Скопировано";
+      setTimeout(() => (btn.textContent = old), 1400);
+    };
+    try {
+      await navigator.clipboard.writeText(text);
+      done();
+    } catch (e) {
+      const range = document.createRange();
+      const target = btn.closest("[data-copy-root]") || btn.parentElement;
+      range.selectNodeContents(target);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  /* Безопасный рендер простой разметки из ответов ИИ: **жирный**, *курсив*, `код`, ###, списки. */
+  function renderMarkdown(src) {
+    const inline = (s) =>
+      esc(s)
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[\s(])\*([^*\s][^*]*)\*(?=[\s).,!?:;]|$)/g, "$1<em>$2</em>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>");
+    const lines = String(src).replace(/\r/g, "").split("\n");
+    let html = "";
+    let list = null; // "ul" | "ol"
+    let para = [];
+    const flushPara = () => {
+      if (para.length) html += "<p>" + para.map(inline).join("<br>") + "</p>";
+      para = [];
+    };
+    const closeList = () => {
+      if (list) html += "</" + list + ">";
+      list = null;
+    };
+    for (const raw of lines) {
+      const line = raw.trimEnd();
+      let m;
+      if (!line.trim()) {
+        flushPara();
+        closeList();
+      } else if ((m = line.match(/^\s*#{1,6}\s+(.*)$/))) {
+        flushPara();
+        closeList();
+        html += "<h3>" + inline(m[1]) + "</h3>";
+      } else if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) {
+        flushPara();
+        if (list !== "ul") {
+          closeList();
+          html += "<ul>";
+          list = "ul";
+        }
+        html += "<li>" + inline(m[1]) + "</li>";
+      } else if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+        flushPara();
+        if (list !== "ol") {
+          closeList();
+          html += "<ol>";
+          list = "ol";
+        }
+        html += "<li>" + inline(m[1]) + "</li>";
+      } else if (/^\s*([-*_])\1{2,}\s*$/.test(line)) {
+        flushPara();
+        closeList();
+      } else {
+        closeList();
+        para.push(line.trim());
+      }
+    }
+    flushPara();
+    closeList();
+    return html;
+  }
+
+  /* ================= ИИ-наставник: выбор провайдера ================= */
+  const Tutor = {
+    provider: "detecting", // "artifact" | "server" | "none" | "blocked" | "detecting"
+    sample: null,
+    model: "",
+    ready: null,
+
+    detect() {
+      if (this.ready) return this.ready;
+      this.ready = (async () => {
+        if (window.claude && typeof window.claude.use === "function") {
+          try {
+            const s = await window.claude.use("sample");
+            if (s) {
+              this.sample = s;
+              this.provider = "artifact";
+              return;
+            }
+          } catch (e) {
+            /* нет доступа — пробуем сервер */
+          }
+        }
+        try {
+          const res = await fetch("api/health", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.ok) {
+              this.provider = "server";
+              this.model = data.model || "";
+              return;
+            }
+          }
+        } catch (e) {
+          /* сервера нет */
+        }
+        this.provider = "none";
+      })();
+      return this.ready;
+    },
+
+    statusText() {
+      switch (this.provider) {
+        case "artifact":
+          return ["on", "Claude подключён"];
+        case "server":
+          return ["on", "Claude подключён через сервер"];
+        case "detecting":
+          return ["", "Проверяю подключение"];
+        case "blocked":
+          return ["off", "Доступ к Claude отключён"];
+        default:
+          return ["off", "ИИ недоступен"];
+      }
+    },
+
+    /** Отправляет диалог. onText получает весь текст ответа по мере написания. */
+    async send({ mode, scenarioId, messages, onText, signal }) {
+      const turns = trimTurns(messages.map((m) => ({ role: m.role, content: m.content })));
+      if (this.provider === "artifact") {
+        const instructions =
+          "ИНСТРУКЦИИ ДЛЯ ЭТОГО ЧАТА (пользователь их не видит, следуй им во всех ответах):\n\n" +
+          P.buildInstructions(mode, scenarioId) +
+          "\n\n--- Конец инструкций. Ниже начинается диалог. ---";
+        try {
+          const r = await this.sample([{ role: "user", content: instructions }].concat(turns), {
+            cache: false,
+            signal,
+            onText: ({ text }) => onText(text)
+          });
+          return { text: r.text, truncated: !!r.truncated };
+        } catch (e) {
+          if (e && (e.code === "not_granted" || e.code === "sampling_disabled" || e.code === "not_declared" || e.code === "capability_disabled" || e.code === "capability_removed")) {
+            this.provider = "blocked";
+          }
+          throw normalizeError(e);
+        }
+      }
+      if (this.provider === "server") {
+        return askServer({ mode, scenarioId, messages: turns }, onText, signal);
+      }
+      throw { code: "unavailable", message: "ИИ-наставник сейчас недоступен." };
+    }
+  };
+
+  function trimTurns(turns) {
+    let t = turns.slice(-30);
+    while (t.length && t[0].role !== "user") t = t.slice(1);
+    return t;
+  }
+
+  function normalizeError(e) {
+    const code = (e && e.code) || "upstream_error";
+    const copy = {
+      cancelled: "",
+      not_granted: "Вы не разрешили этой странице обращаться к Claude. Обновите страницу, чтобы разрешить снова.",
+      sampling_disabled: "Claude недоступен для этого аккаунта.",
+      not_declared: "ИИ-наставник отключён в этой версии страницы.",
+      capability_disabled: "ИИ-наставник недоступен в этом окне.",
+      capability_removed: "Обновите приложение Claude, чтобы пользоваться наставником.",
+      rate_limited: "Слишком много запросов. Подождите немного и попробуйте снова.",
+      session_expired: "Сессия истекла — войдите в claude.ai заново.",
+      refused: "Наставник не может ответить на этот запрос. Переформулируйте вопрос.",
+      prompt_too_large: "Диалог слишком длинный. Начните новый диалог.",
+      empty_completion: "Наставник не дал ответа. Попробуйте сформулировать иначе.",
+      upstream_error: "Связь прервалась. Попробуйте отправить ещё раз."
+    };
+    return {
+      code,
+      message: code in copy ? copy[code] : (e && e.message) || copy.upstream_error,
+      text: code === "refused" ? "" : e && e.text
+    };
+  }
+
+  async function askServer(payload, onText, signal) {
+    let res;
+    try {
+      res = await fetch("api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+        signal
+      });
+    } catch (e) {
+      if (e && e.name === "AbortError") throw { code: "cancelled", message: "" };
+      throw { code: "connection", message: "Сервер не отвечает. Проверьте, что он запущен (npm start)." };
+    }
+    if (!res.ok) {
+      let msg = "Ошибка сервера (" + res.status + ").";
+      try {
+        const j = await res.json();
+        if (j && j.error) msg = j.error;
+      } catch (e) {
+        /* ignore */
+      }
+      throw { code: "http_" + res.status, message: msg };
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    let text = "";
+    try {
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += decoder.decode(value, { stream: true });
+        let idx;
+        while ((idx = buf.indexOf("\n")) >= 0) {
+          const line = buf.slice(0, idx).trim();
+          buf = buf.slice(idx + 1);
+          if (!line) continue;
+          let ev;
+          try {
+            ev = JSON.parse(line);
+          } catch (e) {
+            continue;
+          }
+          if (ev.type === "text") {
+            text += ev.text;
+            onText(text);
+          } else if (ev.type === "error") {
+            throw { code: ev.code || "error", message: ev.message || "Ошибка", text: ev.code === "refusal" ? "" : text };
+          } else if (ev.type === "done") {
+            return { text, truncated: !!ev.truncated };
+          }
+        }
+      }
+    } catch (e) {
+      if (e && e.name === "AbortError") throw { code: "cancelled", message: "", text };
+      throw e && e.code ? e : { code: "connection", message: "Связь с сервером прервалась.", text };
+    }
+    if (!text) throw { code: "empty", message: "Сервер вернул пустой ответ." };
+    return { text, truncated: false };
+  }
+
+  /* ================= состояние интерфейса (не сохраняется) ================= */
+  const ui = {
+    quiz: null,
+    caseRun: null,
+    tutorMode: "mentor",
+    streaming: null,
+    pendingPrompt: "",
+    scriptsTab: "scripts",
+    glossaryQuery: "",
+    resetArmed: null
+  };
+
+  /* ================= маршрутизация ================= */
+  const NAV = ["home", "course", "tutor", "cases", "scripts", "checklists", "calc", "glossary"];
+
+  function route() {
+    const hash = (location.hash || "#home").slice(1);
+    let navKey = "home";
+    if (ui.streaming && hash !== "tutor") ui.streaming.abort();
+
+    if (hash.startsWith("m-")) {
+      const parts = hash.slice(2).split("-");
+      const m = moduleById(parts[0]);
+      if (m) {
+        navKey = "course";
+        renderModule(m, parts[1] !== undefined ? parseInt(parts[1], 10) : null);
+      } else renderNotFound();
+    } else if (hash.startsWith("quiz-")) {
+      const m = moduleById(hash.slice(5));
+      navKey = "course";
+      m ? startQuiz(m) : renderNotFound();
+    } else if (hash.startsWith("case-")) {
+      const c = (C.cases || []).find((x) => x.id === hash.slice(5));
+      navKey = "cases";
+      c ? startCase(c) : renderNotFound();
+    } else if (NAV.includes(hash)) {
+      navKey = hash;
+      ({ home: renderHome, course: renderCourse, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc, glossary: renderGlossary })[hash]();
+    } else {
+      renderHome();
+    }
+
+    document.querySelectorAll("[data-nav]").forEach((a) => {
+      if (a.dataset.nav === navKey) {
+        a.setAttribute("aria-current", "page");
+        a.scrollIntoView({ block: "nearest", inline: "nearest" });
+      } else a.removeAttribute("aria-current");
+    });
+  }
+
+  function mount(html, focusSelector) {
+    view.innerHTML = html;
+    window.scrollTo(0, 0);
+    const target = view.querySelector(focusSelector || "h1");
+    if (target) {
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
+  }
+
+  function renderNotFound() {
+    mount(`<div class="page-head"><h1>Страница не найдена</h1><p>Возможно, ссылка устарела.</p></div><div><a class="btn btn--primary" href="#home">На главную</a></div>`);
+  }
+
+  /* ================= главная ================= */
+  function renderHome() {
+    const lessons = totalLessons();
+    const done = totalDone();
+    const passed = MODULES.filter(quizPassed).length;
+    const casesDone = Object.keys(state.cases).length;
+    const pct = lessons ? Math.round((done / lessons) * 100) : 0;
+    const next = nextStep();
+    const tips = C.tips || [];
+    const day = Math.floor(Date.now() / 86400000);
+    const tip = tips.length ? tips[day % tips.length] : "";
+
+    mount(`
+<section class="hero">
+  <span class="eyebrow">Школа агента по недвижимости · Кыргызстан</span>
+  <h1>Үй Академия</h1>
+  <p>Курс для риэлторов Бишкека, Оша и регионов: документы и проверка объекта, сделка и расчёты, ипотека, продажи и переговоры. С тестами, ситуациями из практики и ИИ-наставником, который играет роль клиента.</p>
+  <div class="row">
+    ${next ? `<a class="btn btn--primary" href="${next.href}">${done ? "Продолжить" : "Начать обучение"}</a>` : `<a class="btn btn--primary" href="#course">Курс пройден — повторить</a>`}
+    <a class="btn" href="#tutor">Тренироваться с ИИ</a>
+  </div>
+  ${next ? `<p class="small muted">Следующий шаг: ${esc(next.label)}</p>` : ""}
+  <svg class="hero__ridge" viewBox="0 0 1200 84" preserveAspectRatio="none" aria-hidden="true">
+    <path class="far" d="M0 84 L0 52 L90 30 L170 46 L260 14 L340 40 L420 22 L520 48 L610 10 L700 38 L780 24 L880 50 L960 18 L1050 42 L1130 28 L1200 44 L1200 84 Z"/>
+    <path class="near" d="M0 84 L0 66 L120 50 L220 62 L330 44 L450 64 L560 52 L660 68 L780 50 L900 66 L1010 54 L1110 66 L1200 58 L1200 84 Z"/>
+    <path class="snow" d="M240 19 L260 14 L280 22 M590 15 L610 10 L632 18 M940 23 L960 18 L982 25"/>
+  </svg>
+</section>
+
+<section class="stats" aria-label="Прогресс">
+  <div class="stat"><span class="stat__value">${pct}%</span><span class="stat__label">курса пройдено</span><div class="bar" aria-hidden="true"><span style="width:${pct}%"></span></div></div>
+  <div class="stat"><span class="stat__value">${done}/${lessons}</span><span class="stat__label">уроков</span></div>
+  <div class="stat"><span class="stat__value">${passed}/${MODULES.length}</span><span class="stat__label">тестов сдано на 80%+</span></div>
+  <div class="stat"><span class="stat__value">${casesDone}/${(C.cases || []).length}</span><span class="stat__label">ситуаций разобрано</span></div>
+</section>
+
+<section class="grid grid--2">
+  <div class="stack">
+    <h2>Маршрут обучения</h2>
+    <ol class="route">
+      ${MODULES.map((m, i) => {
+        const d = lessonsDone(m);
+        const full = d === m.lessons.length && quizPassed(m);
+        return `<li><a href="#m-${m.id}">
+          <span class="route__num ${full ? "done" : ""}">${full ? "✓" : i + 1}</span>
+          <span class="route__title">${esc(m.title)}</span>
+          <span class="chip ${quizPassed(m) ? "chip--ok" : ""}">${d}/${m.lessons.length}</span>
+        </a></li>`;
+      }).join("")}
+    </ol>
+  </div>
+  <div class="stack">
+    <h2>Практика</h2>
+    <a class="card" href="#tutor"><h3>ИИ-тренажёр</h3><p class="muted">Ролевые игры с клиентами, экзамен, разбор объявления и наставник для вопросов.</p></a>
+    <a class="card" href="#cases"><h3>Ситуации</h3><p class="muted">Звонок «без посредников», доверенность, показ, задаток — выберите лучший ответ.</p></a>
+    <a class="card" href="#calc"><h3>Калькуляторы</h3><p class="muted">Ипотечный платёж, комиссия и мини-анализ цены по аналогам.</p></a>
+    ${tip ? `<div class="tip"><strong>Совет дня</strong>${esc(tip)}</div>` : ""}
+  </div>
+</section>`);
+  }
+
+  /* ================= курс ================= */
+  function renderCourse() {
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Курс · ${MODULES.length} ${plural(MODULES.length, "модуль", "модуля", "модулей")} · ${totalLessons()} уроков</span>
+  <h1>Программа обучения</h1>
+  <p>Проходите модули по порядку: каждый следующий опирается на предыдущий. Тест засчитывается при 80% правильных ответов.</p>
+</div>
+<div class="grid">
+  ${MODULES.map((m, i) => {
+    const d = lessonsDone(m);
+    const pct = Math.round((d / m.lessons.length) * 100);
+    const best = state.quiz[m.id];
+    return `<a class="card" href="#m-${m.id}">
+      <div class="card__meta"><span>Модуль ${i + 1}</span><span>·</span><span>${m.minutes} мин</span>
+        ${best != null ? `<span class="chip ${quizPassed(m) ? "chip--ok" : "chip--gold"}">тест ${best}/${m.quiz.length}</span>` : ""}</div>
+      <h3>${esc(m.title)}</h3>
+      <p class="muted">${esc(m.summary)}</p>
+      <div class="bar" aria-label="Пройдено ${d} из ${m.lessons.length}"><span style="width:${pct}%"></span></div>
+    </a>`;
+  }).join("")}
+</div>`);
+  }
+
+  function renderModule(m, idx) {
+    const n = m.lessons.length;
+    if (idx == null || Number.isNaN(idx)) {
+      const firstOpen = m.lessons.findIndex((_, i) => !isLessonDone(m.id, i));
+      idx = firstOpen >= 0 ? firstOpen : n;
+    }
+    idx = Math.max(0, Math.min(n, idx));
+    const mi = MODULES.indexOf(m);
+    const rail = m.lessons
+      .map(
+        (l, i) => `<a href="#m-${m.id}-${i}" ${i === idx ? 'aria-current="page"' : ""}>
+          <span class="mark ${isLessonDone(m.id, i) ? "done" : ""}">${isLessonDone(m.id, i) ? "✓" : i + 1}</span><span>${esc(l.title)}</span></a>`
+      )
+      .join("") +
+      `<a href="#m-${m.id}-${n}" ${idx === n ? 'aria-current="page"' : ""}><span class="mark ${quizPassed(m) ? "done" : ""}">${quizPassed(m) ? "✓" : "★"}</span><span>Итоги и тест</span></a>`;
+
+    let body;
+    if (idx < n) {
+      const l = m.lessons[idx];
+      const done = isLessonDone(m.id, idx);
+      body = `
+<span class="eyebrow">Урок ${idx + 1} из ${n}</span>
+<h1>${esc(l.title)}</h1>
+<div class="prose">${l.html}</div>
+<div class="lesson-nav">
+  ${idx > 0 ? `<a class="btn" href="#m-${m.id}-${idx - 1}">← Назад</a>` : `<a class="btn" href="#course">← К программе</a>`}
+  <div class="row">
+    <a class="btn btn--ghost" href="#tutor" data-ask="${esc("Объясни на примерах из практики тему «" + l.title + "» (модуль «" + m.title + "»).")}">Спросить наставника</a>
+    <button class="btn btn--primary" type="button" id="lesson-done">${done ? "Дальше →" : "Урок пройден →"}</button>
+  </div>
+</div>`;
+    } else {
+      const best = state.quiz[m.id];
+      const nextM = MODULES[mi + 1];
+      body = `
+<span class="eyebrow">Итоги модуля</span>
+<h1>${esc(m.title)}</h1>
+<h3>Главное</h3>
+<ul class="keypoints">${m.keyPoints.map((k) => `<li>${esc(k)}</li>`).join("")}</ul>
+<div class="row">
+  <a class="btn btn--primary" href="#quiz-${m.id}">${best != null ? "Пройти тест ещё раз" : "Пройти тест"} (${m.quiz.length} ${plural(m.quiz.length, "вопрос", "вопроса", "вопросов")})</a>
+  ${best != null ? `<span class="chip ${quizPassed(m) ? "chip--ok" : "chip--gold"}">лучший результат ${best}/${m.quiz.length}</span>` : ""}
+</div>
+<div class="lesson-nav">
+  <a class="btn" href="#m-${m.id}-${n - 1}">← Последний урок</a>
+  ${nextM ? `<a class="btn" href="#m-${nextM.id}">Следующий модуль →</a>` : `<a class="btn" href="#course">К программе</a>`}
+</div>`;
+    }
+
+    mount(`
+<nav class="crumbs" aria-label="Навигация"><a href="#course">Курс</a><span>/</span><span>Модуль ${mi + 1}. ${esc(m.title)}</span></nav>
+<div class="module">
+  <nav class="lessons-rail" aria-label="Уроки модуля">${rail}</nav>
+  <article class="reading">${body}</article>
+</div>`);
+
+    const btn = document.getElementById("lesson-done");
+    if (btn) {
+      btn.addEventListener("click", () => {
+        state.lessons[lessonKey(m.id, idx)] = true;
+        save();
+        location.hash = "#m-" + m.id + "-" + (idx + 1);
+      });
+    }
+    bindAskLinks();
+  }
+
+  function bindAskLinks() {
+    view.querySelectorAll("[data-ask]").forEach((a) =>
+      a.addEventListener("click", () => {
+        ui.tutorMode = "mentor";
+        ui.pendingPrompt = a.getAttribute("data-ask");
+      })
+    );
+  }
+
+  /* ================= тест ================= */
+  function startQuiz(m) {
+    ui.quiz = { mid: m.id, i: 0, correct: 0, picked: null };
+    renderQuiz();
+  }
+
+  function renderQuiz() {
+    const q = ui.quiz;
+    const m = moduleById(q.mid);
+    const total = m.quiz.length;
+    if (q.i >= total) return renderQuizResult(m);
+    const item = m.quiz[q.i];
+    const answered = q.picked != null;
+    const right = answered && q.picked === item.answer;
+
+    mount(`
+<nav class="crumbs"><a href="#course">Курс</a><span>/</span><a href="#m-${m.id}-${m.lessons.length}">${esc(m.title)}</a><span>/</span><span>Тест</span></nav>
+<section class="quiz stack">
+  <span class="eyebrow">Вопрос ${q.i + 1} из ${total}</span>
+  <div class="bar" aria-hidden="true"><span style="width:${Math.round((q.i / total) * 100)}%"></span></div>
+  <h1 style="font-size:var(--step-2)">${esc(item.q)}</h1>
+  <div class="options" role="group" aria-label="Варианты ответа">
+    ${item.options
+      .map((o, i) => {
+        let cls = "";
+        if (answered && i === item.answer) cls = "correct";
+        else if (answered && i === q.picked) cls = "wrong";
+        return `<button class="option ${cls}" type="button" data-opt="${i}" ${answered ? "disabled" : ""}>${esc(o)}</button>`;
+      })
+      .join("")}
+  </div>
+  ${answered ? `<div class="feedback ${right ? "ok" : "bad"}" role="status"><strong>${right ? "Верно" : "Неверно"}</strong>${esc(item.explain)}</div>
+  <div class="row">
+    <button class="btn btn--primary" type="button" id="quiz-next">${q.i + 1 < total ? "Следующий вопрос" : "Результат"}</button>
+    <a class="btn btn--ghost" href="#tutor" data-ask="${esc("Разбери подробнее вопрос из теста: «" + item.q + "». Правильный ответ: «" + item.options[item.answer] + "». Почему так и какие есть нюансы на практике в Кыргызстане?")}">Разобрать с наставником</a>
+  </div>` : ""}
+</section>`, answered ? "#quiz-next" : "h1");
+
+    view.querySelectorAll("[data-opt]").forEach((b) =>
+      b.addEventListener("click", () => {
+        q.picked = Number(b.dataset.opt);
+        if (q.picked === item.answer) q.correct += 1;
+        renderQuiz();
+      })
+    );
+    const next = document.getElementById("quiz-next");
+    if (next)
+      next.addEventListener("click", () => {
+        q.i += 1;
+        q.picked = null;
+        renderQuiz();
+      });
+    bindAskLinks();
+  }
+
+  function renderQuizResult(m) {
+    const q = ui.quiz;
+    const total = m.quiz.length;
+    const prev = state.quiz[m.id];
+    if (prev == null || q.correct > prev) {
+      state.quiz[m.id] = q.correct;
+      save();
+    }
+    const ok = q.correct >= passMark(m);
+    const nextM = MODULES[MODULES.indexOf(m) + 1];
+    mount(`
+<section class="quiz stack result">
+  <span class="eyebrow">Тест · ${esc(m.title)}</span>
+  <h1>${ok ? "Тест сдан" : "Нужно повторить"}</h1>
+  <div class="result__score">${q.correct}/${total}</div>
+  <p class="muted">${ok ? "Отличная работа. Закрепите тему в ИИ-тренажёре или переходите к следующему модулю." : `Для зачёта нужно ${passMark(m)} из ${total}. Перечитайте уроки модуля и попробуйте снова.`}</p>
+  <div class="row">
+    <a class="btn ${ok ? "" : "btn--primary"}" href="#quiz-${m.id}" id="quiz-retry">Пройти ещё раз</a>
+    <a class="btn" href="#m-${m.id}-0">Уроки модуля</a>
+    ${nextM ? `<a class="btn ${ok ? "btn--primary" : ""}" href="#m-${nextM.id}">Следующий модуль →</a>` : `<a class="btn ${ok ? "btn--primary" : ""}" href="#tutor">В ИИ-тренажёр</a>`}
+  </div>
+</section>`);
+    const retry = document.getElementById("quiz-retry");
+    retry.addEventListener("click", (e) => {
+      e.preventDefault();
+      startQuiz(m);
+    });
+  }
+
+  /* ================= ситуации ================= */
+  function caseMax(c) {
+    return c.steps.reduce((n, s) => n + Math.max(...s.options.map((o) => o.score)), 0);
+  }
+
+  function renderCases() {
+    const cases = C.cases || [];
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Тренажёр ситуаций · работает без ИИ</span>
+  <h1>Ситуации из практики</h1>
+  <p>Выберите, как бы вы ответили клиенту. После каждого шага — разбор. Для живого диалога используйте ролевые игры в ИИ-тренажёре.</p>
+</div>
+<div class="grid">
+  ${cases
+    .map((c) => {
+      const best = state.cases[c.id];
+      return `<a class="card" href="#case-${c.id}">
+      <div class="card__meta"><span class="chip">${esc(c.level)}</span><span>${c.steps.length} шага</span>
+        ${best != null ? `<span class="chip chip--ok">лучший результат ${best}/${caseMax(c)}</span>` : ""}</div>
+      <h3>${esc(c.title)}</h3>
+      <p class="muted">${esc(c.intro)}</p>
+    </a>`;
+    })
+    .join("")}
+</div>`);
+  }
+
+  function startCase(c) {
+    ui.caseRun = { id: c.id, i: 0, score: 0, picked: null };
+    renderCaseStep();
+  }
+
+  function renderCaseStep() {
+    const r = ui.caseRun;
+    const c = (C.cases || []).find((x) => x.id === r.id);
+    const max = caseMax(c);
+    if (r.i >= c.steps.length) {
+      const prev = state.cases[c.id];
+      if (prev == null || r.score > prev) {
+        state.cases[c.id] = r.score;
+        save();
+      }
+      const share = r.score / max;
+      const verdict = share >= 0.85 ? "Профессионально" : share >= 0.5 ? "Неплохо, есть что улучшить" : "Стоит повторить тему";
+      mount(`
+<section class="quiz stack result">
+  <span class="eyebrow">Ситуация · ${esc(c.title)}</span>
+  <h1>${verdict}</h1>
+  <div class="result__score">${r.score}/${max}</div>
+  <p class="muted">Хотите отработать это вживую? В ИИ-тренажёре клиент будет реагировать на ваши собственные слова.</p>
+  <div class="row">
+    <a class="btn" href="#case-${c.id}" id="case-retry">Пройти ещё раз</a>
+    <a class="btn btn--primary" href="#tutor" id="case-roleplay">Ролевая игра с ИИ</a>
+    <a class="btn" href="#cases">Все ситуации</a>
+  </div>
+</section>`);
+      document.getElementById("case-retry").addEventListener("click", (e) => {
+        e.preventDefault();
+        startCase(c);
+      });
+      document.getElementById("case-roleplay").addEventListener("click", () => (ui.tutorMode = "roleplay"));
+      return;
+    }
+    const step = c.steps[r.i];
+    const answered = r.picked != null;
+    const best = Math.max(...step.options.map((o) => o.score));
+    const picked = answered ? step.options[r.picked] : null;
+
+    mount(`
+<nav class="crumbs"><a href="#cases">Ситуации</a><span>/</span><span>${esc(c.title)}</span></nav>
+<section class="quiz stack">
+  <span class="eyebrow">Шаг ${r.i + 1} из ${c.steps.length}</span>
+  ${r.i === 0 ? `<p class="muted">${esc(c.intro)}</p>` : ""}
+  <h1 style="font-size:var(--step-1)">Что вы ответите?</h1>
+  <div class="speech">${esc(step.situation)}</div>
+  <div class="options" role="group" aria-label="Варианты ответа">
+    ${step.options
+      .map((o, i) => {
+        let cls = "";
+        if (answered) cls = o.score === best ? "correct" : i === r.picked ? (o.score > 0 ? "partial" : "wrong") : "";
+        return `<button class="option ${cls}" type="button" data-opt="${i}" ${answered ? "disabled" : ""}>${esc(o.text)}</button>`;
+      })
+      .join("")}
+  </div>
+  ${answered ? `<div class="feedback ${picked.score === best ? "ok" : "bad"}" role="status"><strong>${picked.score === best ? "Лучший вариант" : picked.score > 0 ? "Допустимо, но есть лучше" : "Неудачный ответ"}</strong>${esc(picked.feedback)}</div>
+  <div class="row"><button class="btn btn--primary" type="button" id="case-next">${r.i + 1 < c.steps.length ? "Дальше" : "Итог"}</button></div>` : ""}
+</section>`, answered ? "#case-next" : "h1");
+
+    view.querySelectorAll("[data-opt]").forEach((b) =>
+      b.addEventListener("click", () => {
+        r.picked = Number(b.dataset.opt);
+        r.score += step.options[r.picked].score;
+        renderCaseStep();
+      })
+    );
+    const next = document.getElementById("case-next");
+    if (next)
+      next.addEventListener("click", () => {
+        r.i += 1;
+        r.picked = null;
+        renderCaseStep();
+      });
+  }
+
+  /* ================= ИИ-тренажёр ================= */
+  function chatFor(mode) {
+    if (!state.chats[mode] || !Array.isArray(state.chats[mode].messages)) {
+      state.chats[mode] = { scenarioId: null, topic: "", level: P.EXAM_LEVELS[0], messages: [] };
+    }
+    return state.chats[mode];
+  }
+
+  function renderTutor() {
+    Tutor.detect().then(() => {
+      if ((location.hash || "").slice(1) === "tutor") updateTutorStatus();
+    });
+    const mode = ui.tutorMode;
+    const M = P.MODES;
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">ИИ-тренажёр</span>
+  <h1>Тренировка с наставником</h1>
+  <p>Отрабатывайте разговоры с клиентами, сдавайте устный экзамен и проверяйте объявления. Наставник знает специфику рынка Кыргызстана.</p>
+  <span class="status" id="tutor-status"></span>
+</div>
+<div class="tutor">
+  <div class="modes" role="group" aria-label="Режимы">
+    ${Object.keys(M)
+      .map((k) => `<button class="mode" type="button" data-mode="${k}" aria-pressed="${k === mode}"><strong>${esc(M[k].title)}</strong><span>${esc(M[k].short)}</span></button>`)
+      .join("")}
+  </div>
+  <section class="chat" aria-label="Диалог">
+    <div class="chat__setup" id="chat-setup"></div>
+    <div class="chat__log" id="chat-log" aria-live="polite"></div>
+    <form class="composer" id="composer">
+      <label for="chat-input" class="small muted" id="chat-label">Ваше сообщение</label>
+      <textarea id="chat-input" rows="3" placeholder="Напишите сообщение… (Enter — отправить, Shift+Enter — новая строка)"></textarea>
+      <div class="composer__actions">
+        <div class="row">
+          <button class="btn" type="button" id="chat-new">Новый диалог</button>
+          <button class="btn" type="button" id="chat-finish" hidden>Завершить и оценить</button>
+        </div>
+        <div class="row">
+          <button class="btn" type="button" id="chat-stop" hidden>Остановить</button>
+          <button class="btn btn--primary" type="submit" id="chat-send">Отправить</button>
+        </div>
+      </div>
+    </form>
+  </section>
+</div>`);
+
+    view.querySelectorAll("[data-mode]").forEach((b) =>
+      b.addEventListener("click", () => {
+        if (ui.streaming) ui.streaming.abort();
+        ui.tutorMode = b.dataset.mode;
+        renderTutor();
+      })
+    );
+    const input = document.getElementById("chat-input");
+    if (ui.pendingPrompt) {
+      input.value = ui.pendingPrompt;
+      ui.pendingPrompt = "";
+    }
+    document.getElementById("composer").addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendUserMessage(input.value);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+        e.preventDefault();
+        sendUserMessage(input.value);
+      }
+    });
+    document.getElementById("chat-new").addEventListener("click", () => {
+      if (ui.streaming) ui.streaming.abort();
+      const chat = chatFor(ui.tutorMode);
+      chat.messages = [];
+      save();
+      renderTutorBody();
+    });
+    document.getElementById("chat-stop").addEventListener("click", () => ui.streaming && ui.streaming.abort());
+    document.getElementById("chat-finish").addEventListener("click", () => {
+      sendHidden(P.MODES.roleplay.finishMessage, "Запрошен разбор игры");
+    });
+
+    renderTutorBody();
+    updateTutorStatus();
+  }
+
+  function updateTutorStatus() {
+    const s = document.getElementById("tutor-status");
+    if (!s) return;
+    const [cls, text] = Tutor.statusText();
+    s.className = "status " + cls;
+    s.textContent = text + (Tutor.provider === "server" && Tutor.model ? " · " + Tutor.model : "");
+    renderTutorSetup();
+    syncComposer();
+  }
+
+  function renderTutorBody() {
+    renderTutorSetup();
+    renderLog();
+    syncComposer();
+  }
+
+  function unavailableNotice() {
+    if (Tutor.provider === "detecting") return `<p class="muted">Проверяю подключение к Claude…</p>`;
+    if (Tutor.provider === "blocked")
+      return `<div class="notice"><strong>Доступ к Claude отключён</strong><p>Вы не разрешили странице обращаться к Claude или он недоступен для аккаунта. Обновите страницу, чтобы разрешить снова. Курс, тесты и ситуации работают без ИИ.</p></div>`;
+    if (Tutor.provider === "none")
+      return `<div class="notice"><strong>ИИ-наставник недоступен в этом режиме</strong>
+        <p>Курс, тесты, ситуации, скрипты и калькуляторы работают без него. Чтобы включить наставника, запустите приложение через сервер:</p>
+        <ol style="margin:0;padding-left:1.2rem"><li><code>npm install</code></li><li>создайте файл <code>.env</code> с <code>ANTHROPIC_API_KEY=...</code></li><li><code>npm start</code> и откройте <code>http://localhost:3000</code></li></ol>
+        <p>Или откройте опубликованную версию приложения на claude.ai — там наставник работает через ваш аккаунт Claude.</p></div>`;
+    return "";
+  }
+
+  function renderTutorSetup() {
+    const box = document.getElementById("chat-setup");
+    if (!box) return;
+    const mode = ui.tutorMode;
+    const M = P.MODES[mode];
+    const chat = chatFor(mode);
+    const started = chat.messages.length > 0;
+    let html = `<p>${esc(M.intro)}</p>`;
+
+    if (mode === "roleplay") {
+      if (!started) {
+        html += `<div class="scenarios" role="group" aria-label="Сценарии">${P.SCENARIOS.map(
+          (s) => `<button class="scenario" type="button" data-scn="${s.id}" aria-pressed="${chat.scenarioId === s.id}">
+            <span class="row"><strong>${esc(s.title)}</strong><span class="chip">${esc(s.level)}</span></span>
+            <p>${esc(s.brief)}</p><p><b>Цель:</b> ${esc(s.goal)}</p></button>`
+        ).join("")}</div>
+        <div class="row"><button class="btn btn--primary" type="button" id="rp-start" ${chat.scenarioId && isAiReady() ? "" : "disabled"}>Начать игру</button></div>`;
+      } else {
+        const s = P.scenarioById(chat.scenarioId);
+        html = s ? `<div class="row"><strong>${esc(s.title)}</strong><span class="chip chip--accent">${esc(s.level)}</span></div><p class="small muted">${esc(s.brief)} <b>Цель:</b> ${esc(s.goal)}</p>` : html;
+      }
+    } else if (mode === "exam") {
+      if (!started) {
+        const topics = ["Вся программа"].concat(MODULES.map((m) => m.title));
+        html += `<div class="fields">
+          <div class="field"><label for="exam-topic">Тема</label><select id="exam-topic">${topics
+            .map((t) => `<option ${chat.topic === t ? "selected" : ""}>${esc(t)}</option>`)
+            .join("")}</select></div>
+          <div class="field"><label for="exam-level">Уровень</label><select id="exam-level">${P.EXAM_LEVELS.map(
+            (l) => `<option ${chat.level === l ? "selected" : ""}>${esc(l)}</option>`
+          ).join("")}</select></div>
+        </div>
+        <div class="row"><button class="btn btn--primary" type="button" id="exam-start" ${isAiReady() ? "" : "disabled"}>Начать экзамен</button></div>`;
+      } else {
+        html = `<div class="row"><strong>Экзамен: ${esc(chat.topic || "Вся программа")}</strong><span class="chip chip--sky">${esc(chat.level)}</span></div>`;
+      }
+    } else if (!started && M.suggestions.length) {
+      html += `<div class="stack" role="group" aria-label="Примеры">${M.suggestions
+        .map((s) => `<button class="suggest" type="button" data-suggest="${esc(s)}">${esc(s)}</button>`)
+        .join("")}</div>`;
+    }
+
+    const notice = unavailableNotice();
+    box.innerHTML = html + notice;
+
+    box.querySelectorAll("[data-scn]").forEach((b) =>
+      b.addEventListener("click", () => {
+        chat.scenarioId = b.dataset.scn;
+        save();
+        renderTutorSetup();
+      })
+    );
+    const rp = document.getElementById("rp-start");
+    if (rp) rp.addEventListener("click", () => sendHidden(P.MODES.roleplay.kickoff, "Игра началась: клиент пишет первым"));
+    const ex = document.getElementById("exam-start");
+    if (ex)
+      ex.addEventListener("click", () => {
+        chat.topic = document.getElementById("exam-topic").value;
+        chat.level = document.getElementById("exam-level").value;
+        save();
+        sendHidden(
+          "Проведи экзамен по теме: «" + chat.topic + "». Уровень: " + chat.level + ". Начни с вопроса 1 из 5.",
+          "Экзамен начался"
+        );
+      });
+    box.querySelectorAll("[data-suggest]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const input = document.getElementById("chat-input");
+        input.value = b.getAttribute("data-suggest");
+        input.focus();
+      })
+    );
+  }
+
+  function isAiReady() {
+    return Tutor.provider === "artifact" || Tutor.provider === "server";
+  }
+
+  function renderLog() {
+    const log = document.getElementById("chat-log");
+    if (!log) return;
+    const chat = chatFor(ui.tutorMode);
+    log.textContent = "";
+    if (!chat.messages.length) {
+      const p = document.createElement("p");
+      p.className = "chat__empty";
+      p.textContent =
+        ui.tutorMode === "roleplay"
+          ? "Выберите сценарий и нажмите «Начать игру» — клиент напишет первым."
+          : ui.tutorMode === "exam"
+          ? "Выберите тему и уровень, затем нажмите «Начать экзамен»."
+          : "Здесь появится диалог.";
+      log.appendChild(p);
+      return;
+    }
+    for (const msg of chat.messages) log.appendChild(messageNode(msg));
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function messageNode(msg) {
+    const div = document.createElement("div");
+    if (msg.hidden) {
+      div.className = "msg__note";
+      div.textContent = msg.note || "Служебное сообщение";
+    } else if (msg.failed) {
+      div.className = "msg msg--error";
+      div.setAttribute("role", "alert");
+      div.textContent = msg.content;
+    } else if (msg.role === "user") {
+      div.className = "msg msg--user";
+      div.textContent = msg.content;
+    } else {
+      div.className = "msg msg--assistant";
+      const md = document.createElement("div");
+      md.className = "md";
+      md.innerHTML = renderMarkdown(msg.content);
+      div.appendChild(md);
+      if (msg.truncated) {
+        const n = document.createElement("p");
+        n.className = "small muted";
+        n.textContent = msg.interrupted ? "Ответ прерван." : "Ответ обрезан по длине. Попросите продолжить.";
+        div.appendChild(n);
+      }
+    }
+    return div;
+  }
+
+  function syncComposer() {
+    const send = document.getElementById("chat-send");
+    if (!send) return;
+    const input = document.getElementById("chat-input");
+    const chat = chatFor(ui.tutorMode);
+    const busy = !!ui.streaming;
+    const ready = isAiReady();
+    const needsStart = (ui.tutorMode === "roleplay" || ui.tutorMode === "exam") && chat.messages.length === 0;
+    send.disabled = busy || !ready || needsStart;
+    input.disabled = !ready || needsStart;
+    document.getElementById("chat-stop").hidden = !busy;
+    document.getElementById("chat-finish").hidden = !(ui.tutorMode === "roleplay" && chat.messages.length > 1 && ready);
+    document.getElementById("chat-finish").disabled = busy;
+    document.getElementById("chat-label").textContent =
+      ui.tutorMode === "roleplay" ? "Ваша реплика (вы — агент)" : ui.tutorMode === "exam" ? "Ваш ответ" : ui.tutorMode === "listing" ? "Текст объявления" : "Ваш вопрос";
+  }
+
+  function sendUserMessage(text) {
+    const value = String(text || "").trim();
+    if (!value || ui.streaming || !isAiReady()) return;
+    const input = document.getElementById("chat-input");
+    if (input) input.value = "";
+    pushAndAsk({ role: "user", content: value.slice(0, 8000) });
+  }
+
+  function sendHidden(content, note) {
+    if (ui.streaming || !isAiReady()) return;
+    pushAndAsk({ role: "user", content, hidden: true, note });
+  }
+
+  async function pushAndAsk(userMsg) {
+    const mode = ui.tutorMode;
+    const chat = chatFor(mode);
+    chat.messages.push(userMsg);
+    save();
+    renderTutorSetup();
+    renderLog();
+
+    const log = document.getElementById("chat-log");
+    const bubble = document.createElement("div");
+    bubble.className = "msg msg--assistant";
+    const md = document.createElement("div");
+    md.className = "md";
+    const thinking = document.createElement("span");
+    thinking.className = "thinking";
+    thinking.textContent = "Наставник думает";
+    md.appendChild(thinking);
+    bubble.appendChild(md);
+    log.appendChild(bubble);
+    log.scrollTop = log.scrollHeight;
+
+    const controller = new AbortController();
+    ui.streaming = controller;
+    syncComposer();
+
+    let latest = "";
+    let frame = 0;
+    const paint = () => {
+      frame = 0;
+      md.innerHTML = renderMarkdown(latest);
+      const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+      if (nearBottom) log.scrollTop = log.scrollHeight;
+    };
+
+    try {
+      const result = await Tutor.send({
+        mode,
+        scenarioId: chat.scenarioId,
+        messages: chat.messages.filter((m) => !m.failed),
+        signal: controller.signal,
+        onText: (text) => {
+          latest = text;
+          if (!frame) frame = requestAnimationFrame(paint);
+        }
+      });
+      chat.messages.push({ role: "assistant", content: result.text, truncated: result.truncated });
+    } catch (err) {
+      const e = err && err.code ? err : normalizeError(err);
+      if (e.text) chat.messages.push({ role: "assistant", content: e.text, truncated: true, interrupted: true });
+      if (e.code !== "cancelled" && e.message) {
+        chat.messages.push({ role: "assistant", content: "⚠️ " + e.message, failed: true });
+      }
+    } finally {
+      if (frame) cancelAnimationFrame(frame);
+      ui.streaming = null;
+      save();
+      if ((location.hash || "").slice(1) === "tutor" && ui.tutorMode === mode) {
+        renderTutorSetup();
+        renderLog();
+        syncComposer();
+        updateTutorStatus();
+        const input = document.getElementById("chat-input");
+        if (input && !input.disabled) input.focus({ preventScroll: true });
+      }
+    }
+  }
+
+  /* ================= скрипты ================= */
+  function renderScripts() {
+    const tabs = [
+      ["scripts", "Скрипты разговоров"],
+      ["objections", "Возражения"],
+      ["phrases", "Фразы на кыргызском"]
+    ];
+    let body = "";
+    if (ui.scriptsTab === "scripts") {
+      body = (C.scripts || [])
+        .map(
+          (s) => `<article class="card">
+        <h3>${esc(s.title)}</h3>
+        <p class="small muted">Когда: ${esc(s.when)}</p>
+        <div class="dialog">${s.lines
+          .map((l) => `<div class="line ${l.who === "Агент" ? "agent" : ""}"><b>${esc(l.who)}</b><span>${esc(l.text)}</span></div>`)
+          .join("")}</div>
+        <ul class="keypoints">${s.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      </article>`
+        )
+        .join("");
+      body = `<div class="grid grid--2">${body}</div>`;
+    } else if (ui.scriptsTab === "objections") {
+      body = `<div class="stack">${(C.objections || [])
+        .map(
+          (o) => `<details class="obj"><summary>${esc(o.objection)}</summary><div class="stack">
+          <p data-copy-root>${esc(o.answer)}</p><p class="small muted">${esc(o.why)}</p>
+          <div><button class="btn btn--ghost" type="button" data-copy="${esc(o.answer)}">Скопировать ответ</button></div></div></details>`
+        )
+        .join("")}</div>`;
+    } else {
+      body = `<p class="muted">Даже несколько фраз на кыргызском помогают установить контакт. Произношение уточните у носителя языка.</p>
+      <div class="phrases">${(C.phrases || [])
+        .map(
+          (p) => `<div class="phrase" data-copy-root><span class="ky" lang="ky">${esc(p.ky)}</span><span class="ru muted">${esc(p.ru)}</span>
+          <button class="btn btn--ghost" type="button" data-copy="${esc(p.ky)}">Копировать</button></div>`
+        )
+        .join("")}</div>`;
+    }
+
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Скрипты и фразы</span>
+  <h1>Что говорить клиенту</h1>
+  <p>Готовые структуры разговоров, ответы на частые возражения и базовые фразы на кыргызском. Адаптируйте под себя — клиент должен слышать живого человека, а не заученный текст.</p>
+</div>
+<div class="tabs" role="tablist">${tabs
+      .map(([k, t]) => `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${ui.scriptsTab === k}">${t}</button>`)
+      .join("")}</div>
+${body}`);
+
+    view.querySelectorAll("[data-tab]").forEach((b) =>
+      b.addEventListener("click", () => {
+        ui.scriptsTab = b.dataset.tab;
+        renderScripts();
+        const t = view.querySelector(`[data-tab="${ui.scriptsTab}"]`);
+        if (t) t.focus();
+      })
+    );
+    view.querySelectorAll("[data-copy]").forEach((b) => b.addEventListener("click", () => copyText(b.getAttribute("data-copy"), b)));
+  }
+
+  /* ================= чек-листы ================= */
+  function renderChecklists() {
+    const lists = C.checklists || [];
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Чек-листы</span>
+  <h1>Ничего не забыть</h1>
+  <p>Отмечайте пункты по ходу работы с объектом. Отметки сохраняются в этом браузере — перед новым объектом нажмите «Сбросить».</p>
+</div>
+<div class="grid grid--2">
+  ${lists
+    .map((l) => {
+      const marks = state.checks[l.id] || {};
+      const count = l.items.filter((_, i) => marks[i]).length;
+      return `<section class="card" aria-labelledby="cl-${l.id}">
+      <div class="row" style="justify-content:space-between"><h3 id="cl-${l.id}">${esc(l.title)}</h3><span class="chip ${count === l.items.length ? "chip--ok" : ""}" data-count="${l.id}">${count}/${l.items.length}</span></div>
+      <ul class="checks">${l.items
+        .map(
+          (it, i) => `<li><label for="ck-${l.id}-${i}"><input type="checkbox" id="ck-${l.id}-${i}" data-list="${l.id}" data-i="${i}" ${marks[i] ? "checked" : ""}><span>${esc(it)}</span></label></li>`
+        )
+        .join("")}</ul>
+      <div><button class="btn btn--ghost" type="button" data-reset="${l.id}">Сбросить</button></div>
+    </section>`;
+    })
+    .join("")}
+</div>`);
+
+    view.querySelectorAll("input[data-list]").forEach((cb) =>
+      cb.addEventListener("change", () => {
+        const id = cb.dataset.list;
+        const marks = (state.checks[id] = state.checks[id] || {});
+        if (cb.checked) marks[cb.dataset.i] = true;
+        else delete marks[cb.dataset.i];
+        save();
+        const l = lists.find((x) => x.id === id);
+        const count = l.items.filter((_, i) => marks[i]).length;
+        const chip = view.querySelector(`[data-count="${id}"]`);
+        chip.textContent = count + "/" + l.items.length;
+        chip.className = "chip " + (count === l.items.length ? "chip--ok" : "");
+      })
+    );
+    view.querySelectorAll("[data-reset]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const id = b.dataset.reset;
+        if (ui.resetArmed !== id) {
+          ui.resetArmed = id;
+          b.textContent = "Точно сбросить? Нажмите ещё раз";
+          setTimeout(() => {
+            if (ui.resetArmed === id) {
+              ui.resetArmed = null;
+              if (b.isConnected) b.textContent = "Сбросить";
+            }
+          }, 4000);
+          return;
+        }
+        ui.resetArmed = null;
+        delete state.checks[id];
+        save();
+        renderChecklists();
+      })
+    );
+  }
+
+  /* ================= калькуляторы ================= */
+  function renderCalc() {
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Калькуляторы</span>
+  <h1>Посчитать за клиента</h1>
+  <p>Быстрые расчёты для встречи с клиентом. Результаты ориентировочные: точные условия дают банк, нотариус и договор.</p>
+</div>
+<div class="grid grid--2">
+  <section class="card" aria-labelledby="calc-m">
+    <h2 id="calc-m" style="font-size:var(--step-1)">Ипотечный платёж</h2>
+    <div class="fields">
+      <div class="field"><label for="m-price">Стоимость, сом</label><input id="m-price" type="number" inputmode="numeric" min="0" step="10000" value="4000000"></div>
+      <div class="field"><label for="m-down">Взнос, %</label><input id="m-down" type="number" inputmode="decimal" min="0" max="99" step="1" value="20"></div>
+      <div class="field"><label for="m-rate">Ставка, % годовых</label><input id="m-rate" type="number" inputmode="decimal" min="0" max="60" step="0.1" value="12"></div>
+      <div class="field"><label for="m-years">Срок, лет</label><input id="m-years" type="number" inputmode="numeric" min="1" max="30" step="1" value="15"></div>
+    </div>
+    <div class="out" id="m-out"></div>
+    <p class="small muted">Аннуитетный платёж. Доход-ориентир — при доле платежа 40% от дохода; требования банков отличаются.</p>
+  </section>
+
+  <section class="card" aria-labelledby="calc-c">
+    <h2 id="calc-c" style="font-size:var(--step-1)">Комиссия агента</h2>
+    <div class="fields">
+      <div class="field"><label for="c-price">Цена сделки, сом</label><input id="c-price" type="number" inputmode="numeric" min="0" step="10000" value="6500000"></div>
+      <div class="field"><label for="c-rate">Комиссия, %</label><input id="c-rate" type="number" inputmode="decimal" min="0" max="20" step="0.1" value="2"></div>
+      <div class="field"><label for="c-share">Доля агента, %</label><input id="c-share" type="number" inputmode="numeric" min="0" max="100" step="5" value="50"><small>остальное — агентству</small></div>
+    </div>
+    <div class="out" id="c-out"></div>
+  </section>
+
+  <section class="card" aria-labelledby="calc-s">
+    <h2 id="calc-s" style="font-size:var(--step-1)">Мини-анализ цены по аналогам</h2>
+    <div class="fields">
+      <div class="field"><label for="s-area">Площадь объекта, м²</label><input id="s-area" type="number" inputmode="decimal" min="1" step="0.1" value="60"></div>
+      <div class="field"><label for="s-adj">Корректировка, %</label><input id="s-adj" type="number" inputmode="decimal" min="-50" max="50" step="1" value="-5"><small>этаж, ремонт, документы</small></div>
+    </div>
+    <div class="field"><label for="s-list">Цены аналогов за м² (через запятую)</label><textarea id="s-list" rows="2">1300, 1350, 1400, 1420, 1500</textarea><small>Любая валюта, но одна для всех. Пример — условные цифры.</small></div>
+    <div class="out" id="s-out"></div>
+  </section>
+</div>`);
+
+    const val = (id) => {
+      const v = parseFloat(String(document.getElementById(id).value).replace(",", "."));
+      return Number.isFinite(v) ? v : NaN;
+    };
+    const out = (id, cells) => {
+      document.getElementById(id).innerHTML = cells
+        .map(([label, value, hl]) => `<div class="${hl ? "hl" : ""}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`)
+        .join("");
+    };
+
+    function mortgage() {
+      const price = val("m-price"), down = val("m-down"), rate = val("m-rate"), years = val("m-years");
+      if (![price, down, rate, years].every(Number.isFinite) || price <= 0 || years <= 0 || down < 0 || down >= 100) {
+        return out("m-out", [["Проверьте данные", "—"]]);
+      }
+      const loan = price * (1 - down / 100);
+      const n = Math.round(years * 12);
+      const r = rate / 100 / 12;
+      const pay = r === 0 ? loan / n : (loan * r) / (1 - Math.pow(1 + r, -n));
+      const total = pay * n;
+      out("m-out", [
+        ["Платёж в месяц", fmt(Math.round(pay)) + " с", true],
+        ["Сумма кредита", fmt(Math.round(loan)) + " с"],
+        ["Первый взнос", fmt(Math.round(price - loan)) + " с"],
+        ["Переплата", fmt(Math.round(total - loan)) + " с"],
+        ["Доход от", fmt(Math.round(pay / 0.4)) + " с/мес"]
+      ]);
+    }
+    function commission() {
+      const price = val("c-price"), rate = val("c-rate"), share = val("c-share");
+      if (![price, rate, share].every(Number.isFinite) || price < 0 || rate < 0 || share < 0 || share > 100) {
+        return out("c-out", [["Проверьте данные", "—"]]);
+      }
+      const total = (price * rate) / 100;
+      out("c-out", [
+        ["Комиссия", fmt(Math.round(total)) + " с", true],
+        ["Агенту", fmt(Math.round((total * share) / 100)) + " с"],
+        ["Агентству", fmt(Math.round((total * (100 - share)) / 100)) + " с"]
+      ]);
+    }
+    function comps() {
+      const area = val("s-area"), adj = val("s-adj");
+      const list = String(document.getElementById("s-list").value)
+        .split(/[;,\s]+/)
+        .map((x) => parseFloat(x.replace(/[^\d.]/g, "")))
+        .filter((x) => Number.isFinite(x) && x > 0)
+        .sort((a, b) => a - b);
+      if (!list.length || !Number.isFinite(area) || area <= 0 || !Number.isFinite(adj)) {
+        return out("s-out", [["Добавьте аналоги", "—"]]);
+      }
+      const mid = Math.floor(list.length / 2);
+      const median = list.length % 2 ? list[mid] : (list[mid - 1] + list[mid]) / 2;
+      const avg = list.reduce((a, b) => a + b, 0) / list.length;
+      const perM = median * (1 + adj / 100);
+      out("s-out", [
+        ["Рекомендуемая цена", fmt(Math.round(perM * area)), true],
+        ["Медиана за м²", fmt(Math.round(median))],
+        ["Среднее за м²", fmt(Math.round(avg))],
+        ["С корректировкой за м²", fmt(Math.round(perM))],
+        ["Диапазон объекта", fmt(Math.round(list[0] * area)) + " – " + fmt(Math.round(list[list.length - 1] * area))]
+      ]);
+    }
+    ["m-price", "m-down", "m-rate", "m-years"].forEach((id) => document.getElementById(id).addEventListener("input", mortgage));
+    ["c-price", "c-rate", "c-share"].forEach((id) => document.getElementById(id).addEventListener("input", commission));
+    ["s-area", "s-adj", "s-list"].forEach((id) => document.getElementById(id).addEventListener("input", comps));
+    mortgage();
+    commission();
+    comps();
+  }
+
+  /* ================= словарь ================= */
+  function renderGlossary() {
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Словарь · ${(C.glossary || []).length} терминов</span>
+  <h1>Термины рынка</h1>
+  <p>Юридические понятия и профессиональный жаргон, которые встречаются в работе агента.</p>
+</div>
+<div class="field" style="max-width:420px"><label for="g-search">Поиск</label><input id="g-search" class="search" type="search" placeholder="Например: задаток" value="${esc(ui.glossaryQuery)}"></div>
+<dl class="terms" id="g-list"></dl>`);
+    const list = document.getElementById("g-list");
+    const draw = () => {
+      const q = ui.glossaryQuery.trim().toLowerCase();
+      const items = (C.glossary || []).filter((g) => !q || g.term.toLowerCase().includes(q) || g.def.toLowerCase().includes(q));
+      list.innerHTML = items.length
+        ? items.map((g) => `<div class="term"><dt>${esc(g.term)}</dt><dd>${esc(g.def)}</dd></div>`).join("")
+        : `<p class="muted">Ничего не найдено. Спросите ИИ-наставника.</p>`;
+    };
+    document.getElementById("g-search").addEventListener("input", (e) => {
+      ui.glossaryQuery = e.target.value;
+      draw();
+    });
+    draw();
+  }
+
+  /* ================= запуск ================= */
+  const disc = document.getElementById("disclaimer");
+  if (disc) disc.textContent = C.disclaimer || "";
+  window.addEventListener("hashchange", route);
+  route();
+  Tutor.detect();
+})();
