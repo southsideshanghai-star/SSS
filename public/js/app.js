@@ -9,7 +9,7 @@
 
   /* ================= хранилище прогресса (только этот браузер) ================= */
   const KEY = "uy-academy-v1";
-  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {} });
+  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {}, trainers: {} });
   function load() {
     const d = defaults();
     try {
@@ -355,6 +355,9 @@
       const c = (C.cases || []).find((x) => x.id === hash.slice(5));
       navKey = "cases";
       c ? startCase(c) : renderNotFound();
+    } else if (hash === "series-quiz") {
+      navKey = "reference";
+      startSeriesQuiz();
     } else if (hash.startsWith("ref-") || hash === "glossary") {
       const tab = hash === "glossary" ? "glossary" : hash.slice(4);
       navKey = "reference";
@@ -667,6 +670,13 @@ ${todayBlock()}
   <p>Выберите, как бы вы ответили клиенту. После каждого шага — разбор. Для живого диалога используйте ролевые игры в ИИ-тренажёре.</p>
 </div>
 <div class="grid">
+  <a class="card" href="#series-quiz">
+    <div class="card__meta"><span class="chip chip--sky">Тренажёр</span><span>10 вопросов</span>${
+      state.trainers && state.trainers.series != null ? `<span class="chip chip--ok">лучший результат ${state.trainers.series}/10</span>` : ""
+    }</div>
+    <h3>Узнай тип дома</h3>
+    <p class="muted">По описанию — этажность, лоджия, кухня, площади — назовите серию: сталинка, хрущёвка, 104, 105, 106, малосемейка, индивидуалка, элитка.</p>
+  </a>
   ${cases
     .map((c) => {
       const best = state.cases[c.id];
@@ -1576,6 +1586,97 @@ ${body}`);
     });
   }
 
+  /* ================= тренажёр «Узнай тип дома» ================= */
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startSeriesQuiz() {
+    const Q = C.seriesQuiz;
+    if (!Q) return renderNotFound();
+    const items = shuffle(Q.items)
+      .slice(0, 10)
+      .map((it) => Object.assign({}, it, { options: shuffle([it.answer].concat(shuffle(Q.names.filter((n) => n !== it.answer)).slice(0, 3))) }));
+    ui.sq = { items, i: 0, score: 0, picked: null };
+    renderSeriesQuiz();
+  }
+
+  function renderSeriesQuiz() {
+    const q = ui.sq;
+    const total = q.items.length;
+    if (!state.trainers || typeof state.trainers !== "object") state.trainers = {};
+    if (q.i >= total) {
+      const prev = state.trainers.series;
+      if (prev == null || q.score > prev) {
+        state.trainers.series = q.score;
+        save();
+      }
+      const verdict = q.score >= 9 ? "Отлично узнаёте дома" : q.score >= 6 ? "Хорошо, повторите таблицу сравнения" : "Повторите серии и попробуйте снова";
+      mount(`
+<section class="quiz stack result">
+  <span class="eyebrow">Тренажёр «Узнай тип дома»</span>
+  <h1>${verdict}</h1>
+  <div class="result__score">${q.score}/${total}</div>
+  <p class="muted">Лучший результат: ${state.trainers.series}/${total}. Вопросы и варианты каждый раз перемешиваются.</p>
+  <div class="row">
+    <a class="btn btn--primary" href="#series-quiz" id="sq-retry">Ещё раз</a>
+    <a class="btn" href="#ref-series">Таблица сравнения серий</a>
+    <a class="btn" href="#m-housing-0">Модуль «Типы домов и квартир»</a>
+  </div>
+</section>`);
+      document.getElementById("sq-retry").addEventListener("click", (e) => {
+        e.preventDefault();
+        startSeriesQuiz();
+      });
+      return;
+    }
+    const item = q.items[q.i];
+    const answered = q.picked != null;
+    const right = answered && item.options[q.picked] === item.answer;
+    mount(
+      `
+<nav class="crumbs"><a href="#ref-series">Справочник: серии</a><span>/</span><span>Тренажёр</span></nav>
+<section class="quiz stack">
+  <span class="eyebrow">Узнай тип дома · ${q.i + 1} из ${total}</span>
+  <div class="bar" aria-hidden="true"><span style="width:${Math.round((q.i / total) * 100)}%"></span></div>
+  <h1 style="font-size:var(--step-1)">Какой это тип дома?</h1>
+  <div class="speech">${esc(item.clue)}</div>
+  <div class="options" role="group" aria-label="Варианты ответа">
+    ${item.options
+      .map((o, i) => {
+        let cls = "";
+        if (answered && o === item.answer) cls = "correct";
+        else if (answered && i === q.picked) cls = "wrong";
+        return `<button class="option ${cls}" type="button" data-sq="${i}" ${answered ? "disabled" : ""}>${esc(o)}</button>`;
+      })
+      .join("")}
+  </div>
+  ${answered ? `<div class="feedback ${right ? "ok" : "bad"}" role="status"><strong>${right ? "Верно" : "Правильный ответ: " + esc(item.answer)}</strong>${esc(item.explain)}</div>
+  <div class="row"><button class="btn btn--primary" type="button" id="sq-next">${q.i + 1 < total ? "Дальше" : "Итог"}</button></div>` : ""}
+</section>`,
+      answered ? "#sq-next" : "h1"
+    );
+    view.querySelectorAll("[data-sq]").forEach((b) =>
+      b.addEventListener("click", () => {
+        q.picked = Number(b.dataset.sq);
+        if (item.options[q.picked] === item.answer) q.score += 1;
+        renderSeriesQuiz();
+      })
+    );
+    const next = document.getElementById("sq-next");
+    if (next)
+      next.addEventListener("click", () => {
+        q.i += 1;
+        q.picked = null;
+        renderSeriesQuiz();
+      });
+  }
+
   /* ================= справочник ================= */
   const REF_TABS = [
     ["types", "Виды и документы"],
@@ -1584,6 +1685,7 @@ ${body}`);
     ["taxes", "Налоги"],
     ["newbuilds", "Новостройки"],
     ["series", "Серии и планировки"],
+    ["flats", "Виды квартир"],
     ["areas", "Районы Бишкека"],
     ["regions", "Регионы"],
     ["updates", "Изменения 2026"],
@@ -1595,6 +1697,7 @@ ${body}`);
     packages: "Например: приватизация, развод",
     taxes: "Например: дарение",
     newbuilds: "Например: зелёная книга",
+    flats: "Например: угловая, распашонка",
     series: "Например: 106",
     areas: "Например: Джал, Дзержинка",
     regions: "Например: Чолпон-Ата",
@@ -1654,7 +1757,14 @@ ${body}`);
         match(Object.keys(x).map((k) => (Array.isArray(x[k]) ? x[k].flat().join(" ") : x[k])).join(" "))
       );
       if (!items.length) return "";
-      return `<p class="small muted">${esc(C.referenceNote || "")}</p><div class="grid grid--2">${items
+      const cmp = C.seriesCompare;
+      const areasFor = (key) => (C.areas || []).filter((a) => a.housing.includes(key)).map((a) => a.name);
+      const compare =
+        cmp && !ui.refQuery.trim()
+          ? `<section class="stack"><div class="ref-card__head"><h2>Серии в сравнении</h2><a class="btn btn--primary" href="#series-quiz">Тренажёр «Узнай тип дома» →</a></div>
+          ${tableHTML(cmp.head.concat(["Где встречается"]), cmp.rows.map((r) => r.concat([areasFor(r[0]).join(", ") || ((C.series || []).find((x) => seriesKey(x.name).startsWith(r[0])) || {}).where || "—"])))}</section>`
+          : "";
+      return `${compare}<p class="small muted">${esc(C.referenceNote || "")}</p><div class="grid grid--2">${items
         .map((x) => {
           const key = seriesKey(x.name);
           const areas = (C.areas || []).filter((a) => a.housing.includes(key)).map((a) => a.name);
@@ -1668,9 +1778,12 @@ ${body}`);
             ["Санузел", x.bath],
             ["Балконы, лоджии", x.balcony],
             ["Планировка", x.layout],
-            ["Минусы", x.minus],
             ["Где встречается", x.where]
-          ])}${x.rooms ? tableHTML(C.seriesRoomsHead || [], x.rooms) : ""}${areas.length ? `<p class="small"><a href="#ref-areas" data-pick-series="${esc(key)}">Районы с этим типом дома (${areas.length}) →</a></p>` : ""}</article>`;
+          ])}${x.rooms ? tableHTML(C.seriesRoomsHead || [], x.rooms) : ""}
+          ${x.pros ? `<h4>Плюсы</h4><ul class="doclist">${x.pros.map(li).join("")}</ul>` : ""}
+          ${x.cons ? `<h4>Минусы</h4><ul class="risklist">${x.cons.map(li).join("")}</ul>` : ""}
+          ${x.recognize ? `<h4>Как узнать на показе</h4><ul class="doclist">${x.recognize.map(li).join("")}</ul>` : ""}
+          ${x.suits ? `<p class="small"><b>Кому подходит:</b> ${esc(x.suits)}</p>` : ""}${areas.length ? `<p class="small"><a href="#ref-areas" data-pick-series="${esc(key)}">Районы с этим типом дома (${areas.length}) →</a></p>` : ""}</article>`;
         })
         .join("")}</div>`;
     },
@@ -1770,12 +1883,24 @@ ${body}`);
           N.permits.map((x) => x.name + " " + x.text),
           N.materials.map((x) => x.name + " " + x.text),
           N.heating.map((x) => x.name + " " + x.text),
-          N.classes.rows.flat()
+          N.classes.rows.flat(),
+          C.buildingTypes ? [].concat(C.buildingTypes.construction, C.buildingTypes.formats, C.buildingTypes.stages).map((x) => [x.name, x.text, x.plus, x.minus].join(" ")) : []
         )
         .join(" ");
       if (!match(blob)) return "";
       const named = (arr) => `<ul class="doclist">${arr.map((x) => `<li><b>${esc(x.name)}.</b> ${esc(x.text)}</li>`).join("")}</ul>`;
+      const BT = C.buildingTypes;
+      const kinds = (arr) =>
+        `<div class="grid">${arr
+          .map((x) => `<article class="card ref-card"><h3>${esc(x.name)}</h3><p>${esc(x.text)}</p>${kv([["Плюсы", x.plus], ["Минусы", x.minus]])}</article>`)
+          .join("")}</div>`;
+      const types = BT
+        ? `<section class="stack"><h2>Типы новых домов по конструкции</h2>${kinds(BT.construction)}</section>
+        <section class="stack"><h2>Форматы застройки</h2>${kinds(BT.formats)}</section>
+        <section class="stack"><h2>Стадии строительства</h2><article class="card ref-card"><ol class="doclist">${BT.stages.map((x) => `<li><b>${esc(x.name)}.</b> ${esc(x.text)}</li>`).join("")}</ol></article></section>`
+        : "";
       return `<article class="card ref-card"><p>${esc(N.intro)}</p><h4>Алгоритм проверки застройщика</h4><ol class="doclist">${N.check.map(li).join("")}</ol></article>
+      ${types}
       <section class="stack"><h2>Статус земли</h2>
         <div class="grid grid--2">${N.land
           .map((x, i) => `<article class="card ref-card"><div class="ref-card__head"><h3>${esc(x.title)}</h3><span class="chip ${i ? "chip--gold" : "chip--ok"}">${esc(x.sub)}</span></div><p>${esc(x.text)}</p></article>`)
@@ -1785,6 +1910,22 @@ ${body}`);
       <div class="grid grid--2"><article class="card ref-card"><h3>Материалы стен и каркаса</h3>${named(N.materials)}</article><article class="card ref-card"><h3>Отопление</h3>${named(N.heating)}</article></div>
       <section class="stack"><h2>Классы жилья в Бишкеке</h2><p>${esc(N.price)}</p>${tableHTML(N.classes.head, N.classes.rows)}</section>
       <p class="small"><a href="#ref-packages">ДДУ и уступка права требования — в разделе «Пакеты по ПУД» →</a></p>`;
+    },
+    flats(match) {
+      const groups = (C.apartmentKinds || [])
+        .map((g) => Object.assign({}, g, { items: g.items.filter((it) => match([g.group, it.name, it.text, it.plus, it.minus].join(" "))) }))
+        .filter((g) => g.items.length);
+      if (!groups.length) return "";
+      const clean = (v) => (v && v !== "—" ? v : "");
+      return (
+        groups
+          .map(
+            (g) => `<section class="stack"><h2>${esc(g.group)}</h2><div class="grid">${g.items
+              .map((it) => `<article class="card ref-card"><h3>${esc(it.name)}</h3><p>${esc(it.text)}</p>${kv([["Плюсы", clean(it.plus)], ["Минусы", clean(it.minus)]])}</article>`)
+              .join("")}</div></section>`
+          )
+          .join("") + `<p class="small"><a href="#ref-series">Серии домов и таблица сравнения →</a></p>`
+      );
     },
     regions(match) {
       const items = (C.regions || []).filter((r) => match([r.name, r.about, r.demand, r.tips].join(" ")));

@@ -72,8 +72,8 @@ ok(new Set(terms).size === terms.length, "термины словаря не п�
 
 // план: все ссылки ведут на существующие страницы
 const modIds = new Set(C.modules.map((m) => m.id));
-const refTabs = new Set(["types", "packages", "legal", "taxes", "newbuilds", "series", "areas", "regions", "updates", "glossary"]);
-const pages = new Set(["home", "plan", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"]);
+const refTabs = new Set(["types", "packages", "legal", "taxes", "newbuilds", "series", "flats", "areas", "regions", "updates", "glossary"]);
+const pages = new Set(["home", "plan", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc", "series-quiz"]);
 const caseIds = new Set(C.cases.map((c) => c.id));
 const scenarioIds = new Set(P.SCENARIOS.map((s) => s.id));
 const examTopics = new Set(["Вся программа"].concat(C.modules.map((m) => m.title)));
@@ -110,6 +110,10 @@ for (const p of C.pudPackages) ok(p.title && p.essence && (p.docs || []).length 
 ok(C.childrenRules.rows.length === 3, "таблица по детям");
 for (const s of C.series) if (s.rooms) for (const r of s.rooms) ok(r.length === C.seriesRoomsHead.length, `строка площадей «${s.name}: ${r[0]}» полная`);
 ok(C.newBuilds.classes.rows.length === 5, "пять классов новостроек");
+ok(C.apartmentKinds.length >= 3 && C.buildingTypes.construction.length >= 4, "виды квартир и типы новых домов");
+for (const r of C.seriesCompare.rows) ok(r.length === C.seriesCompare.head.length, `строка сравнения «${r[0]}» полная`);
+for (const it of C.seriesQuiz.items) ok(C.seriesQuiz.names.includes(it.answer) && it.clue && it.explain, `подсказка тренажёра «${it.clue.slice(0, 30)}…»`);
+ok(C.seriesQuiz.items.length >= 10, "в тренажёре не меньше 10 подсказок");
 
 // налоговый калькулятор считает кейсы из конспекта так же, как в справочнике
 const TAX = require("../public/js/tax.js");
