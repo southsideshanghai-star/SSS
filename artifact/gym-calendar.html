@@ -1,0 +1,1204 @@
+<title>Тренировки вдвоём</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@600;700&display=swap">
+<style>
+/* Раскладка: шапка и панель сверху, сетка часов прокручивается внутри; цвета людей — как блины в зале. */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --surface-2: #f6f7fa;
+  --text: #12161f;
+  --muted: #5f6879;
+  --line: #e1e5ec;
+  --line-soft: #edf0f4;
+  --ink: #151a24;          /* основные кнопки — «мел и гриф» */
+  --ink-text: #ffffff;
+  --ok: #1d7a43;
+  --ok-soft: #e5f4ea;
+  --bad: #b3311f;
+  --bad-soft: #fbeae7;
+  --warn-soft: #fff4d6;
+  --warn-line: #ecd48f;
+  --match: #f2b705;        /* жёлтый «15 кг» — совпадение */
+  --now: #d9412b;
+  --wa: #1fa855;
+  --c0: #2456d6; --c0-soft: #e6edfc;   /* синий блин */
+  --c1: #d9412b; --c1-soft: #fbe9e5;   /* красный блин */
+  --c2: #1f8a4c; --c2-soft: #e3f3e9;   /* зелёный блин */
+  --c3: #8a5a00; --c3-soft: #fbf0d6;
+  --on-c: #ffffff;
+  --toast-bg: #1b2030;
+  --toast-text: #f3f4f8;
+  --shadow: 0 1px 2px rgba(18, 22, 31, .06), 0 12px 32px rgba(18, 22, 31, .12);
+  --font: "Golos Text", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --font-display: "Unbounded", "Golos Text", system-ui, sans-serif;
+  --hour: 48px;
+  --radius: 14px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1116; --surface: #161a22; --surface-2: #1c212b; --text: #e8ebf2; --muted: #9aa3b5;
+    --line: #2a303c; --line-soft: #20252f; --ink: #e8ebf2; --ink-text: #10131a;
+    --ok: #4fd18b; --ok-soft: rgba(79, 209, 139, .13); --bad: #ff8a75; --bad-soft: rgba(255, 138, 117, .13);
+    --warn-soft: rgba(242, 183, 5, .12); --warn-line: rgba(242, 183, 5, .35); --match: #f5c93a; --now: #ff6b55; --wa: #37d27a;
+    --c0: #7ba0ff; --c0-soft: rgba(123, 160, 255, .16); --c1: #ff7f68; --c1-soft: rgba(255, 127, 104, .16);
+    --c2: #4cc884; --c2-soft: rgba(76, 200, 132, .16); --c3: #f0c050; --c3-soft: rgba(240, 192, 80, .16);
+    --on-c: #10131a; --toast-bg: #262c3b; --toast-text: #f3f4f8;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 14px 34px rgba(0, 0, 0, .5);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1116; --surface: #161a22; --surface-2: #1c212b; --text: #e8ebf2; --muted: #9aa3b5;
+  --line: #2a303c; --line-soft: #20252f; --ink: #e8ebf2; --ink-text: #10131a;
+  --ok: #4fd18b; --ok-soft: rgba(79, 209, 139, .13); --bad: #ff8a75; --bad-soft: rgba(255, 138, 117, .13);
+  --warn-soft: rgba(242, 183, 5, .12); --warn-line: rgba(242, 183, 5, .35); --match: #f5c93a; --now: #ff6b55; --wa: #37d27a;
+  --c0: #7ba0ff; --c0-soft: rgba(123, 160, 255, .16); --c1: #ff7f68; --c1-soft: rgba(255, 127, 104, .16);
+  --c2: #4cc884; --c2-soft: rgba(76, 200, 132, .16); --c3: #f0c050; --c3-soft: rgba(240, 192, 80, .16);
+  --on-c: #10131a; --toast-bg: #262c3b; --toast-text: #f3f4f8;
+  --shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 14px 34px rgba(0, 0, 0, .5);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.45 var(--font); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+button, input, select, textarea { font: inherit; color: inherit; }
+svg { display: block; }
+.gx { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+
+.shell { height: 100%; display: flex; flex-direction: column; }
+.shell > * { flex: none; }
+
+/* кнопки и поля */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; cursor: pointer; white-space: nowrap; text-decoration: none; transition: background .15s, transform .05s; }
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn:focus-visible, .icon-btn:focus-visible, .chip:focus-visible, .slot:focus-visible, .ds-day:focus-visible { outline: 2px solid var(--c0); outline-offset: 2px; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--ink-text); }
+.btn.primary:hover { opacity: .92; }
+.btn.ok { background: var(--ok); border-color: var(--ok); color: var(--ink-text); }
+.btn.wa { background: var(--wa); border-color: var(--wa); color: #06210f; }
+.btn.danger { color: var(--bad); }
+.btn.ghost { background: transparent; }
+.btn svg { width: 18px; height: 18px; }
+.icon-btn { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 11px; border: 1px solid transparent; background: transparent; cursor: pointer; font-size: 22px; line-height: 1; }
+.icon-btn:hover { background: var(--surface-2); border-color: var(--line); }
+.icon-btn svg { width: 20px; height: 20px; }
+.link { background: none; border: 0; padding: 0; color: var(--c0); font-weight: 600; cursor: pointer; text-decoration: none; }
+.field { display: grid; gap: 6px; }
+.field > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.field > span i { font-style: normal; font-weight: 400; }
+.field input, .field select, .field textarea { width: 100%; min-height: 46px; padding: 10px 12px; border-radius: 11px; border: 1px solid var(--line); background: var(--surface-2); font-size: 16px; outline: none; }
+.field textarea { min-height: 72px; resize: vertical; }
+.field input:focus, .field select:focus, .field textarea:focus { border-color: var(--c0); box-shadow: 0 0 0 3px var(--c0-soft); }
+.stack { display: grid; gap: 14px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+.error { margin: 0; color: var(--bad); font-size: 14px; }
+.error:empty { display: none; }
+.notice { padding: 10px 12px; border-radius: 11px; background: var(--warn-soft); font-size: 14px; }
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.chip { min-height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.chip.active { background: var(--ink); border-color: var(--ink); color: var(--ink-text); }
+.c0 { --c: var(--c0); --cs: var(--c0-soft); }
+.c1 { --c: var(--c1); --cs: var(--c1-soft); }
+.c2 { --c: var(--c2); --cs: var(--c2-soft); }
+.c3 { --c: var(--c3); --cs: var(--c3-soft); }
+.dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c); flex: none; display: inline-block; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--c); color: var(--on-c); display: inline-grid; place-items: center; font-size: 13px; font-weight: 700; flex: none; }
+
+/* шапка */
+.topbar { display: flex; align-items: center; gap: 12px; min-height: 58px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 16px; letter-spacing: -.01em; white-space: nowrap; }
+.brand-mark { width: 30px; height: 30px; border-radius: 9px; background: var(--ink); color: var(--ink-text); display: grid; place-items: center; }
+.brand-mark svg { width: 20px; height: 20px; }
+.people { display: flex; gap: 6px; margin-left: 8px; min-width: 0; overflow: hidden; }
+.person { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 3px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.person .avatar { width: 24px; height: 24px; font-size: 12px; }
+.person.empty { padding: 3px 10px; color: var(--muted); border-style: dashed; font-weight: 500; }
+.top-actions { margin-left: auto; display: flex; gap: 4px; }
+
+/* баннеры */
+.banners { display: grid; gap: 8px; padding-top: 12px; }
+.banners:empty { display: none; }
+.banner { display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); font-size: 14px; }
+.banner.warn { background: var(--warn-soft); border-color: var(--warn-line); }
+.banner.ok { background: var(--ok-soft); border-color: transparent; }
+.banner-title { font-weight: 600; }
+.banner .grow { flex: 1 1 180px; min-width: 0; }
+.banner-list { display: flex; gap: 8px; flex-wrap: wrap; }
+.pill-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 1.5px dashed var(--c); background: var(--surface); font-size: 13px; cursor: pointer; }
+.news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; }
+.news-list li { display: flex; gap: 8px; align-items: baseline; }
+.news-list .dot { transform: translateY(1px); }
+
+/* панель */
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding-top: 12px; padding-bottom: 12px; }
+.week-nav { display: flex; align-items: center; gap: 2px; }
+.week-nav h2 { margin: 0 6px; font-family: var(--font-display); font-weight: 600; font-size: 16px; letter-spacing: -.01em; min-width: 12ch; text-align: center; text-wrap: balance; }
+.spacer { flex: 1; }
+.stat { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.stat b { color: var(--text); }
+
+.daystrip { display: none; }
+
+/* календарь */
+.calendar { flex: 1 1 auto; min-height: 0; overflow-y: auto; position: relative; padding-bottom: 16px; overscroll-behavior: contain; }
+.cal { --gutter: 54px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: clip; }
+.cal-head { display: grid; grid-template-columns: var(--gutter) repeat(var(--days), minmax(0, 1fr)); position: sticky; top: 0; z-index: 10; background: var(--surface); border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
+.day-head { padding: 10px 4px 8px; text-align: center; border-left: 1px solid var(--line-soft); line-height: 1.15; }
+.day-head span { display: block; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.day-head b { display: inline-grid; place-items: center; min-width: 34px; height: 34px; margin-top: 2px; padding: 0 6px; border-radius: 999px; font-size: 18px; font-variant-numeric: tabular-nums; }
+.day-head.is-today span { color: var(--text); }
+.day-head.is-today b { background: var(--ink); color: var(--ink-text); }
+.day-head.is-past b { color: var(--muted); }
+.cal-body { display: grid; grid-template-columns: var(--gutter) repeat(var(--days), minmax(0, 1fr)); height: calc(var(--hour) * var(--hours)); }
+.hours { position: relative; }
+.hour-label { position: absolute; right: 8px; transform: translateY(-50%); font-size: 11px; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hour-label.first { transform: translateY(3px); }
+.day-col { position: relative; border-left: 1px solid var(--line-soft); cursor: copy;
+  background-image: linear-gradient(to bottom, var(--line-soft) 1px, transparent 1px);
+  background-size: 100% var(--hour); }
+.day-col.is-past { background-color: var(--surface-2); cursor: default; }
+.now-line { position: absolute; left: 0; right: 0; height: 2px; background: var(--now); z-index: 4; pointer-events: none; }
+.now-line::before { content: ""; position: absolute; left: -5px; top: -4px; width: 10px; height: 10px; border-radius: 50%; background: var(--now); }
+.slot { position: absolute; z-index: 2; display: flex; flex-direction: column; gap: 1px; padding: 4px 8px; border-radius: 10px; text-align: left; font-size: 12px; line-height: 1.25; overflow: hidden; cursor: pointer; min-height: 22px; transition: transform .1s; }
+.slot:hover { z-index: 3; transform: translateY(-1px); }
+.slot-time { font-weight: 700; font-variant-numeric: tabular-nums; }
+.slot-who, .slot-note { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slot-who { font-weight: 600; }
+.slot-note { opacity: .85; }
+.slot.short .slot-note { display: none; }
+.slot.narrow { padding-left: 5px; padding-right: 4px; }
+.slot.compact { flex-direction: row; align-items: center; gap: 6px; padding-top: 2px; padding-bottom: 2px; }
+.s-free { background: var(--cs); border: 1.5px dashed var(--c); color: var(--text); }
+.s-confirmed { background: var(--c); border: 1.5px solid var(--c); color: var(--on-c); }
+.s-declined { background: var(--surface-2); border: 1.5px dashed var(--line); color: var(--muted); }
+.s-declined .slot-time { text-decoration: line-through; }
+.slot.match { box-shadow: 0 0 0 2px var(--match); }
+.slot.is-new { animation: flash 1.6s ease-out 1; }
+
+.empty-cal { margin-top: 8px; font-size: 13px; color: var(--muted); text-align: center; }
+
+.fab { display: none; }
+
+/* окна */
+#modal-root { position: fixed; inset: 0; z-index: 50; }
+#modal-root[hidden] { display: none; }
+.backdrop { position: absolute; inset: 0; background: rgba(10, 12, 20, .45); animation: fade .15s ease-out; }
+.modal { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 22px; border-radius: 20px; background: var(--surface); box-shadow: var(--shadow); animation: pop .16s ease-out; }
+.modal h3 { margin: 0; font-size: 19px; letter-spacing: -.01em; text-wrap: balance; }
+.modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.modal-head .icon-btn { margin: -8px -8px 0 0; }
+.modal p.lead { margin: -6px 0 16px; color: var(--muted); }
+.actions { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; margin-top: 4px; }
+.actions.split { justify-content: space-between; }
+.slot-card { border-left: 4px solid var(--c); padding: 2px 0 2px 14px; margin-bottom: 16px; }
+.slot-card .who { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.slot-card .when { font-size: 22px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+.slot-card .when small { display: block; font-size: 14px; font-weight: 500; color: var(--muted); }
+.slot-card .note { margin-top: 6px; }
+.status { padding: 10px 12px; border-radius: 11px; font-size: 14px; margin-bottom: 14px; }
+.status.free { background: var(--warn-soft); }
+.status.confirmed { background: var(--ok-soft); }
+.status.declined { background: var(--bad-soft); }
+.status .comment { display: block; color: var(--muted); margin-top: 2px; }
+.match-hint { padding: 10px 12px; border-radius: 11px; background: var(--warn-soft); font-size: 14px; margin-bottom: 14px; }
+.side-links { display: flex; gap: 16px; flex-wrap: wrap; margin: 2px 0 14px; font-size: 14px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.history-list li { display: grid; grid-template-columns: 12px 1fr; gap: 10px; padding: 10px 8px; border-radius: 10px; }
+.history-list li[data-slot] { cursor: pointer; }
+.history-list li[data-slot]:hover { background: var(--surface-2); }
+.history-list .dot { margin-top: 6px; }
+.meta { font-size: 12px; color: var(--muted); }
+.empty { padding: 24px 8px; text-align: center; color: var(--muted); }
+.section { padding: 14px 0; border-top: 1px solid var(--line); }
+.section:first-of-type { border-top: 0; padding-top: 0; }
+.section h4 { margin: 0 0 6px; font-size: 14px; }
+.section p { margin: 0 0 10px; font-size: 14px; color: var(--muted); }
+.section ol { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--muted); display: grid; gap: 4px; }
+.msg-preview { white-space: pre-wrap; padding: 10px 12px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--line); font-size: 14px; max-height: 180px; overflow: auto; }
+
+/* всплывающие сообщения */
+#toasts { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 60; display: grid; gap: 8px; width: min(480px, calc(100% - 32px)); pointer-events: none; }
+.toast { position: relative; pointer-events: auto; display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 12px 40px 12px 16px; border-radius: 14px; background: var(--toast-bg); color: var(--toast-text); box-shadow: var(--shadow); font-size: 14px; animation: rise .18s ease-out; }
+.toast-text { flex: 1 1 200px; display: grid; gap: 2px; }
+.toast-text small { font-size: 13px; opacity: .78; }
+.toast-action { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; background: #25d366; color: #06210f; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.toast-action svg { width: 16px; height: 16px; }
+.toast-x { position: absolute; top: 6px; right: 6px; background: none; border: 0; color: inherit; opacity: .6; font-size: 20px; cursor: pointer; padding: 0 6px; }
+
+@keyframes fade { from { opacity: 0; } }
+@keyframes pop { from { opacity: 0; transform: translate(-50%, -48%) scale(.98); } }
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes sheet { from { opacity: 0; transform: translateY(40px); } }
+@keyframes flash { 0% { box-shadow: 0 0 0 4px var(--match); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+@media (max-width: 760px) {
+  :root { --hour: 56px; }
+  .topbar { gap: 8px; min-height: 54px; }
+  .brand span { display: none; }
+  .people { margin-left: 0; }
+  .toolbar { padding-top: 10px; padding-bottom: 8px; gap: 8px; }
+  .toolbar .add-btn, .toolbar .stat { display: none; }
+  .week-nav h2 { font-size: 14px; }
+  .banners { padding-top: 10px; }
+  .daystrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding-bottom: 10px; }
+  .ds-day { display: grid; justify-items: center; gap: 2px; padding: 6px 0 7px; border-radius: 12px; border: 1px solid transparent; background: transparent; cursor: pointer; }
+  .ds-day span { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+  .ds-day b { font-size: 17px; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .ds-day.is-past b { color: var(--muted); }
+  .ds-day.active { background: var(--surface); border-color: var(--line); }
+  .ds-day.active.is-today { background: var(--ink); border-color: var(--ink); }
+  .ds-day.active.is-today b, .ds-day.active.is-today span { color: var(--ink-text); }
+  .ds-day.is-today:not(.active) b { text-decoration: underline; text-underline-offset: 4px; }
+  .ds-dots { display: flex; gap: 3px; height: 6px; }
+  .ds-dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+  .ds-dots i.free { background: transparent; box-shadow: inset 0 0 0 1.5px var(--c); }
+  .calendar { padding-bottom: 96px; }
+  .cal { --gutter: 48px; }
+  .cal-head { display: none; }
+  .slot { font-size: 13px; padding: 6px 10px; }
+  .fab { display: grid; place-items: center; position: fixed; right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 25; width: 60px; height: 60px; border-radius: 20px; border: 0; background: var(--ink); color: var(--ink-text); font-size: 32px; line-height: 1; box-shadow: var(--shadow); cursor: pointer; }
+  .modal { left: 0; right: 0; top: auto; bottom: 0; transform: none; width: 100%; max-height: 92%; border-radius: 22px 22px 0 0; padding: 20px max(18px, env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) max(18px, env(safe-area-inset-left, 0px)); animation: sheet .2s ease-out; }
+  .modal::before { content: ""; display: block; width: 40px; height: 4px; border-radius: 2px; background: var(--line); margin: -8px auto 14px; }
+  .actions .btn { flex: 1 1 auto; }
+  #toasts { bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+
+<div class="shell">
+  <header class="topbar gx">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9.5v5M20.5 9.5v5M6.5 12h11"/></svg></div>
+      <span>Тренировки</span>
+    </div>
+    <div class="people" id="people"></div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-history" type="button" title="История изменений" aria-label="История изменений"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></svg></button>
+      <button class="icon-btn" id="btn-settings" type="button" title="Профиль и WhatsApp" aria-label="Профиль и WhatsApp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+    </div>
+  </header>
+  <section class="banners gx" id="banners" aria-live="polite"></section>
+  <nav class="toolbar gx">
+    <div class="week-nav">
+      <button class="icon-btn" id="prev" type="button" aria-label="Предыдущая неделя">‹</button>
+      <h2 id="range">—</h2>
+      <button class="icon-btn" id="next" type="button" aria-label="Следующая неделя">›</button>
+    </div>
+    <button class="btn ghost" id="today" type="button">Сегодня</button>
+    <div class="spacer"></div>
+    <div class="stat" id="stat"></div>
+    <button class="btn primary add-btn" id="add" type="button">+ Свободное время</button>
+  </nav>
+  <div class="daystrip gx" id="daystrip"></div>
+  <main class="calendar gx" id="calendar"></main>
+</div>
+<button class="fab" id="fab" type="button" aria-label="Добавить свободное время">+</button>
+<div id="modal-root" hidden></div>
+<div id="toasts"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Адрес этой страницы — подставляется в ссылки внутри WhatsApp-сообщений.
+  const APP_URL = 'https://claude.ai/artifact/SyaFCwZScHZ2g7TiexBwB9';
+
+  const HOUR_START = 6;
+  const HOUR_END = 24;
+  const MOBILE = window.matchMedia('(max-width: 760px)');
+  const WD = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+  const ICON_CHAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M20.5 11.6a8.4 8.4 0 0 1-12.4 7.4L3.5 20.5l1.5-4.4a8.4 8.4 0 1 1 15.5-4.5z"/></svg>';
+  const ICON_CLOSE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const newId = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const LS = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch { /* недоступно */ } },
+    del(k) { try { localStorage.removeItem(k); } catch { /* недоступно */ } },
+  };
+
+  // ───────── даты ─────────
+  const addDays = (d, n) => { const x = new Date(d + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const weekStartOf = (d) => addDays(d, -((new Date(d + 'T00:00:00Z').getUTCDay() + 6) % 7));
+  const today = () => { const n = new Date(); return `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, '0')}-${String(n.getDate()).padStart(2, '0')}`; };
+  const nowMinutes = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+  const toMin = (t) => { const [h, m] = String(t).split(':').map(Number); return h * 60 + m; };
+  const fromMin = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+  const fmt = (d, o) => new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', ...o }).format(new Date(d + 'T00:00:00Z'));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const fmtShort = (d) => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' });
+  const fmtLong = (d) => cap(fmt(d, { weekday: 'long', day: 'numeric', month: 'long' }));
+  const fmtMsg = (d) => fmt(d, { weekday: 'short', day: 'numeric', month: 'long' });
+  const when = (s) => `${fmtShort(s.date)}, ${s.start}–${s.end}`;
+  const whenMsg = (s) => `${fmtMsg(s.date)}, ${s.start}–${s.end}`;
+  const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+  const isTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+
+  function relDay(d) {
+    const t = today();
+    if (d === t) return 'Сегодня';
+    if (d === addDays(t, 1)) return 'Завтра';
+    if (d === addDays(t, -1)) return 'Вчера';
+    return null;
+  }
+  function plural(n, one, few, many) {
+    const a = n % 10, b = n % 100;
+    if (a === 1 && b !== 11) return one;
+    if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+    return many;
+  }
+  function rangeLabel(start) {
+    const end = addDays(start, 6);
+    const year = end.slice(0, 4) !== today().slice(0, 4) || start.slice(0, 4) !== end.slice(0, 4) ? ' ' + end.slice(0, 4) : '';
+    if (start.slice(0, 7) === end.slice(0, 7)) return `${Number(start.slice(8))}–${fmt(end, { day: 'numeric', month: 'long' })}${year}`;
+    return `${fmt(start, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short' })}${year}`;
+  }
+  function timeAgo(ms) {
+    const diff = (Date.now() - ms) / 1000;
+    if (diff < 60) return 'только что';
+    if (diff < 3600) return `${Math.floor(diff / 60)} мин назад`;
+    if (diff < 86400 && new Date(ms).toDateString() === new Date().toDateString()) return `${Math.floor(diff / 3600)} ч назад`;
+    return new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(new Date(ms));
+  }
+
+  // ───────── состояние ─────────
+  const S = {
+    db: null,
+    user: null,
+    uid: null,
+    meKey: null,
+    members: new Map(),
+    slots: [],
+    history: [],
+    loaded: { members: false, slots: false, history: false },
+    fatal: '',
+    stale: false,
+    canWrite: true,
+    weekStart: weekStartOf(today()),
+    day: today(),
+    modal: null,
+    scrollPending: true,
+    scrollTarget: null,
+    lastSeen: 0,
+    onboardingShown: false,
+    pruned: false,
+    hashHandled: false,
+    flashId: null,
+  };
+
+  const me = () => (S.meKey ? S.members.get(S.meKey) : null);
+  const member = (k) => S.members.get(k);
+  const nameOf = (k) => member(k)?.name || 'Участник';
+  const colorClass = (k) => `c${(member(k)?.color ?? 0) % 4}`;
+  const others = () => [...S.members.entries()].filter(([k]) => k !== S.meKey).map(([k, m]) => ({ key: k, ...m }));
+  const findSlot = (id) => S.slots.find((s) => s.id === id);
+  const slotLink = (id) => (APP_URL ? `${APP_URL}#slot-${id}` : '');
+  const waLink = (phone, text) => `https://wa.me/${String(phone).replace(/\D/g, '')}?text=${encodeURIComponent(text)}`;
+
+  // ───────── тексты WhatsApp ─────────
+  const linkLine = (id, label) => { const l = slotLink(id); return l ? `\n\n${label ? label + ': ' : ''}${l}` : ''; };
+  const noteLine = (n) => (n ? `\n📝 ${n}` : '');
+  const MSG = {
+    created: (who, list) => {
+      const s = list[0];
+      let t = `🏋️ ${who}: есть время для тренировки\n*${whenMsg(s)}*`;
+      if (list.length > 1) t += `\n🔁 каждую неделю, ${list.length} ${plural(list.length, 'раз', 'раза', 'раз')} (до ${fmt(list[list.length - 1].date, { day: 'numeric', month: 'long' })})`;
+      return t + noteLine(s.note) + linkLine(s.id, 'Подтвердить');
+    },
+    updated: (who, s, prev) => prev
+      ? `✏️ ${who}: время тренировки изменено\nБыло: ~${whenMsg(prev)}~\nСтало: *${whenMsg(s)}*${noteLine(s.note)}${linkLine(s.id, 'Подтвердить')}`
+      : `✏️ ${who}: изменена заметка к тренировке\n*${whenMsg(s)}*${noteLine(s.note || '(без заметки)')}${linkLine(s.id)}`,
+    confirmed: (who, s) => `✅ ${who}: тренировка подтверждена\n*${whenMsg(s)}*${noteLine(s.note)}\n\nДо встречи в зале! 💪${linkLine(s.id)}`,
+    declined: (who, s, c) => `❌ ${who}: не получится\n${whenMsg(s)}${c ? `\n💬 «${c}»` : ''}${linkLine(s.id)}`,
+    deleted: (who, s, wasConfirmed) => `🗑 ${who}: ${wasConfirmed ? 'тренировка отменена' : 'свободное время удалено'}\n~${whenMsg(s)}~`,
+    about: (who, s) => `🏋️ ${who}: про тренировку *${whenMsg(s)}*${linkLine(s.id)}`,
+  };
+
+  // ───────── всплывающие сообщения ─────────
+  function toast(text, { sub, actions = [], timeout = 5000 } = {}) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.innerHTML = `<div class="toast-text"><span>${esc(text)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>${actions
+      .map((a) => `<a class="toast-action" href="${esc(a.href)}" target="_blank" rel="noopener">${ICON_CHAT}${esc(a.label)}</a>`)
+      .join('')}<button class="toast-x" type="button" aria-label="Закрыть">×</button>`;
+    const remove = () => el.remove();
+    $('.toast-x', el).onclick = remove;
+    $$('.toast-action', el).forEach((a) => a.addEventListener('click', () => setTimeout(remove, 400)));
+    $('#toasts').append(el);
+    while ($('#toasts').children.length > 3) $('#toasts').firstChild.remove();
+    setTimeout(remove, timeout);
+  }
+
+  /** После действия: предложить отправить сообщение партнёру в WhatsApp. */
+  function afterAction(done, message) {
+    const partners = others();
+    const targets = partners.filter((p) => p.phone);
+    if (!partners.length) return toast(done, { sub: 'Партнёр ещё не заходил. Пригласите его через «Поделиться» — с правом редактирования.', timeout: 8000 });
+    if (!targets.length) return toast(done, { sub: `${partners.map((p) => p.name).join(', ')}: WhatsApp ещё не подключён — изменения видны в календаре.`, timeout: 8000 });
+    toast(done, {
+      sub: `Сообщите в WhatsApp: ${targets.map((t) => t.name).join(', ')}`,
+      actions: targets.map((t) => ({ label: targets.length > 1 ? t.name : 'Отправить', href: waLink(t.phone, message) })),
+      timeout: 20000,
+    });
+  }
+
+  // ───────── запись в хранилище ─────────
+  async function write(fn, { ref } = {}) {
+    if (!S.db) throw new Error('Хранилище недоступно. Откройте календарь в claude.ai, войдя в аккаунт.');
+    if (!S.canWrite) throw new Error('У вас доступ только на просмотр. Попросите владельца пригласить вас с правом редактирования.');
+    try {
+      return await fn();
+    } catch (e) {
+      const code = e?.code;
+      if (code === 'unavailable') {
+        await sleep(400 + Math.random() * 800);
+        try { return await fn(); } catch { throw new Error('Не удалось сохранить: нет связи. Попробуйте ещё раз.'); }
+      }
+      if (code === 'invalid_argument') {
+        if (ref) {
+          const snap = await ref.get().catch(() => null);
+          if (snap && !snap.exists) throw new Error('Эту запись уже удалили.');
+        }
+        S.canWrite = false;
+        renderAll();
+        throw new Error('Нет прав на изменения. Попросите владельца пригласить вас с правом редактирования.');
+      }
+      if (code === 'quota_exceeded') throw new Error('Хранилище календаря заполнено. Удалите старые записи.');
+      if (code === 'revoked' || code === 'not_granted') throw new Error('Доступ к календарю закрыт для этого просмотра.');
+      throw new Error('Не удалось сохранить. Попробуйте ещё раз.');
+    }
+  }
+
+  function logHistory(action, slot, extra = {}) {
+    const id = newId('h');
+    const data = { date: slot.date, start: slot.start, end: slot.end, note: slot.note || '', ...extra };
+    return write(() => S.db.collection('history').doc(id).set({ actorKey: S.meKey, action, slotId: slot.id, data, createdAt: Date.now() })).catch(() => {});
+  }
+
+  // ───────── действия ─────────
+  async function createSlots(body, repeat) {
+    const now = Date.now();
+    const series = repeat > 0 ? newId('r') : null;
+    const list = [];
+    for (let i = 0; i <= repeat; i++) {
+      const id = newId('w');
+      const doc = { ownerKey: S.meKey, date: addDays(body.date, 7 * i), start: body.start, end: body.end, note: body.note, status: 'free', responderKey: null, responseNote: '', seriesId: series, createdAt: now, updatedAt: now };
+      await write(() => S.db.collection('slots').doc(id).set(doc));
+      list.push({ id, ...doc });
+    }
+    S.flashId = list[0].id;
+    await logHistory('created', list[0], { count: list.length });
+    afterAction(list.length > 1 ? `Добавлено на ${list.length} ${plural(list.length, 'неделю', 'недели', 'недель')}` : 'Добавлено', MSG.created(me().name, list));
+  }
+
+  async function updateSlot(slot, body) {
+    const timeChanged = body.date !== slot.date || body.start !== slot.start || body.end !== slot.end;
+    const noteChanged = body.note !== (slot.note || '');
+    if (!timeChanged && !noteChanged) return toast('Ничего не изменилось');
+    const ref = S.db.collection('slots').doc(slot.id);
+    const patch = timeChanged
+      ? { date: body.date, start: body.start, end: body.end, note: body.note, status: 'free', responderKey: null, responseNote: '', updatedAt: Date.now() }
+      : { note: body.note, updatedAt: Date.now() };
+    await write(() => ref.update(patch), { ref });
+    const next = { ...slot, ...patch };
+    const prev = timeChanged ? { date: slot.date, start: slot.start, end: slot.end } : null;
+    S.flashId = slot.id;
+    await logHistory('updated', next, { prev, wasStatus: slot.status });
+    afterAction('Сохранено', MSG.updated(me().name, next, prev));
+  }
+
+  async function setResponse(slot, status, comment = '') {
+    const ref = S.db.collection('slots').doc(slot.id);
+    const patch = { status, responderKey: S.meKey, responseNote: comment, updatedAt: Date.now() };
+    await write(() => ref.update(patch), { ref });
+    const next = { ...slot, ...patch };
+    await logHistory(status, next, status === 'declined' ? { comment, wasStatus: slot.status } : {});
+    if (status === 'confirmed') afterAction('Тренировка подтверждена ✅', MSG.confirmed(me().name, next));
+    else afterAction('Ответ сохранён', MSG.declined(me().name, next, comment));
+  }
+
+  async function deleteSlot(slot) {
+    await write(() => S.db.collection('slots').doc(slot.id).delete());
+    await logHistory('deleted', slot, { wasStatus: slot.status });
+    if (slot.date >= today()) afterAction('Удалено', MSG.deleted(me().name, slot, slot.status === 'confirmed'));
+    else toast('Удалено');
+  }
+
+  async function saveProfile({ name, phone }) {
+    let key = S.meKey;
+    if (!key) {
+      key = S.uid || newId('m');
+      if (!S.uid) LS.set('gymcal:me', key);
+    }
+    const existing = S.members.get(key);
+    const used = new Set([...S.members.entries()].filter(([k]) => k !== key).map(([, m]) => m.color));
+    let color = existing?.color;
+    if (color === undefined) { color = 0; while (used.has(color)) color++; }
+    const doc = { name, phone, color, uid: S.uid || null, createdAt: existing?.createdAt || Date.now(), updatedAt: Date.now() };
+    await write(() => S.db.collection('members').doc(key).set(doc));
+    S.meKey = key;
+    if (!S.lastSeen) markSeen(Date.now() - 3 * 86400000);
+  }
+
+  // Старые записи истории и прошедшие тренировки старше года убираем, чтобы хранилище не росло.
+  async function pruneOld() {
+    if (S.pruned || !S.canWrite || !me()) return;
+    S.pruned = true;
+    try {
+      const old = await S.db.collection('history').where('createdAt', '<', Date.now() - 120 * 86400000).limit(50).get();
+      for (const d of old.docs) await S.db.collection('history').doc(d.id).delete();
+      const oldSlots = await S.db.collection('slots').where('date', '<', addDays(today(), -365)).limit(50).get();
+      for (const d of oldSlots.docs) await S.db.collection('slots').doc(d.id).delete();
+    } catch { /* не критично */ }
+  }
+
+  // ───────── «новое с прошлого визита» ─────────
+  function loadSeen() {
+    const v = Number(LS.get(`gymcal:seen:${S.meKey}`));
+    S.lastSeen = Number.isFinite(v) && v > 0 ? v : Date.now() - 3 * 86400000;
+  }
+  function markSeen(ts = Date.now()) {
+    S.lastSeen = ts;
+    LS.set(`gymcal:seen:${S.meKey}`, String(ts));
+  }
+
+  // ───────── отрисовка ─────────
+  function renderAll() {
+    renderPeople();
+    renderBanners();
+    renderToolbar();
+    renderDayStrip();
+    renderCalendar();
+    const hideAdd = !S.canWrite || !me();
+    $('#add').hidden = hideAdd;
+    $('#fab').hidden = hideAdd;
+  }
+
+  function renderPeople() {
+    const list = [...S.members.entries()].sort((a, b) => a[1].color - b[1].color);
+    let html = list.map(([k, m]) => `<span class="person c${m.color % 4}"><span class="avatar">${esc((m.name || '?').trim().charAt(0).toUpperCase())}</span>${esc(m.name)}${k === S.meKey ? ' (я)' : ''}</span>`).join('');
+    if (S.loaded.members && list.length < 2) html += '<span class="person empty">ждём партнёра</span>';
+    $('#people').innerHTML = html;
+  }
+
+  function renderBanners() {
+    const out = [];
+    const t = today();
+    if (S.fatal) out.push(`<div class="banner warn"><div class="grow"><div class="banner-title">${esc(S.fatal)}</div></div></div>`);
+    if (S.stale) out.push('<div class="banner warn"><div class="grow">Нет связи с хранилищем календаря — показанное может быть устаревшим.</div></div>');
+    if (!S.canWrite) out.push('<div class="banner warn"><div class="grow"><div class="banner-title">Только просмотр</div>Чтобы отмечать время и подтверждать тренировки, попросите владельца пригласить вас через «Поделиться» с правом редактирования.</div></div>');
+    if (S.loaded.members && !me() && S.db && S.canWrite) {
+      out.push('<div class="banner warn"><div class="grow"><div class="banner-title">Представьтесь и подключите WhatsApp</div>Укажите имя и номер — на него партнёр будет присылать уведомления.</div><button class="btn primary" type="button" data-act="onboard">Подключить</button></div>');
+    }
+    if (me()) {
+      const todays = S.slots.filter((s) => s.date === t && s.status === 'confirmed' && toMin(s.end) > nowMinutes()).sort((a, b) => toMin(a.start) - toMin(b.start));
+      if (todays.length) out.push(`<div class="banner ok"><div class="grow"><span class="banner-title">💪 Сегодня тренировка:</span> ${todays.map((s) => `${s.start}–${s.end}`).join(', ')}</div></div>`);
+
+      const pending = S.slots.filter((s) => s.ownerKey !== S.meKey && s.status === 'free' && s.date >= t).sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+      if (pending.length) {
+        out.push(`<div class="banner warn"><span class="banner-title">🔔 Ждут подтверждения: ${pending.length}</span><div class="banner-list">${pending.slice(0, 6).map((s) => `<button class="pill-btn ${colorClass(s.ownerKey)}" type="button" data-slot="${esc(s.id)}"><i class="dot"></i><b>${esc(relDay(s.date) || fmtShort(s.date))}</b> ${esc(s.start)}–${esc(s.end)} · ${esc(nameOf(s.ownerKey))}</button>`).join('')}</div></div>`);
+      }
+
+      const news = S.history.filter((h) => h.actorKey !== S.meKey && h.createdAt > S.lastSeen);
+      if (news.length) {
+        out.push(`<div class="banner"><div class="grow"><div class="banner-title">С прошлого визита</div><ul class="news-list">${news.slice(0, 4).map((h) => `<li class="${colorClass(h.actorKey)}"><i class="dot"></i><span>${esc(nameOf(h.actorKey))}: ${esc(describe(h))}</span></li>`).join('')}</ul>${news.length > 4 ? `<span class="hint">и ещё ${news.length - 4}</span>` : ''}</div><button class="btn" type="button" data-act="seen">Понятно</button></div>`);
+      }
+    }
+    const el = $('#banners');
+    el.innerHTML = out.join('');
+    $$('[data-slot]', el).forEach((b) => (b.onclick = () => goToSlot(b.dataset.slot)));
+    const onboard = $('[data-act="onboard"]', el);
+    if (onboard) onboard.onclick = () => openProfile();
+    const seen = $('[data-act="seen"]', el);
+    if (seen) seen.onclick = () => { markSeen(); renderBanners(); };
+  }
+
+  function renderToolbar() {
+    $('#range').textContent = rangeLabel(S.weekStart);
+    const end = addDays(S.weekStart, 6);
+    const n = S.slots.filter((s) => s.status === 'confirmed' && s.date >= S.weekStart && s.date <= end).length;
+    $('#stat').innerHTML = n ? `На неделе: <b>${n}</b> ${plural(n, 'тренировка', 'тренировки', 'тренировок')}` : 'На неделе пока нет подтверждённых тренировок';
+  }
+
+  function groupBy(list, key) {
+    const m = new Map();
+    for (const x of list) { const k = key(x); if (!m.has(k)) m.set(k, []); m.get(k).push(x); }
+    return m;
+  }
+
+  function renderDayStrip() {
+    const t = today();
+    const byDay = groupBy(S.slots, (s) => s.date);
+    $('#daystrip').innerHTML = Array.from({ length: 7 }, (_, i) => {
+      const d = addDays(S.weekStart, i);
+      const dots = (byDay.get(d) || []).filter((s) => s.status !== 'declined').slice(0, 4).map((s) => `<i class="${colorClass(s.ownerKey)} ${s.status === 'free' ? 'free' : ''}"></i>`).join('');
+      const cls = [d === t && 'is-today', d < t && 'is-past', d === S.day && 'active'].filter(Boolean).join(' ');
+      return `<button class="ds-day ${cls}" type="button" data-date="${d}" aria-label="${esc(fmtLong(d))}"><span>${WD[i]}</span><b>${Number(d.slice(8))}</b><div class="ds-dots">${dots}</div></button>`;
+    }).join('');
+    $$('.ds-day').forEach((b) => (b.onclick = () => selectDay(b.dataset.date)));
+  }
+
+  function layoutDay(slots) {
+    const items = slots.map((s) => ({ s, a: toMin(s.start), b: toMin(s.end) })).sort((x, y) => x.a - y.a || y.b - x.b);
+    const out = [];
+    let cluster = [];
+    let end = -1;
+    const flush = () => {
+      const cols = [];
+      for (const it of cluster) {
+        let c = cols.findIndex((e) => e <= it.a);
+        if (c < 0) { c = cols.length; cols.push(0); }
+        cols[c] = it.b;
+        it.col = c;
+      }
+      for (const it of cluster) it.ncol = cols.length;
+      out.push(...cluster);
+      cluster = [];
+    };
+    for (const it of items) {
+      if (cluster.length && it.a >= end) { flush(); end = -1; }
+      cluster.push(it);
+      end = Math.max(end, it.b);
+    }
+    if (cluster.length) flush();
+    return out;
+  }
+
+  function findMatches(slots) {
+    const set = new Set();
+    const free = slots.filter((s) => s.status === 'free');
+    for (let i = 0; i < free.length; i++) {
+      for (let j = i + 1; j < free.length; j++) {
+        const a = free[i], b = free[j];
+        if (a.date === b.date && a.ownerKey !== b.ownerKey && toMin(a.start) < toMin(b.end) && toMin(b.start) < toMin(a.end)) { set.add(a.id); set.add(b.id); }
+      }
+    }
+    return set;
+  }
+
+  function renderCalendar() {
+    const mobile = MOBILE.matches;
+    const t = today();
+    const days = mobile ? [S.day] : Array.from({ length: 7 }, (_, i) => addDays(S.weekStart, i));
+    const visible = S.slots.filter((s) => days.includes(s.date));
+    let hStart = HOUR_START, hEnd = HOUR_END;
+    for (const s of visible) { hStart = Math.min(hStart, Math.floor(toMin(s.start) / 60)); hEnd = Math.max(hEnd, Math.ceil(toMin(s.end) / 60)); }
+    const hours = hEnd - hStart;
+    const byDay = groupBy(visible, (s) => s.date);
+    const matches = findMatches(S.slots);
+    const nowM = nowMinutes();
+
+    const head = mobile ? '' : `<div class="cal-head"><div></div>${days.map((d, i) => `<div class="day-head ${d === t ? 'is-today' : ''} ${d < t ? 'is-past' : ''}"><span>${WD[i]}</span><b>${Number(d.slice(8))}</b></div>`).join('')}</div>`;
+    const labels = Array.from({ length: hours }, (_, i) => `<div class="hour-label ${i === 0 ? 'first' : ''}" style="top:calc(var(--hour) * ${i})">${String(hStart + i).padStart(2, '0')}:00</div>`).join('');
+    const cols = days.map((d) => {
+      const slots = layoutDay(byDay.get(d) || []).map((it) => renderSlot(it, hStart, matches)).join('');
+      const now = d === t && nowM >= hStart * 60 && nowM <= hEnd * 60 ? `<div class="now-line" style="top:calc(var(--hour) * ${(nowM - hStart * 60) / 60})"></div>` : '';
+      return `<div class="day-col ${d < t ? 'is-past' : ''}" data-date="${d}">${now}${slots}</div>`;
+    }).join('');
+
+    const hint = S.loaded.slots && !S.slots.length && me()
+      ? '<p class="empty-cal">Нажмите на нужный час, чтобы отметить свободное время — партнёр увидит его и подтвердит.</p>'
+      : '';
+    const container = $('#calendar');
+    container.innerHTML = `<div class="cal" style="--days:${days.length};--hours:${hours}">${head}<div class="cal-body"><div class="hours">${labels}</div>${cols}</div></div>${hint}`;
+    S.flashId = null;
+
+    $$('.slot', container).forEach((b) => (b.onclick = () => openSlot(b.dataset.id)));
+    $$('.day-col', container).forEach((col) => (col.onclick = (e) => onColumnClick(e, col, hStart)));
+
+    if (S.scrollPending && (S.loaded.slots || S.fatal)) {
+      S.scrollPending = false;
+      const first = visible.map((s) => toMin(s.start)).sort((a, b) => a - b)[0];
+      const target = S.scrollTarget ?? first ?? (days.includes(t) ? Math.max(nowM - 60, hStart * 60) : 17 * 60);
+      S.scrollTarget = null;
+      const hourPx = parseFloat(getComputedStyle(container).getPropertyValue('--hour')) || 48;
+      const headH = $('.cal-head', container)?.offsetHeight ?? 0;
+      container.scrollTop = Math.max(0, $('.cal-body', container).offsetTop + ((target - hStart * 60) / 60) * hourPx - headH - 16);
+    }
+  }
+
+  function renderSlot({ s, col, ncol }, hStart, matches) {
+    const top = (toMin(s.start) - hStart * 60) / 60;
+    const height = (toMin(s.end) - toMin(s.start)) / 60;
+    const icon = s.status === 'confirmed' ? '✓ ' : s.status === 'declined' ? '✕ ' : matches.has(s.id) ? '⚡ ' : '';
+    const cls = ['slot', colorClass(s.ownerKey), `s-${s.status}`, matches.has(s.id) && 'match', height <= 1 && 'short', height <= 0.75 && 'compact', ncol > 1 && 'narrow', S.flashId === s.id && 'is-new'].filter(Boolean).join(' ');
+    const label = `${nameOf(s.ownerKey)}, ${s.start}–${s.end}, ${{ free: 'ждёт подтверждения', confirmed: 'подтверждено', declined: 'отклонено' }[s.status] || ''}`;
+    return `<button type="button" class="${cls}" data-id="${esc(s.id)}" aria-label="${esc(label)}" style="top:calc(var(--hour) * ${top} + 1px);height:calc(var(--hour) * ${height} - 2px);left:calc(${col} * 100% / ${ncol} + 3px);width:calc(100% / ${ncol} - 6px)">
+      <span class="slot-time">${esc(s.start)}–<wbr>${esc(s.end)}</span>
+      <span class="slot-who">${icon}${esc(nameOf(s.ownerKey))}</span>
+      ${s.note ? `<span class="slot-note">${esc(s.note)}</span>` : ''}
+    </button>`;
+  }
+
+  function onColumnClick(e, col, hStart) {
+    if (e.target.closest('.slot')) return;
+    if (!me()) return openProfile();
+    if (!S.canWrite) return toast('У вас доступ только на просмотр');
+    const d = col.dataset.date;
+    if (d < today()) return toast('Этот день уже прошёл');
+    const hourPx = parseFloat(getComputedStyle(col).getPropertyValue('--hour')) || 48;
+    const y = e.clientY - col.getBoundingClientRect().top;
+    const start = Math.min(hStart * 60 + Math.floor((y / hourPx) * 2) * 30, 22 * 60 + 30);
+    openForm({ date: d, start: fromMin(start) });
+  }
+
+  // ───────── навигация ─────────
+  function shiftWeek(n) {
+    S.weekStart = addDays(S.weekStart, n);
+    S.day = addDays(S.day, n);
+    S.scrollPending = true;
+    renderAll();
+  }
+  function selectDay(d) {
+    S.day = d;
+    S.weekStart = weekStartOf(d);
+    S.scrollPending = true;
+    renderAll();
+  }
+  function goToSlot(id) {
+    const s = findSlot(id);
+    if (!s) return toast('Запись не найдена — возможно, её удалили');
+    S.day = s.date;
+    S.weekStart = weekStartOf(s.date);
+    S.scrollPending = true;
+    S.scrollTarget = toMin(s.start);
+    renderAll();
+    renderSlotModal(s);
+  }
+  function openSlot(id) {
+    const s = findSlot(id);
+    if (s) renderSlotModal(s);
+  }
+  function handleHash() {
+    const m = /^#slot-([A-Za-z0-9]+)$/.exec(location.hash || '');
+    if (!m) return;
+    if (!S.loaded.slots) return;
+    S.hashHandled = true;
+    goToSlot(m[1]);
+  }
+
+  // ───────── окна ─────────
+  function openModal(html, type = 'other') {
+    const root = $('#modal-root');
+    root.innerHTML = `<div class="backdrop"></div><div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    root.hidden = false;
+    $('.backdrop', root).onclick = closeModal;
+    $$('[data-dismiss]', root).forEach((b) => (b.onclick = closeModal));
+    S.modal = { type };
+    return $('.modal', root);
+  }
+  function closeModal() {
+    const root = $('#modal-root');
+    root.hidden = true;
+    root.innerHTML = '';
+    S.modal = null;
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+  const head = (title) => `<div class="modal-head"><h3>${title}</h3><button class="icon-btn" type="button" data-dismiss aria-label="Закрыть">${ICON_CLOSE}</button></div>`;
+
+  async function busy(btn, fn) {
+    btn.disabled = true;
+    try { await fn(); } catch (e) { toast(e.message || 'Ошибка'); btn.disabled = false; }
+  }
+
+  function gcalLink(s) {
+    const d = s.date.replace(/-/g, '');
+    const t = (x) => x.replace(':', '') + '00';
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const names = [nameOf(s.ownerKey), s.responderKey ? nameOf(s.responderKey) : ''].filter(Boolean).join(' + ');
+    const p = new URLSearchParams({ action: 'TEMPLATE', text: `🏋️ Тренировка: ${names}`, dates: `${d}T${t(s.start)}/${d}T${t(s.end)}`, details: [s.note, slotLink(s.id)].filter(Boolean).join('\n') });
+    if (tz) p.set('ctz', tz);
+    return `https://calendar.google.com/calendar/render?${p}`;
+  }
+
+  function notifyTextFor(s) {
+    const mine = s.ownerKey === S.meKey;
+    if (mine && s.status === 'free') return MSG.created(me().name, [s]);
+    if (s.responderKey === S.meKey && s.status === 'confirmed') return MSG.confirmed(me().name, s);
+    if (s.responderKey === S.meKey && s.status === 'declined') return MSG.declined(me().name, s, s.responseNote);
+    return MSG.about(me().name, s);
+  }
+
+  function renderSlotModal(s, { keep = false } = {}) {
+    if (keep && $('#decline-box') && !$('#decline-box').hidden) return;
+    if (keep && $('#confirm-delete') && !$('#confirm-delete').hidden) return;
+    const mine = s.ownerKey === S.meKey;
+    const past = s.date < today();
+    const canAct = S.canWrite && !!me();
+    const responder = s.responderKey ? nameOf(s.responderKey) : '';
+    const rel = relDay(s.date);
+    const overlap = !mine && s.status === 'free' && S.slots.some((x) => x.ownerKey === S.meKey && x.status === 'free' && x.date === s.date && toMin(x.start) < toMin(s.end) && toMin(s.start) < toMin(x.end));
+    const status = {
+      free: '<div class="status free">⏳ Свободное время · ждёт подтверждения</div>',
+      confirmed: `<div class="status confirmed">✅ Тренировка подтверждена${responder ? ` · ${esc(responder)}` : ''}</div>`,
+      declined: `<div class="status declined">❌ ${esc(responder)}: не получится${s.responseNote ? `<span class="comment">«${esc(s.responseNote)}»</span>` : ''}</div>`,
+    }[s.status] || '';
+    const partnerWithPhone = others().find((p) => p.phone);
+    const links = [];
+    if (me() && partnerWithPhone && !past) links.push(`<a class="link" href="${esc(waLink(partnerWithPhone.phone, notifyTextFor(s)))}" target="_blank" rel="noopener">💬 Написать в WhatsApp</a>`);
+    if (s.status === 'confirmed' && !past) links.push(`<a class="link" href="${esc(gcalLink(s))}" target="_blank" rel="noopener">📅 В Google Календарь</a>`);
+
+    let actions = '';
+    if (canAct && mine) {
+      actions = `
+        <div id="confirm-delete" class="stack" hidden>
+          <p class="notice">${s.status === 'confirmed' ? 'Отменить подтверждённую тренировку?' : 'Удалить это свободное время?'}</p>
+          <div class="actions"><button class="btn ghost" type="button" id="del-no">Нет</button><button class="btn danger" type="button" id="del-yes">Да, удалить</button></div>
+        </div>
+        <div class="actions split" id="main-actions">
+          <button class="btn danger" type="button" id="act-delete">Удалить</button>
+          ${past ? '' : '<button class="btn primary" type="button" id="act-edit">Изменить</button>'}
+        </div>`;
+    } else if (canAct && !past) {
+      const confirmBtn = s.status !== 'confirmed' ? `<button class="btn ok" type="button" id="act-confirm">✅ ${s.status === 'declined' ? 'Всё-таки смогу' : 'Подтвердить'}</button>` : '';
+      const declineBtn = s.status !== 'declined' ? `<button class="btn" type="button" id="act-decline">${s.status === 'confirmed' ? 'Отменить участие' : 'Не смогу'}</button>` : '';
+      actions = `
+        <div id="decline-box" class="stack" hidden>
+          <label class="field"><span>Комментарий <i>(необязательно)</i></span><textarea id="decline-comment" maxlength="200" placeholder="Например: давай в среду?"></textarea></label>
+          <div class="actions"><button class="btn ghost" type="button" id="decline-back">Назад</button><button class="btn primary" type="button" id="decline-send">Отправить ответ</button></div>
+        </div>
+        <div class="actions" id="main-actions">
+          <button class="btn ghost" type="button" id="act-propose">Предложить другое время</button>
+          ${declineBtn}${confirmBtn}
+        </div>`;
+    }
+
+    const html = `${head(mine ? 'Моё свободное время' : 'Свободное время партнёра')}
+      <div class="slot-card ${colorClass(s.ownerKey)}">
+        <div class="who"><i class="dot"></i>${esc(nameOf(s.ownerKey))}${mine ? ' (я)' : ''}</div>
+        <div class="when">${esc(s.start)}–${esc(s.end)}<small>${rel ? `${rel}, ${esc(fmt(s.date, { weekday: 'long', day: 'numeric', month: 'long' }))}` : esc(fmtLong(s.date))}</small></div>
+        ${s.note ? `<div class="note">📝 ${esc(s.note)}</div>` : ''}
+      </div>
+      ${status}
+      ${overlap ? '<div class="match-hint">⚡ В это время у меня тоже отмечено свободное время</div>' : ''}
+      ${past ? '<p class="hint" style="margin-bottom:12px">Этот день уже прошёл.</p>' : ''}
+      ${links.length ? `<div class="side-links">${links.join('')}</div>` : ''}
+      ${actions}`;
+
+    const modal = keep && S.modal?.type === 'slot' ? Object.assign($('#modal-root .modal'), { innerHTML: html }) : openModal(html, 'slot');
+    $$('[data-dismiss]', modal).forEach((b) => (b.onclick = closeModal));
+    S.modal = { type: 'slot', id: s.id };
+
+    const on = (id, fn) => { const b = $('#' + id, modal); if (b) b.onclick = () => fn(b); };
+    on('act-confirm', (b) => busy(b, async () => { await setResponse(s, 'confirmed'); closeModal(); }));
+    on('act-edit', () => openForm({ slot: s }));
+    on('act-propose', () => openForm({ date: s.date, start: s.start, end: s.end }));
+    on('act-delete', () => { $('#confirm-delete', modal).hidden = false; $('#main-actions', modal).hidden = true; });
+    on('del-no', () => { $('#confirm-delete', modal).hidden = true; $('#main-actions', modal).hidden = false; });
+    on('del-yes', (b) => busy(b, async () => { await deleteSlot(s); closeModal(); }));
+    on('act-decline', () => { $('#decline-box', modal).hidden = false; $('#main-actions', modal).hidden = true; $('#decline-comment', modal).focus(); });
+    on('decline-back', () => { $('#decline-box', modal).hidden = true; $('#main-actions', modal).hidden = false; });
+    on('decline-send', (b) => busy(b, async () => {
+      const comment = $('#decline-comment', modal).value.replace(/\s+/g, ' ').trim().slice(0, 200);
+      await setResponse(s, 'declined', comment);
+      closeModal();
+    }));
+  }
+
+  function openForm({ slot, date, start, end }) {
+    if (!me()) return openProfile();
+    const isEdit = !!slot;
+    const t = today();
+    const d = slot?.date ?? date ?? (S.day >= t ? S.day : t);
+    const st = slot?.start ?? start ?? '18:00';
+    const en = slot?.end ?? end ?? fromMin(Math.min(toMin(st) + 90, 23 * 60 + 45));
+    const partners = others();
+    const who = partners.length ? partners.map((p) => p.name).join(', ') : 'Партнёр';
+    const modal = openModal(`${head(isEdit ? 'Изменить время' : 'Свободное время для тренировки')}
+      <form id="slot-form" class="stack" novalidate>
+        <label class="field"><span>Дата</span><input id="f-date" type="date" value="${d}" min="${t}" required></label>
+        <div class="row2">
+          <label class="field"><span>Начало</span><input id="f-start" type="time" value="${st}" step="900" required></label>
+          <label class="field"><span>Конец</span><input id="f-end" type="time" value="${en}" step="900" required></label>
+        </div>
+        <div class="chips" role="group" aria-label="Длительность">
+          <button type="button" class="chip" data-dur="60">1 ч</button>
+          <button type="button" class="chip" data-dur="90">1,5 ч</button>
+          <button type="button" class="chip" data-dur="120">2 ч</button>
+        </div>
+        <label class="field"><span>Заметка <i>(необязательно)</i></span><input id="f-note" maxlength="200" placeholder="Например: ноги, кардио, бассейн" value="${esc(slot?.note || '')}"></label>
+        ${isEdit
+          ? (slot.status !== 'free' ? '<div class="notice">Если изменить дату или время, подтверждение сбросится и партнёру нужно будет подтвердить заново.</div>' : '')
+          : `<label class="field"><span>Повтор</span><select id="f-repeat">
+              <option value="0">Только этот день</option>
+              <option value="1">Каждую неделю — 2 недели</option>
+              <option value="3">Каждую неделю — 4 недели</option>
+              <option value="7">Каждую неделю — 8 недель</option>
+            </select></label>`}
+        <p class="hint">💬 ${esc(who)} увидит это в календаре, а после сохранения можно сразу отправить сообщение в WhatsApp.</p>
+        <p class="error" id="f-error" role="alert"></p>
+        <div class="actions">
+          <button type="button" class="btn ghost" data-dismiss>Отмена</button>
+          <button type="submit" class="btn primary">${isEdit ? 'Сохранить' : 'Добавить'}</button>
+        </div>
+      </form>`, 'form');
+
+    const fs = $('#f-start', modal), fe = $('#f-end', modal);
+    let duration = toMin(en) - toMin(st);
+    const mark = () => {
+      const dur = fs.value && fe.value ? toMin(fe.value) - toMin(fs.value) : 0;
+      $$('.chip', modal).forEach((c) => c.classList.toggle('active', Number(c.dataset.dur) === dur));
+    };
+    $$('.chip', modal).forEach((c) => (c.onclick = () => {
+      duration = Number(c.dataset.dur);
+      if (fs.value) fe.value = fromMin(Math.min(toMin(fs.value) + duration, 23 * 60 + 59));
+      mark();
+    }));
+    fs.addEventListener('change', () => { if (fs.value && duration > 0) fe.value = fromMin(Math.min(toMin(fs.value) + duration, 23 * 60 + 59)); mark(); });
+    fe.addEventListener('change', () => { if (fs.value && fe.value) duration = toMin(fe.value) - toMin(fs.value); mark(); });
+    mark();
+
+    $('#slot-form', modal).onsubmit = async (e) => {
+      e.preventDefault();
+      const err = $('#f-error', modal);
+      err.textContent = '';
+      const body = { date: $('#f-date', modal).value, start: fs.value.slice(0, 5), end: fe.value.slice(0, 5), note: $('#f-note', modal).value.replace(/\s+/g, ' ').trim().slice(0, 200) };
+      if (!isDate(body.date)) return (err.textContent = 'Укажите дату');
+      if (!isTime(body.start) || !isTime(body.end)) return (err.textContent = 'Укажите время начала и конца');
+      if (toMin(body.end) <= toMin(body.start)) return (err.textContent = 'Конец должен быть позже начала');
+      if (body.date < today() && (!isEdit || body.date !== slot.date)) return (err.textContent = 'Эта дата уже прошла');
+      const btn = $('[type=submit]', modal);
+      btn.disabled = true;
+      try {
+        if (isEdit) await updateSlot(slot, body);
+        else await createSlots(body, Number($('#f-repeat', modal).value) || 0);
+        closeModal();
+        if (S.day !== body.date) { S.scrollTarget = toMin(body.start); S.scrollPending = true; }
+        S.day = body.date;
+        S.weekStart = weekStartOf(body.date);
+        renderAll();
+      } catch (ex) {
+        err.textContent = ex.message || 'Не удалось сохранить';
+        btn.disabled = false;
+      }
+    };
+  }
+
+  // Профиль = «подключить WhatsApp»
+  function openProfile() {
+    if (!S.db) return toast(S.fatal || 'Хранилище недоступно');
+    const m = me();
+    const chooser = !S.uid && !m && S.members.size
+      ? `<div class="section"><h4>Уже заходили с другого устройства?</h4><p>Выберите себя — новый профиль создавать не нужно.</p>
+          <div class="chips">${[...S.members.entries()].map(([k, x]) => `<button type="button" class="chip c${x.color % 4}" data-pick="${esc(k)}"><i class="dot"></i>${esc(x.name)}</button>`).join('')}</div></div>`
+      : '';
+    const modal = openModal(`${head(m ? 'Профиль и WhatsApp' : 'Добро пожаловать 👋')}
+      ${m ? '' : '<p class="lead">Это общий календарь тренировок на двоих. Укажите имя и номер WhatsApp — на него партнёр будет отправлять уведомления, когда что-то меняет.</p>'}
+      ${chooser}
+      <form id="profile-form" class="stack" novalidate>
+        <label class="field"><span>Как вас зовут</span><input id="p-name" maxlength="40" autocomplete="given-name" placeholder="Например: Алексей" value="${esc(m?.name || '')}" required></label>
+        <label class="field"><span>Номер WhatsApp</span><input id="p-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+7 900 123-45-67" value="${m?.phone ? '+' + esc(m.phone) : ''}" required></label>
+        <p class="hint">Номер видит только партнёр. Сообщения отправляются из вашего WhatsApp: после каждого изменения появится кнопка «Отправить» с готовым текстом.</p>
+        <p class="error" id="p-error" role="alert"></p>
+        <div class="actions">
+          ${m ? '<button type="button" class="btn ghost" data-dismiss>Отмена</button>' : ''}
+          <button type="submit" class="btn primary">${m ? 'Сохранить' : 'Подключить WhatsApp'}</button>
+        </div>
+      </form>`, 'profile');
+
+    if (!m) {
+      S.user?.name?.().then((n) => { const el = $('#p-name', modal); if (n && el && !el.value) el.value = n; }).catch(() => {});
+    }
+    $$('[data-pick]', modal).forEach((b) => (b.onclick = () => {
+      S.meKey = b.dataset.pick;
+      LS.set('gymcal:me', S.meKey);
+      loadSeen();
+      closeModal();
+      renderAll();
+      toast(`Готово, вы — ${nameOf(S.meKey)}`);
+    }));
+    $('#profile-form', modal).onsubmit = async (e) => {
+      e.preventDefault();
+      const err = $('#p-error', modal);
+      err.textContent = '';
+      const name = $('#p-name', modal).value.replace(/\s+/g, ' ').trim().slice(0, 40);
+      let phone = $('#p-phone', modal).value.replace(/\D/g, '');
+      if (phone.length === 11 && phone.startsWith('8')) phone = '7' + phone.slice(1);
+      if (!name) return (err.textContent = 'Укажите имя');
+      if (phone.length < 10 || phone.length > 15) return (err.textContent = 'Укажите номер полностью, с кодом страны, например +7 900 123-45-67');
+      const btn = $('[type=submit]', modal);
+      btn.disabled = true;
+      try {
+        const first = !m;
+        await saveProfile({ name, phone });
+        closeModal();
+        renderAll();
+        toast(first ? 'WhatsApp подключён ✓' : 'Сохранено', { sub: first ? 'Теперь отметьте свободное время — нажмите на нужный час.' : undefined });
+      } catch (ex) {
+        err.textContent = ex.message || 'Не удалось сохранить';
+        btn.disabled = false;
+      }
+    };
+  }
+
+  function openSettings() {
+    if (!me()) return openProfile();
+    const m = me();
+    const partners = others();
+    const modal = openModal(`${head('Профиль и WhatsApp')}
+      <div class="section">
+        <h4>Я</h4>
+        <p><span class="dot ${colorClass(S.meKey)}"></span> ${esc(m.name)} · WhatsApp +${esc(m.phone)}</p>
+        <div class="chips"><button class="chip" type="button" id="s-edit">Изменить имя или номер</button>${!S.uid ? '<button class="chip" type="button" id="s-switch">Это не я</button>' : ''}</div>
+      </div>
+      <div class="section">
+        <h4>Партнёр</h4>
+        ${partners.length
+          ? partners.map((p) => `<p><span class="dot c${p.color % 4}"></span> ${esc(p.name)} · ${p.phone ? 'WhatsApp подключён' : 'WhatsApp не подключён'}</p>`).join('')
+          : `<p>Партнёр ещё не заходил. Как пригласить:</p>
+             <ol><li>Нажмите «Поделиться» вверху этой страницы.</li><li>Добавьте email партнёра с правом <b>редактирования</b> — иначе он сможет только смотреть.</li><li>Отправьте ему ссылку. При первом входе он укажет имя и свой WhatsApp.</li></ol>`}
+      </div>
+      <div class="section">
+        <h4>Как приходят уведомления</h4>
+        <p>После каждого изменения появляется зелёная кнопка «Отправить»: WhatsApp откроется с готовым сообщением партнёру — останется нажать «Отправить». А в самом календаре изменения видны сразу, без перезагрузки.</p>
+      </div>`, 'settings');
+    $('#s-edit', modal).onclick = () => openProfile();
+    const sw = $('#s-switch', modal);
+    if (sw) sw.onclick = () => { LS.del('gymcal:me'); S.meKey = null; closeModal(); renderAll(); openProfile(); };
+  }
+
+  const ACTIONS = {
+    created: (h) => `новое свободное время ${when(h.data)}${h.data.count > 1 ? ` · 🔁 ${h.data.count} нед.` : ''}`,
+    updated: (h) => (h.data.prev ? `перенос ${when(h.data.prev)} → ${when(h.data)}` : `изменена заметка, ${when(h.data)}`),
+    confirmed: (h) => `✅ подтверждение, ${when(h.data)}`,
+    declined: (h) => `❌ не получится, ${when(h.data)}${h.data.comment ? ` — «${h.data.comment}»` : ''}`,
+    deleted: (h) => `🗑 ${h.data.wasStatus === 'confirmed' ? 'отмена тренировки' : 'удалено свободное время'}, ${when(h.data)}`,
+  };
+  function describe(h) {
+    try { return (ACTIONS[h.action] || (() => 'изменение'))(h); } catch { return 'изменение'; }
+  }
+
+  function openHistory() {
+    const items = S.history;
+    const modal = openModal(`${head('История изменений')}${items.length
+      ? `<ul class="history-list">${items.map((h) => `<li class="${colorClass(h.actorKey)}" ${h.action !== 'deleted' && findSlot(h.slotId) ? `data-slot="${esc(h.slotId)}"` : ''}><i class="dot"></i><div><div class="meta">${esc(nameOf(h.actorKey))}${h.actorKey === S.meKey ? ' (я)' : ''} · ${esc(timeAgo(h.createdAt))}</div><div>${esc(cap(describe(h)))}</div></div></li>`).join('')}</ul>`
+      : '<div class="empty">Пока ничего не менялось</div>'}`, 'history');
+    $$('li[data-slot]', modal).forEach((li) => (li.onclick = () => goToSlot(li.dataset.slot)));
+    if (me()) { markSeen(); renderBanners(); }
+  }
+
+  // ───────── подписки на данные ─────────
+  function validSlot(id, d) {
+    return d && isDate(d.date) && isTime(d.start) && isTime(d.end) && typeof d.ownerKey === 'string'
+      ? { id, ownerKey: d.ownerKey, date: d.date, start: d.start, end: d.end, note: typeof d.note === 'string' ? d.note : '', status: ['free', 'confirmed', 'declined'].includes(d.status) ? d.status : 'free', responderKey: typeof d.responderKey === 'string' ? d.responderKey : null, responseNote: typeof d.responseNote === 'string' ? d.responseNote : '', createdAt: Number(d.createdAt) || 0, updatedAt: Number(d.updatedAt) || 0 }
+      : null;
+  }
+
+  function onError(e) {
+    if (e?.code === 'revoked' || e?.code === 'not_granted') S.fatal = 'Доступ к календарю закрыт для этого просмотра.';
+    else S.fatal = 'Не удалось загрузить календарь. Обновите страницу позже.';
+    renderAll();
+  }
+
+  function subscribe() {
+    const db = S.db;
+    const timer = setTimeout(() => { S.stale = true; renderBanners(); }, 10000);
+    const fresh = (snap) => { if (!snap.metadata.fromCache) { clearTimeout(timer); if (S.stale) { S.stale = false; } } };
+
+    db.collection('members').onSnapshot((snap) => {
+      fresh(snap);
+      const map = new Map();
+      for (const d of snap.docs) {
+        const v = d.data();
+        if (v && typeof v.name === 'string') map.set(d.id, { name: v.name.slice(0, 40), phone: String(v.phone || '').replace(/\D/g, ''), color: Number(v.color) || 0, uid: v.uid || null, createdAt: Number(v.createdAt) || 0 });
+      }
+      S.members = map;
+      // Тот же аккаунт на другом устройстве: найти профиль по id пользователя.
+      if (S.uid && !map.has(S.meKey)) { for (const [k, v] of map) if (v.uid === S.uid) S.meKey = k; }
+      S.loaded.members = true;
+      if (me() && !S.lastSeen) loadSeen();
+      renderAll();
+      if (S.modal?.type === 'slot') { const s = findSlot(S.modal.id); if (s) renderSlotModal(s, { keep: true }); }
+      if (!snap.metadata.fromCache && !me() && S.canWrite && !S.onboardingShown && !S.modal) { S.onboardingShown = true; openProfile(); }
+      pruneOld();
+    }, onError);
+
+    db.collection('slots').where('date', '>=', addDays(today(), -120)).onSnapshot((snap) => {
+      fresh(snap);
+      S.slots = snap.docs.map((d) => validSlot(d.id, d.data())).filter(Boolean);
+      S.loaded.slots = true;
+      renderAll();
+      if (S.modal?.type === 'slot') {
+        const s = findSlot(S.modal.id);
+        if (s) renderSlotModal(s, { keep: true });
+        else { closeModal(); toast('Эту запись удалили'); }
+      }
+      if (!S.hashHandled) handleHash();
+    }, onError);
+
+    db.collection('history').orderBy('createdAt', 'desc').limit(60).onSnapshot((snap) => {
+      fresh(snap);
+      const first = !S.loaded.history;
+      S.history = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((h) => h && typeof h.actorKey === 'string' && h.data);
+      S.loaded.history = true;
+      if (!first) {
+        for (const ch of snap.docChanges()) {
+          const h = ch.doc.data();
+          if (ch.type === 'added' && h && h.actorKey !== S.meKey && Number(h.createdAt) > Date.now() - 120000) {
+            toast(`🔄 ${nameOf(h.actorKey)}: ${describe({ ...h })}`, { timeout: 7000 });
+          }
+        }
+      }
+      renderBanners();
+    }, onError);
+  }
+
+  // ───────── запуск ─────────
+  $('#prev').onclick = () => shiftWeek(-7);
+  $('#next').onclick = () => shiftWeek(7);
+  $('#today').onclick = () => selectDay(today());
+  $('#add').onclick = () => openForm({});
+  $('#fab').onclick = () => openForm({});
+  $('#btn-history').onclick = openHistory;
+  $('#btn-settings').onclick = openSettings;
+  MOBILE.addEventListener('change', () => { S.scrollPending = true; renderAll(); });
+  window.addEventListener('hashchange', () => { S.hashHandled = false; handleHash(); });
+  setInterval(() => { if (!document.hidden && !S.modal) renderCalendar(); }, 60000);
+
+  let touch = null;
+  const cal = $('#calendar');
+  cal.addEventListener('touchstart', (e) => { touch = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+  cal.addEventListener('touchend', (e) => {
+    if (!touch || !MOBILE.matches) return;
+    const dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) selectDay(addDays(S.day, dx < 0 ? 1 : -1));
+  }, { passive: true });
+
+  renderAll();
+
+  (async () => {
+    if (!window.claude?.use) {
+      S.fatal = 'Календарь работает внутри claude.ai: откройте его по ссылке, войдя в аккаунт.';
+      S.scrollPending = true;
+      return renderAll();
+    }
+    const [db, user] = await Promise.all([window.claude.use('db'), window.claude.use('user')]);
+    S.user = user;
+    if (!db) {
+      S.fatal = 'Чтобы видеть и менять расписание, войдите в аккаунт claude.ai и откройте календарь по ссылке.';
+      S.scrollPending = true;
+      return renderAll();
+    }
+    S.db = db;
+    S.uid = user ? (await user.id()) : null;
+    const can = user ? await user.can('data.write') : null;
+    if (can === false) S.canWrite = false;
+    S.meKey = S.uid || LS.get('gymcal:me');
+    if (S.meKey) loadSeen();
+    subscribe();
+  })().catch(() => { S.fatal = 'Не удалось подключиться к хранилищу календаря.'; renderAll(); });
+})();
+</script>
