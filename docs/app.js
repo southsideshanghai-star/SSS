@@ -2,6 +2,7 @@
 // уведомления: после каждого изменения сайт открывает WhatsApp с готовым сообщением партнёру.
 (() => {
   'use strict';
+  const APP_VERSION = '2026-12-01 · 8';
 
   const FIREBASE_VERSION = '10.12.2';
   const HOUR_START = 6;
@@ -120,7 +121,10 @@
   const colorClass = (k) => `c${(member(k)?.color ?? 0) % 4}`;
   const others = () => [...S.members.entries()].filter(([k]) => k !== S.meKey).map(([k, m]) => ({ key: k, ...m }));
   const findSlot = (id) => S.slots.find((s) => s.id === id);
-  const isAndroid = () => /Android/i.test(navigator.userAgent);
+  // В режиме Chrome «Версия для ПК» телефон представляется компьютером с Linux — узнаём его по сенсорному экрану.
+  const isAndroid = () => /Android/i.test(navigator.userAgent)
+    || navigator.userAgentData?.platform === 'Android'
+    || (/Linux/i.test(navigator.userAgent) && !/CrOS/i.test(navigator.userAgent) && navigator.maxTouchPoints > 0);
   const isIOS = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
   // Если на Android стоят оба WhatsApp, ссылка wa.me может открыть Business. Поэтому на Android
   // открываем нужное приложение напрямую (по умолчанию — обычный WhatsApp), а wa.me — запасной вариант.
@@ -158,7 +162,7 @@
     about: (s) => `🏋️ Про тренировку *${whenMsg(s)}*${linkLine(s.id)}`,
   };
 
-  const isPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  const isPhone = () => isAndroid() || isIOS();
 
   /** Ссылка на чат с партнёром и готовым текстом. Если номера партнёра ещё нет — WhatsApp предложит выбрать контакт. */
   function partnerChatLink(message) {
@@ -171,7 +175,7 @@
    *  на компьютере WhatsApp открывается в новой вкладке. */
   function openWhatsApp(message) {
     const url = partnerChatLink(message);
-    if (!isPhone()) {
+    if (!isPhone() && !url.startsWith('intent:')) {
       const w = window.open(url, '_blank');
       if (w) { try { w.opener = null; } catch { /* ignore */ } return url; }
     }
@@ -937,6 +941,7 @@
       </div>
       <div class="section">
         <p>Совет: добавьте сайт на главный экран телефона — «Поделиться» → «На экран Домой».</p>
+        <p class="hint">Версия сайта: 2026-12-01 · 8${isAndroid() ? ' · Android' : isIOS() ? ' · iPhone' : ''}</p>
       </div>`, 'settings');
     $('#s-copy', modal).onclick = () => copyText(link, $('#s-link', modal));
     $$('[data-wa]', modal).forEach((b) => (b.onclick = () => {
