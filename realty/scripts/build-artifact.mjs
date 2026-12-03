@@ -32,7 +32,14 @@ for (const f of files.filter((x) => x.endsWith('.js'))) {
 console.log('встроено картинок:', inlined);
 const indexPath = path.join(out, 'index.html');
 let html = fs.readFileSync(indexPath, 'utf8');
-const scripts = [...html.matchAll(/<script src="\/([^"]+)"[^>]*><\/script>/g)].map((m) => m[1]);
+// скрипты — в папку js/ (имена с «_» в начале некоторые хостинги резервируют)
+fs.mkdirSync(path.join(out, 'js'), { recursive: true });
+const scripts = [...html.matchAll(/<script src="\/([^"]+)"[^>]*><\/script>/g)].map((m) => {
+  const to = `js/${path.basename(m[1])}`;
+  fs.renameSync(path.join(out, m[1]), path.join(out, to));
+  return to;
+});
+fs.rmSync(path.join(out, '_expo'), { recursive: true, force: true });
 html = html.replace(/<script src="\/[^"]+"[^>]*><\/script>/g, '');
 html = html.replace(/href="\/favicon\.ico"/, 'href="./favicon.ico"');
 const boot = `<script>

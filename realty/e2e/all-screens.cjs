@@ -13,7 +13,7 @@ const ROUTES = [
   ['compare', '/compare/p-asanbai-82', 'Аналоги'],
   ['texts', '/message?propertyId=p-asanbai-82', 'Копировать'],
   ['after-showing', '/message?clientId=c-aizhan-t', 'добрый день'],
-  ['developers', '/developers', 'Ак-Кайың'],
+  ['developers', '/developers', 'Пример-Асанбай'],
   ['developer', '/developer/dev-toolor', 'Фактически'],
   ['deal', '/deal/d-golden', 'Требует сверки'],
   ['document', '/document/doc-encumbrance', 'расхождение'],

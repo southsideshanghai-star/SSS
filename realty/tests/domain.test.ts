@@ -276,7 +276,7 @@ test('ежедневный отчёт отвечает на три вопрос�
 test('черновик объявления только из полей карточки, без штампов', () => {
   const s = buildDemoData(NOW);
   const p = s.properties.find((x) => x.id === 'p-asanbai-82')!;
-  const t = listingDraft(p, 'house_kg', s.settings, 'Ак-Кайың');
+  const t = listingDraft(p, 'house_kg', s.settings, 'Пример-Асанбай');
   assert.match(t.split('\n')[0], /^2-комн\. квартира, 64 м², Асанбай — 82\s000 \$/);
   assert.deepEqual(containsBanned(t), []);
   assert.ok(!/торг|вид на горы|документы готовы/i.test(t));

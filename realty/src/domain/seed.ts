@@ -88,11 +88,11 @@ export function buildDemoData(now: Date = new Date()): DataState {
 
   const properties: Property[] = [
     pr({
-      id: 'p-asanbai-82', districtId: 'asanbai', address: 'мкр Асанбай, ЖК «Ак-Кайың», блок 2', landmark: 'за Орто-Сайским рынком, у школы',
+      id: 'p-asanbai-82', districtId: 'asanbai', address: 'мкр Асанбай, ЖК «Пример-Асанбай», блок 2', landmark: 'за Орто-Сайским рынком, у школы',
       location: near('asanbai', 0.0012, -0.0021), locationPrecision: 'exact', rooms: 2, areaTotal: 64, areaKitchen: 9, floor: 7, floorsTotal: 12,
       series: 'Элитка', complexId: 'cx-akkaiyng', condition: 'Евроремонт', price: 82000, currency: 'USD', ownerClientId: 'c-asel',
       accessContact: 'Асель (собственник) · +996 700 050 505', agentComment: 'Собственник готов обсуждать цену после двух показов. Ключи у неё, предупреждать за 2 часа.',
-      clientText: 'Двухкомнатная квартира 64 м² в ЖК «Ак-Кайың», 7 этаж из 12, евроремонт.',
+      clientText: 'Двухкомнатная квартира 64 м² в ЖК «Пример-Асанбай», 7 этаж из 12, евроремонт.',
     }),
     pr({
       id: 'p-asanbai-78', districtId: 'asanbai', address: 'мкр Асанбай, д. 15', landmark: 'напротив остановки «Асанбай»',
@@ -121,7 +121,7 @@ export function buildDemoData(now: Date = new Date()): DataState {
     }),
     pr({ id: 'p-kokzhar-house', propertyType: 'дом', districtId: 'kokzhar', landmark: 'Кок-Жар, ближе к Южной магистрали', areaTotal: 160, price: 145000, currency: 'USD', status: 'черновик' }),
     pr({
-      id: 'p-dzhal-pso', districtId: 'dzhal', address: 'мкр Джал, ЖК «Тоолор», 4 блок', location: near('dzhal', 0.0011, 0.0016), locationPrecision: 'approximate',
+      id: 'p-dzhal-pso', districtId: 'dzhal', address: 'мкр Джал, ЖК «Пример-Джал», 4 блок', location: near('dzhal', 0.0011, 0.0016), locationPrecision: 'approximate',
       rooms: 3, areaTotal: 85, floor: 6, floorsTotal: 12, series: 'Элитка', complexId: 'cx-toolor', condition: 'ПСО (под самоотделку)', price: 98000, currency: 'USD',
     }),
   ];
@@ -139,18 +139,18 @@ export function buildDemoData(now: Date = new Date()): DataState {
 
   const sh = (p: Omit<Showing, 'createdAt' | 'isDemo'>): Showing => ({ createdAt: created, isDemo: true, ...p });
   const showings: Showing[] = [
-    sh({ id: 's-aizhan-today', clientId: 'c-aizhan-t', propertyId: 'p-asanbai-82', startsAt: iso(today, 16, 0), endsAt: iso(today, 16, 40), meetingPoint: 'У шлагбаума ЖК «Ак-Кайың», со стороны ул. Токомбаева', accessContact: 'Асель · +996 700 050 505', status: 'planned' }),
+    sh({ id: 's-aizhan-today', clientId: 'c-aizhan-t', propertyId: 'p-asanbai-82', startsAt: iso(today, 16, 0), endsAt: iso(today, 16, 40), meetingPoint: 'У шлагбаума ЖК «Пример-Асанбай», со стороны ул. Токомбаева', accessContact: 'Асель · +996 700 050 505', status: 'planned' }),
     sh({ id: 's-bakyt-yesterday', clientId: 'c-bakyt', propertyId: 'p-golden', startsAt: iso(addDays(today, -1), 17, 0), endsAt: iso(addDays(today, -1), 17, 45), meetingPoint: 'У подъезда, ул. Токтогула, 89', accessContact: 'Гульнара · +996 555 090 909', status: 'planned' }),
-    sh({ id: 's-nurlan-tomorrow', clientId: 'c-nurlan', propertyId: 'p-dzhal-pso', startsAt: iso(addDays(today, 1), 11, 0), endsAt: iso(addDays(today, 1), 11, 45), meetingPoint: 'Офис продаж ЖК «Тоолор»', status: 'planned' }),
+    sh({ id: 's-nurlan-tomorrow', clientId: 'c-nurlan', propertyId: 'p-dzhal-pso', startsAt: iso(addDays(today, 1), 11, 0), endsAt: iso(addDays(today, 1), 11, 45), meetingPoint: 'Офис продаж ЖК «Пример-Джал»', status: 'planned' }),
     sh({ id: 's-aizhan-12', clientId: 'c-aizhan-t', propertyId: 'p-12mkr', startsAt: iso(addDays(today, -5), 12, 0), endsAt: iso(addDays(today, -5), 12, 30), status: 'done', outcome: 'rejected', outcomeReason: 'Пятиэтажка без лифта, хочет дом новее' }),
   ];
 
   const tk = (p: Omit<Task, 'createdAt' | 'isDemo'>): Task => ({ createdAt: created, isDemo: true, ...p });
   const tasks: Task[] = [
-    tk({ id: 't-nurlan-call', title: 'Позвонить Нурлану: обсудить вариант в ЖК «Тоолор»', kind: 'call', due: { kind: 'exact', at: iso(addDays(today, -1), 11, 0) }, status: 'open', origin: 'agent_promise', clientId: 'c-nurlan', propertyId: 'p-dzhal-pso' }),
+    tk({ id: 't-nurlan-call', title: 'Позвонить Нурлану: обсудить вариант в ЖК «Пример-Джал»', kind: 'call', due: { kind: 'exact', at: iso(addDays(today, -1), 11, 0) }, status: 'open', origin: 'agent_promise', clientId: 'c-nurlan', propertyId: 'p-dzhal-pso' }),
     tk({ id: 't-cholpon-call', title: 'Перезвонить Чолпон: подобрать 1-комн. до 55 000 $', kind: 'call', due: { kind: 'window', start: iso(today, 17, 0), end: iso(today, 20, 0) }, status: 'open', origin: 'agent_promise', clientId: 'c-cholpon' }),
     tk({ id: 't-golden-doc', title: 'Получить справку об отсутствии обременений по Токтогула, 89', kind: 'document', due: { kind: 'date', date: today }, status: 'open', origin: 'manual', propertyId: 'p-golden', dealId: 'd-golden' }),
-    tk({ id: 't-azamat-sugg', title: 'Связаться с Азаматом: предложить ПСО в ЖК «Тоолор»', kind: 'followup', due: { kind: 'exact', at: iso(addDays(today, 1), 12, 0) }, status: 'suggested', origin: 'assistant_suggestion', clientId: 'c-azamat', propertyId: 'p-dzhal-pso', reason: 'Объект подходит под запрос «ПСО до 70 000 $» по цене за м², но дороже по общей сумме. Азамат не выходил на связь 9 дней.' }),
+    tk({ id: 't-azamat-sugg', title: 'Связаться с Азаматом: предложить ПСО в ЖК «Пример-Джал»', kind: 'followup', due: { kind: 'exact', at: iso(addDays(today, 1), 12, 0) }, status: 'suggested', origin: 'assistant_suggestion', clientId: 'c-azamat', propertyId: 'p-dzhal-pso', reason: 'Объект подходит под запрос «ПСО до 70 000 $» по цене за м², но дороже по общей сумме. Азамат не выходил на связь 9 дней.' }),
     tk({ id: 't-bakyt-dogovor', title: 'Отправить Бакыту проект договора задатка', kind: 'send', due: { kind: 'date', date: addDays(today, 3) }, status: 'open', origin: 'agent_promise', clientId: 'c-bakyt', propertyId: 'p-golden' }),
   ];
 
@@ -159,7 +159,7 @@ export function buildDemoData(now: Date = new Date()): DataState {
     it({ id: 'i1', kind: 'call', text: 'Первый звонок с House.kg. Ищет двушку в Асанбае или 12 мкр, до 80 000 $. Важно: парковка и не первый этаж.', clientId: 'c-aizhan-t', at: iso(addDays(today, -9), 14, 10) }),
     it({ id: 'i2', kind: 'showing', text: 'Показ: 2-комн., 12 мкр, 79 000 $', clientId: 'c-aizhan-t', propertyId: 'p-12mkr', showingId: 's-aizhan-12', at: iso(addDays(today, -5), 12, 30) }),
     it({ id: 'i3', kind: 'feedback', text: 'Не подошло: пятиэтажка без лифта, хочет дом новее. Про кухню сказала: «6 метров — тесно, нужна от 9 м²».', sentiment: 'disliked', clientId: 'c-aizhan-t', propertyId: 'p-12mkr', at: iso(addDays(today, -5), 12, 40) }),
-    it({ id: 'i4', kind: 'message', text: 'Отправил в WhatsApp ссылку на квартиру в ЖК «Ак-Кайың». Ответила: «Давайте посмотрим в четверг».', clientId: 'c-aizhan-t', propertyId: 'p-asanbai-82', at: iso(addDays(today, -2), 19, 5) }),
+    it({ id: 'i4', kind: 'message', text: 'Отправил в WhatsApp ссылку на квартиру в ЖК «Пример-Асанбай». Ответила: «Давайте посмотрим в четверг».', clientId: 'c-aizhan-t', propertyId: 'p-asanbai-82', at: iso(addDays(today, -2), 19, 5) }),
     it({ id: 'i5', kind: 'call', text: 'Хочет трёшку на Джале или Кок-Жаре до 120 000 $, рассматривает новостройки. Обещал перезвонить с вариантом.', clientId: 'c-nurlan', at: iso(addDays(today, -3), 10, 30) }),
     it({ id: 'i6', kind: 'note', text: 'Продаёт трёшку в Восток-5, параллельно ищет квартиру в центре. Готов на задаток после продажи своей.', clientId: 'c-bakyt', at: iso(addDays(today, -12), 16, 0) }),
     it({ id: 'i7', kind: 'note', text: 'Ключи у Асель, предупреждать за 2 часа. Готова обсуждать цену после двух показов.', clientId: 'c-asel', propertyId: 'p-asanbai-82', at: iso(addDays(today, -14), 11, 0) }),
@@ -170,7 +170,7 @@ export function buildDemoData(now: Date = new Date()): DataState {
   // ── Публикации и замеры (накопительные счётчики) ───────────────────
   const listings: Listing[] = [
     { id: 'lst-hk-asanbai', propertyId: 'p-asanbai-82', platform: 'house_kg', url: undefined, externalId: 'демо-1001', title: '2-комн. кв., 64 м², Асанбай', price: 82000, currency: 'USD', status: 'active', publishedAt: addDays(today, -12), counterMode: 'cumulative', createdAt: created, isDemo: true },
-    { id: 'lst-ll-asanbai', propertyId: 'p-asanbai-82', platform: 'lalafo', url: undefined, externalId: 'демо-2001', title: 'Продаю 2-комн., Асанбай, ЖК Ак-Кайың', price: 82000, currency: 'USD', status: 'active', publishedAt: addDays(today, -10), counterMode: 'cumulative', createdAt: created, isDemo: true },
+    { id: 'lst-ll-asanbai', propertyId: 'p-asanbai-82', platform: 'lalafo', url: undefined, externalId: 'демо-2001', title: 'Продаю 2-комн., Асанбай, ЖК Пример-Асанбай', price: 82000, currency: 'USD', status: 'active', publishedAt: addDays(today, -10), counterMode: 'cumulative', createdAt: created, isDemo: true },
     { id: 'lst-hk-12mkr', propertyId: 'p-12mkr', platform: 'house_kg', externalId: 'демо-1002', title: '2-комн. кв., 52 м², 12 мкр', price: 79000, currency: 'USD', status: 'active', publishedAt: addDays(today, -25), counterMode: 'cumulative', createdAt: created, isDemo: true },
     { id: 'lst-ll-vostok', propertyId: 'p-vostok', platform: 'lalafo', externalId: 'демо-2002', title: '3-комн., Восток-5, 68 м²', price: 74000, currency: 'USD', status: 'removed', publishedAt: addDays(today, -30), counterMode: 'cumulative', createdAt: created, isDemo: true },
     { id: 'lst-hk-golden', propertyId: 'p-golden', platform: 'house_kg', externalId: 'демо-1003', title: '3-комн. кв., 96 м², Золотой квадрат', price: 165000, currency: 'USD', status: 'active', publishedAt: addDays(today, -40), counterMode: 'cumulative', createdAt: created, isDemo: true },
@@ -256,10 +256,10 @@ export function buildDemoData(now: Date = new Date()): DataState {
 
   const market: MarketListing[] = [
     // Асанбай, 2-комн., элитки
-    mk('m1', 'house_kg', 'asanbai', 2, 62, 5, 12, 'Элитка', 'Евроремонт', 75500, 6, 'Ак-Кайың'),
-    mk('m2', 'house_kg', 'asanbai', 2, 66, 9, 12, 'Элитка', 'Евроремонт', 79000, 14, 'Ак-Кайың'),
-    mk('m3', 'lalafo', 'asanbai', 2, 66, 9, 12, 'Элитка', 'Евроремонт', 79000, 13, 'Ак-Кайың'), // дубль m2
-    mk('m4', 'house_kg', 'asanbai', 2, 63, 3, 12, 'Элитка', 'Евроремонт', 76000, 21, 'Ак-Кайың'),
+    mk('m1', 'house_kg', 'asanbai', 2, 62, 5, 12, 'Элитка', 'Евроремонт', 75500, 6, 'Пример-Асанбай'),
+    mk('m2', 'house_kg', 'asanbai', 2, 66, 9, 12, 'Элитка', 'Евроремонт', 79000, 14, 'Пример-Асанбай'),
+    mk('m3', 'lalafo', 'asanbai', 2, 66, 9, 12, 'Элитка', 'Евроремонт', 79000, 13, 'Пример-Асанбай'), // дубль m2
+    mk('m4', 'house_kg', 'asanbai', 2, 63, 3, 12, 'Элитка', 'Евроремонт', 76000, 21, 'Пример-Асанбай'),
     mk('m5', 'house_kg', 'asanbai', 2, 60, 8, 14, 'Элитка', 'Хорошее', 73000, 9),
     mk('m6', 'lalafo', 'asanbai', 2, 68, 11, 16, 'Элитка', 'Евроремонт', 83000, 4),
     mk('m7', 'house_kg', 'asanbai', 2, 57, 2, 9, '106 улучшенная', 'Среднее', 69000, 30),
@@ -280,8 +280,8 @@ export function buildDemoData(now: Date = new Date()): DataState {
     mk('m19', 'house_kg', 'vostok5', 3, 66, 1, 5, '105 серия', 'Хорошее', 75000, 6),
     mk('m20', 'house_kg', 'alamedin1', 3, 69, 2, 5, '105 серия', 'Требует ремонта', 66000, 35),
     // Джал, 3-комн., новостройки ПСО
-    mk('m21', 'house_kg', 'dzhal', 3, 84, 5, 12, 'Элитка', 'ПСО (под самоотделку)', 89000, 7, 'Тоолор'),
-    mk('m22', 'house_kg', 'dzhal', 3, 88, 9, 12, 'Элитка', 'ПСО (под самоотделку)', 94000, 15, 'Тоолор'),
+    mk('m21', 'house_kg', 'dzhal', 3, 84, 5, 12, 'Элитка', 'ПСО (под самоотделку)', 89000, 7, 'Пример-Джал'),
+    mk('m22', 'house_kg', 'dzhal', 3, 88, 9, 12, 'Элитка', 'ПСО (под самоотделку)', 94000, 15, 'Пример-Джал'),
     mk('m23', 'lalafo', 'dzhal', 3, 82, 3, 10, 'Элитка', 'ПСО (под самоотделку)', 86000, 18),
     mk('m24', 'house_kg', 'dzhal', 3, 90, 7, 14, 'Элитка', 'Черновая отделка', 88000, 26),
     // аренда у ЦУМа
@@ -291,17 +291,17 @@ export function buildDemoData(now: Date = new Date()): DataState {
   ];
 
   const closedDeals: ClosedDeal[] = [
-    { id: 'cd1', districtId: 'asanbai', complexName: 'Ак-Кайың', series: 'Элитка', rooms: 2, areaTotal: 62, condition: 'Евроремонт', price: 74500, currency: 'USD', closedAt: addDays(today, -58), verified: true, isDemo: true },
+    { id: 'cd1', districtId: 'asanbai', complexName: 'Пример-Асанбай', series: 'Элитка', rooms: 2, areaTotal: 62, condition: 'Евроремонт', price: 74500, currency: 'USD', closedAt: addDays(today, -58), verified: true, isDemo: true },
     { id: 'cd2', districtId: 'vostok5', series: '105 серия', rooms: 3, areaTotal: 68, condition: 'Среднее', price: 68000, currency: 'USD', closedAt: addDays(today, -95), verified: true, isDemo: true },
   ];
 
   const developers: Developer[] = [
-    { id: 'dev-alatoo', name: 'Ала-Тоо Курулуш (демо)', phones: ['+996 312 000 001'], address: 'ул. Токомбаева, 21 (офис продаж)', notes: [{ value: 'Застройщик сдаёт дома с задержкой 2–3 месяца по опыту двух прошлых ЖК.', source: 'agent_note', updatedAt: addDays(today, -40) }], isDemo: true },
-    { id: 'dev-toolor', name: 'Тоолор Строй (демо)', phones: ['+996 312 000 002'], website: undefined, address: 'мкр Джал, офис продаж на объекте', notes: [], isDemo: true },
+    { id: 'dev-alatoo', name: 'Демо-застройщик «Пример»', phones: ['+996 312 000 001'], address: 'ул. Токомбаева, 21 (офис продаж)', notes: [{ value: 'Застройщик сдаёт дома с задержкой 2–3 месяца по опыту двух прошлых ЖК.', source: 'agent_note', updatedAt: addDays(today, -40) }], isDemo: true },
+    { id: 'dev-toolor', name: 'Демо-застройщик «Образец»', phones: ['+996 312 000 002'], website: undefined, address: 'мкр Джал, офис продаж на объекте', notes: [], isDemo: true },
   ];
   const complexes: Complex[] = [
     {
-      id: 'cx-akkaiyng', developerId: 'dev-alatoo', name: 'Ак-Кайың', cityId: 'bishkek', districtId: 'asanbai', address: 'мкр Асанбай, ул. Токомбаева',
+      id: 'cx-akkaiyng', developerId: 'dev-alatoo', name: 'Пример-Асанбай', cityId: 'bishkek', districtId: 'asanbai', address: 'мкр Асанбай, ул. Токомбаева',
       declaredStage: { value: 'Сдан в эксплуатацию', source: 'developer', sourceTitle: 'сайт застройщика', updatedAt: addDays(today, -60) },
       actualStage: { value: 'Заселён, благоустройство двора не завершено', source: 'agent_note', updatedAt: addDays(today, -6) },
       declaredCompletion: { value: 'III кв. 2025', source: 'developer', updatedAt: addDays(today, -200) },
@@ -309,7 +309,7 @@ export function buildDemoData(now: Date = new Date()): DataState {
       isDemo: true,
     },
     {
-      id: 'cx-toolor', developerId: 'dev-toolor', name: 'Тоолор', cityId: 'bishkek', districtId: 'dzhal', address: 'мкр Джал',
+      id: 'cx-toolor', developerId: 'dev-toolor', name: 'Пример-Джал', cityId: 'bishkek', districtId: 'dzhal', address: 'мкр Джал',
       declaredStage: { value: 'Монолитные работы, 12 из 12 этажей', source: 'developer', sourceTitle: 'менеджер отдела продаж', updatedAt: addDays(today, -15) },
       actualStage: { value: 'Монолит 9 из 12 этажей (видно с дороги)', source: 'agent_note', updatedAt: addDays(today, -3) },
       declaredCompletion: { value: 'IV кв. 2027', source: 'developer', updatedAt: addDays(today, -15) },
