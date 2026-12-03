@@ -9,7 +9,7 @@
 
   /* ================= хранилище прогресса (только этот браузер) ================= */
   const KEY = "uy-academy-v1";
-  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {}, trainers: {} });
+  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {}, trainers: {}, wizard: {} });
   function load() {
     const d = defaults();
     try {
@@ -333,7 +333,7 @@
   };
 
   /* ================= маршрутизация ================= */
-  const NAV = ["home", "plan", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"];
+  const NAV = ["home", "plan", "client-docs", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"];
 
   function route() {
     const hash = (location.hash || "#home").slice(1);
@@ -368,7 +368,7 @@
       } else renderNotFound();
     } else if (NAV.includes(hash)) {
       navKey = hash;
-      ({ home: renderHome, plan: renderPlan, course: renderCourse, reference: renderReference, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc })[hash]();
+      ({ home: renderHome, plan: renderPlan, "client-docs": renderWizard, course: renderCourse, reference: renderReference, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc })[hash]();
     } else {
       renderHome();
     }
@@ -450,6 +450,7 @@ ${todayBlock()}
   </div>
   <div class="stack">
     <h2>Практика</h2>
+    <a class="card" href="#client-docs"><h3>Подбор документов</h3><p class="muted">Звоните клиенту и отмечайте объект, основание права и обстоятельства — приложение покажет, чего не хватает и что уточнить.</p></a>
     <a class="card" href="#tutor"><h3>ИИ-тренажёр</h3><p class="muted">Ролевые игры с клиентами, экзамен, разбор объявления и наставник для вопросов.</p></a>
     <a class="card" href="#cases"><h3>Ситуации</h3><p class="muted">Звонок «без посредников», доверенность, показ, задаток — выберите лучший ответ.</p></a>
     <a class="card" href="#ref-areas"><h3>Справочник</h3><p class="muted">Виды недвижимости и документы к ним, юридические документы, серии домов, районы Бишкека с народными названиями.</p></a>
@@ -1584,6 +1585,229 @@ ${body}`);
       save();
       renderPlan();
     });
+  }
+
+  /* ================= подбор документов клиента ================= */
+  const TRI = [["yes", "Да"], ["no", "Нет"], ["unknown", "Не знаю"]];
+
+  function wz() {
+    if (!state.wizard || typeof state.wizard !== "object") state.wizard = {};
+    const w = state.wizard;
+    if (!w.answers || typeof w.answers !== "object") w.answers = {};
+    if (!w.have || typeof w.have !== "object") w.have = {};
+    if (!w.place) w.place = "unknown";
+    return w;
+  }
+
+  function wizardTexts(w, res) {
+    const W = window.UY_WIZARD;
+    const label = (list, id) => ((list.find((x) => x.id === id) || {}).label || "—");
+    const all = res.docs.concat(res.buyerDocs);
+    const missing = all.filter((d) => !d.have);
+    const objLabel = label(W.OBJECTS, w.object);
+    const msg = missing.length
+      ? `Здравствуйте! Для подготовки сделки (${objLabel.toLowerCase()}) подготовьте, пожалуйста:\n` +
+        missing.map((d, i) => `${i + 1}. ${d.text}`).join("\n") +
+        "\nЕсли чего-то нет — напишите, подскажу, где получить."
+      : "Здравствуйте! Все нужные документы у вас есть, спасибо. Следующий шаг — согласуем дату сделки.";
+    const ask = "Вопросы клиенту:\n" + res.ask.map((q, i) => `${i + 1}. ${w.role === "seller" && q.say ? q.say : q.text}`).join("\n");
+    const answered = res.questions.filter((q) => q.answer !== "unknown").map((q) => `${q.text} — ${q.answer === "yes" ? "да" : "нет"}`);
+    const summary = [
+      "Помоги разобрать ситуацию клиента.",
+      `Клиент: ${label(W.ROLES, w.role).toLowerCase()}. Объект: ${objLabel}. Основание права: ${label(W.PUDS, w.pud)}. Сделка: ${label(W.PLACES, w.place).toLowerCase()}.`,
+      answered.length ? "Известно: " + answered.join("; ") + "." : "",
+      res.ask.length ? "Не уточнено: " + res.ask.map((q) => q.text).join("; ") + "." : "",
+      "Документы есть: " + (all.filter((d) => d.have).map((d) => d.text).join("; ") || "пока ничего") + ".",
+      "Не хватает: " + (missing.map((d) => d.text).join("; ") || "ничего") + ".",
+      "Что ещё проверить, какие риски и как выстроить сделку?"
+    ]
+      .filter(Boolean)
+      .join("\n")
+      .slice(0, 3500);
+    return { msg, ask, summary };
+  }
+
+  function renderWizard() {
+    if (!window.UY_WIZARD) return renderNotFound();
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Подбор документов</span>
+  <h1>Документы клиента</h1>
+  <p>Во время звонка отмечайте, кто клиент, что за объект и на каком основании он принадлежит собственнику. Итог обновляется сразу: каких документов не хватает, что уточнить, где стоп-факторы и будет ли налог.</p>
+</div>
+<div class="wz">
+  <div class="wz__steps" id="wz-left"></div>
+  <aside class="wz__result" id="wz-right" aria-label="Итог по документам"></aside>
+</div>`);
+    const left = document.getElementById("wz-left");
+    const right = document.getElementById("wz-right");
+    left.addEventListener("click", onWizardClick);
+    right.addEventListener("click", onWizardClick);
+    right.addEventListener("change", (e) => {
+      const cb = e.target.closest("[data-have]");
+      if (!cb) return;
+      const w = wz();
+      if (cb.checked) w.have[cb.dataset.have] = true;
+      else delete w.have[cb.dataset.have];
+      save();
+      drawWizard(`[data-have="${cb.dataset.have}"]`);
+    });
+    drawWizard();
+  }
+
+  function onWizardClick(e) {
+    const W = window.UY_WIZARD;
+    const t = e.target.closest("[data-wz]");
+    if (t) {
+      const w = wz();
+      const key = t.dataset.wz;
+      const val = t.dataset.val;
+      if (key === "role") w.role = val;
+      else if (key === "object") {
+        w.object = val;
+        if (w.pud && !W.pudsFor(val).some((p) => p.id === w.pud)) w.pud = null;
+      } else if (key === "pud") w.pud = val;
+      else if (key === "place") w.place = val;
+      else if (key.startsWith("q:")) {
+        const id = key.slice(2);
+        if (val === "unknown") delete w.answers[id];
+        else w.answers[id] = val;
+      }
+      save();
+      drawWizard(`[data-wz="${key}"][data-val="${val}"]`);
+      return;
+    }
+    const act = e.target.closest("[data-wz-act]");
+    if (!act) return;
+    const kind = act.dataset.wzAct;
+    const w = wz();
+    if (kind === "to-result") {
+      document.getElementById("wz-right").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (kind === "copy-ask" || kind === "copy-msg") {
+      const texts = wizardTexts(w, W.build(w));
+      copyText(kind === "copy-ask" ? texts.ask : texts.msg, act);
+    } else if (kind === "reset") {
+      if (ui.resetArmed !== "wizard") {
+        ui.resetArmed = "wizard";
+        act.textContent = "Очистить всё? Нажмите ещё раз";
+        setTimeout(() => {
+          if (ui.resetArmed === "wizard") {
+            ui.resetArmed = null;
+            if (act.isConnected) act.textContent = "Новый клиент — очистить";
+          }
+        }, 4000);
+        return;
+      }
+      ui.resetArmed = null;
+      state.wizard = {};
+      save();
+      drawWizard();
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function drawWizard(focusSel) {
+    const W = window.UY_WIZARD;
+    const left = document.getElementById("wz-left");
+    const right = document.getElementById("wz-right");
+    if (!left || !right) return;
+    const w = wz();
+    const res = W.build(w);
+    const pick = (key, list, cur) =>
+      `<div class="picks" role="group">${list
+        .map(
+          (x) =>
+            `<button type="button" class="pick" data-wz="${key}" data-val="${esc(x.id)}" aria-pressed="${cur === x.id}">${esc(x.label)}${
+              x.hint ? `<small>${esc(x.hint)}</small>` : ""
+            }</button>`
+        )
+        .join("")}</div>`;
+    const all = res.docs.concat(res.buyerDocs);
+    const missing = all.filter((d) => !d.have);
+    const groups = {};
+    res.questions.forEach((q) => (groups[q.group] = groups[q.group] || []).push(q));
+
+    left.innerHTML = `
+      <div class="wz-mini">${
+        res.ready
+          ? `<span class="chip ${res.stops.length ? "chip--accent" : "chip--ok"}">Стоп: ${res.stops.length}</span><span class="chip chip--gold">Не хватает: ${missing.length}</span><span class="chip chip--sky">Уточнить: ${res.ask.length}</span><button class="btn btn--ghost wz-jump" type="button" data-wz-act="to-result">К итогу ↓</button>`
+          : `<span class="small muted">Выберите шаги 1–3 — итог появится сразу.</span>`
+      }</div>
+      <section class="card wz-step"><h2 class="wz-h"><span class="wz-n">1</span>Кто клиент</h2>${pick("role", W.ROLES, w.role)}</section>
+      <section class="card wz-step"><h2 class="wz-h"><span class="wz-n">2</span>Объект</h2>${pick("object", W.OBJECTS, w.object)}</section>
+      <section class="card wz-step"><h2 class="wz-h"><span class="wz-n">3</span>Основание права (ПУД)</h2>${
+        w.object ? pick("pud", W.pudsFor(w.object), w.pud) : `<p class="muted small">Сначала выберите объект.</p>`
+      }</section>
+      <section class="card wz-step"><h2 class="wz-h"><span class="wz-n">4</span>Где будет сделка</h2>${pick("place", W.PLACES, w.place)}</section>
+      <section class="card wz-step"><h2 class="wz-h"><span class="wz-n">5</span>Обстоятельства</h2>${
+        res.ready
+          ? `<p class="small muted">Отвечайте по ходу разговора. «Не знаю» попадает в список «Уточнить у клиента».</p>` +
+            Object.keys(groups)
+              .map(
+                (g) =>
+                  `<div class="tri-group"><h3 class="eyebrow">${esc(g)}</h3>${groups[g]
+                    .map(
+                      (q) =>
+                        `<div class="tri ${q.answer === q.risk ? "is-risk" : ""}"><p>${esc(q.text)}</p><div class="tri__btns" role="group" aria-label="${esc(q.text)}">${TRI.map(
+                          ([v, l]) => `<button type="button" class="tri__b" data-wz="q:${q.id}" data-val="${v}" aria-pressed="${q.answer === v}">${l}</button>`
+                        ).join("")}</div></div>`
+                    )
+                    .join("")}</div>`
+              )
+              .join("")
+          : `<p class="muted small">Вопросы появятся после выбора клиента, объекта и основания права.</p>`
+      }</section>
+      <div class="row"><button class="btn btn--ghost" type="button" data-wz-act="reset">Новый клиент — очистить</button></div>`;
+
+    if (!res.ready) {
+      right.innerHTML = `<div class="card wz-card"><h2>Итог</h2><p class="muted">Выберите, кто клиент, объект и основание права. Здесь появятся документы, вопросы для уточнения, стоп-факторы и налог.</p></div>`;
+    } else {
+      const seller = w.role === "seller";
+      const texts = wizardTexts(w, res);
+      const docList = (list) =>
+        `<ul class="checks wz-docs">${list
+          .map(
+            (d) =>
+              `<li><label for="wzd-${esc(d.id)}"><input type="checkbox" id="wzd-${esc(d.id)}" data-have="${esc(d.id)}" ${d.have ? "checked" : ""}><span>${esc(d.text)}${
+                d.why ? `<small>${esc(d.why)}</small>` : ""
+              }</span></label></li>`
+          )
+          .join("")}</ul>`;
+      const haveCount = res.docs.filter((d) => d.have).length;
+      right.innerHTML = `
+      <div class="card wz-card">
+        <div class="ref-card__head"><h2>Итог</h2><div class="row"><span class="chip ${res.stops.length ? "chip--accent" : "chip--ok"}">Стоп: ${res.stops.length}</span><span class="chip chip--gold">Не хватает: ${missing.length}</span><span class="chip chip--sky">Уточнить: ${res.ask.length}</span></div></div>
+        ${
+          res.stops.length
+            ? `<div class="callout bad"><b>Стоп-факторы — задаток не брать</b><ul class="risklist">${res.stops.map(li).join("")}</ul></div>`
+            : `<p class="callout ok">Стоп-факторов по ответам не найдено.</p>`
+        }
+        <h3>${seller ? "Документы собственника" : "Что запросить у продавца"} <span class="chip">${haveCount}/${res.docs.length}</span></h3>
+        <p class="small muted">Отметьте галочкой, что у клиента уже есть.</p>
+        ${docList(res.docs)}
+        ${res.buyerDocs.length ? `<h3>Документы покупателя</h3>${docList(res.buyerDocs)}` : ""}
+        ${
+          res.ask.length
+            ? `<h3>Уточнить у клиента (${res.ask.length})</h3><ol class="doclist wz-ask">${res.ask
+                .map((q) => `<li>${esc(q.text)}${seller && q.say ? `<span class="small muted wz-say">Спросите: «${esc(q.say)}»</span>` : ""}</li>`)
+                .join("")}</ol><div><button class="btn" type="button" data-wz-act="copy-ask">Скопировать вопросы</button></div>`
+            : `<p class="small muted">Все вопросы отвечены.</p>`
+        }
+        ${res.risks.length ? `<h3>Риски</h3><ul class="risklist">${res.risks.map(li).join("")}</ul>` : ""}
+        ${res.notes.length ? `<h3>Важно знать</h3><ul class="doclist">${res.notes.map(li).join("")}</ul>` : ""}
+        <h3>Налог</h3><p class="callout">${esc(res.tax)} <a href="#calc">Калькулятор налога →</a></p>
+        <h3>Следующие шаги</h3><ol class="doclist">${res.steps.map(li).join("")}</ol>
+        <div class="row wz-actions">
+          <button class="btn btn--primary" type="button" data-wz-act="copy-msg">Скопировать список для клиента</button>
+          <a class="btn" href="#tutor" data-tutor-mode="mentor" data-ask="${esc(texts.summary)}">Разобрать с ИИ-наставником</a>
+        </div>
+        <details class="wz-preview"><summary>Текст сообщения клиенту (WhatsApp)</summary><pre data-copy-root>${esc(texts.msg)}</pre></details>
+      </div>`;
+    }
+    if (focusSel) {
+      const el = view.querySelector(focusSel);
+      if (el) el.focus({ preventScroll: true });
+    }
   }
 
   /* ================= тренажёр «Узнай тип дома» ================= */

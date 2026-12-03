@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node test/content.test.js && node test/server.test.js",
+    "test": "node test/content.test.js && node test/wizard.test.js && node test/server.test.js",
     "build:artifact": "node scripts/build-artifact.js"
   },
   "engines": {
