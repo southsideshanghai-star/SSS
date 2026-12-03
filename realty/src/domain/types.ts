@@ -400,4 +400,14 @@ export interface Settings {
   defaultCurrency: Currency;
   serverUrl?: string;
   serverAnonKey?: string;
+  reminders?: ReminderSettings;
+}
+
+/** Локальные напоминания на телефоне (без сервера и без сети). */
+export interface ReminderSettings {
+  enabled: boolean;
+  tasks: boolean; // задачи: точное время, начало окна, утро дня
+  showings: boolean; // показы — заранее, за showingLeadMin минут
+  report: boolean; // ежедневный отчёт по публикациям — в reportTime
+  showingLeadMin: number;
 }

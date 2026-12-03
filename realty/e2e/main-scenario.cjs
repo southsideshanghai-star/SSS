@@ -122,6 +122,18 @@ const ok = (name) => {
   await shot('10-client-history');
   ok('В карточке клиента: показ, отзыв с причиной, бюджет до 80 000 $ в запросе');
 
+  // 7. Напоминания: задача из голосовой заметки попадает в план уведомлений
+  await page.goto(BASE + '/settings');
+  await tid('reminders-card').waitFor();
+  await tid('reminders-toggle').click();
+  await tid('reminders-plan').waitFor();
+  await tid('reminders-card').getByText(/Отправить Динаре ещё два варианта/).first().waitFor({ timeout: 5000 });
+  const card = await tid('reminders-card').innerText();
+  if (!/завтра, 15:00 — Отправить Динаре ещё два варианта/.test(card)) throw new Error('План напоминаний: ' + card);
+  await tid('reminders-card').scrollIntoViewIfNeeded();
+  await shot('11-reminders');
+  ok('Напоминание о задаче запланировано на завтра 15:00 (начало окна «после трёх»)');
+
   if (errors.length) throw new Error('Ошибки страницы: ' + errors.join('; '));
   await browser.close();
   console.log(`\nГотово: ${steps.length} шагов, скриншоты в ${OUT}`);

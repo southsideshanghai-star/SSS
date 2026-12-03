@@ -1,10 +1,13 @@
 // Настройки: город, время отчёта, данные агента для подписей и водяного знака,
 // курс валют, подключение сервера, статус интеграций, демо-данные.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { CITIES } from '@/domain/geo';
-import { formatDateRu, localDate } from '@/domain/time';
-import type { Settings } from '@/domain/types';
+import { DEFAULT_REMINDERS } from '@/domain/reminders';
+import { formatDateRu, humanDateTime, localDate } from '@/domain/time';
+import type { ReminderSettings, Settings } from '@/domain/types';
+import { syncReminders, useReminderStatus } from '@/components/ReminderHost';
+import { deniedNote, reminderPermission, remindersNote, requestReminderPermission, type ReminderPermission } from '@/services/reminders';
 import { fetchFx } from '@/services/fx';
 import { isServerConfigured, sendLoginCode, signOut, useServerSession, verifyLoginCode } from '@/services/server';
 import { pullFromServer, pushToServer } from '@/services/sync';
@@ -51,7 +54,8 @@ export default function SettingsScreen() {
     { name: 'Статистика Lalafo', status: 'import', note: 'Публичного API нет; статистика объявления есть в кабинете (подробнее — в Pro). Импорт или доступ владельца.' },
     { name: 'Объявления для сравнения (рынок)', status: 'import', note: 'Импорт таблицы объявлений района. Автосбор с площадок требует их разрешения.' },
     { name: 'Поиск по базе на сервере', status: srv, note: 'Полнотекстовый поиск по своим заметкам, расшифровкам и документам — сразу; смысловой (pgvector) — с ключом эмбеддингов VOYAGE_API_KEY в секретах. Чужие записи в выдачу не попадают (RLS).' },
-    { name: 'Push-уведомление о готовом отчёте', status: 'owner', note: 'Нужны доступы владельца к Expo Push (APNs/FCM). Сейчас отчёт открывается в приложении в заданное время.' },
+    { name: 'Напоминания на телефоне', status: 'on', note: 'Локальные уведомления о задачах, показах и ежедневном отчёте — без сервера и без сети. В браузере — пока страница открыта.' },
+    { name: 'Push с сервера о готовом отчёте', status: 'owner', note: 'Нужен, когда статистику собирает сервер: доступы владельца к Expo Push (APNs/FCM). Напоминание о времени отчёта уже работает локально.' },
     { name: 'Синхронизация и закрытое хранилище', status: srv, note: 'Supabase: доступ только к своим записям (RLS), документы и записи звонков — в закрытых бакетах.' },
   ];
 
@@ -74,6 +78,9 @@ export default function SettingsScreen() {
         <Field label="Время ежедневного отчёта (Бишкек)" value={draft.reportTime} onChangeText={(t) => set('reportTime', t)} placeholder="09:00" />
         <Segmented value={draft.defaultCurrency} onChange={(v) => set('defaultCurrency', v)} options={[{ value: 'USD', label: 'Цены в $' }, { value: 'KGS', label: 'Цены в сомах' }]} />
       </Card>
+
+      <H2>Напоминания</H2>
+      <RemindersCard />
 
       <H2>Курс</H2>
       <Card>
@@ -119,7 +126,7 @@ export default function SettingsScreen() {
       <Btn
         title="Сохранить настройки"
         onPress={() => {
-          update((s) => ({ ...s, settings: draft }));
+          update((s) => ({ ...s, settings: { ...draft, reminders: s.settings.reminders } }));
           toast('Настройки сохранены');
         }}
         testID="settings-save"
@@ -231,6 +238,78 @@ function AccountCard({ email }: { email?: string }) {
           });
         }}
       />
+    </Card>
+  );
+}
+
+const LEADS = [
+  { min: 30, label: '30 мин' },
+  { min: 60, label: '1 час' },
+  { min: 120, label: '2 часа' },
+];
+
+function RemindersCard() {
+  const r = useStore((s) => s.settings.reminders) ?? DEFAULT_REMINDERS;
+  const update = useStore((s) => s.update);
+  const plan = useReminderStatus((s) => s.plan);
+  const [perm, setPerm] = useState<ReminderPermission>();
+  useEffect(() => {
+    reminderPermission().then(setPerm, () => setPerm('unsupported'));
+  }, []);
+  const save = (patch: Partial<ReminderSettings>) => update((s) => ({ ...s, settings: { ...s.settings, reminders: { ...(s.settings.reminders ?? DEFAULT_REMINDERS), ...patch } } }));
+
+  const toggle = async () => {
+    if (r.enabled) {
+      save({ enabled: false });
+      toast('Напоминания выключены');
+      return;
+    }
+    const ok = await requestReminderPermission();
+    setPerm(await reminderPermission().catch(() => 'unsupported' as const));
+    if (!ok) {
+      toast('Уведомления запрещены. Разрешите их для приложения в настройках телефона.');
+      return;
+    }
+    save({ enabled: true });
+    await syncReminders(true);
+    toast('Напоминания включены');
+  };
+
+  return (
+    <Card testID="reminders-card">
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T bold style={{ flex: 1 }}>Уведомления на этом устройстве</T>
+        <Chip label={r.enabled ? 'включены' : 'выключены'} active={r.enabled} onPress={toggle} testID="reminders-toggle" />
+      </Row>
+      {r.enabled ? (
+        <>
+          <Row wrap gap={6}>
+            <Chip label="Задачи" active={r.tasks} onPress={() => save({ tasks: !r.tasks })} testID="reminders-tasks" />
+            <Chip label="Показы" active={r.showings} onPress={() => save({ showings: !r.showings })} testID="reminders-showings" />
+            <Chip label="Отчёт по публикациям" active={r.report} onPress={() => save({ report: !r.report })} testID="reminders-report" />
+          </Row>
+          {r.showings ? (
+            <Row wrap gap={6} style={{ alignItems: 'center' }}>
+              <T small sub>О показе заранее:</T>
+              {LEADS.map((l) => (
+                <Chip key={l.min} label={l.label} active={r.showingLeadMin === l.min} onPress={() => save({ showingLeadMin: l.min })} />
+              ))}
+            </Row>
+          ) : null}
+          <T small testID="reminders-plan">
+            {plan.length ? `Запланировано на 7 дней: ${plan.length}. Ближайшие:` : 'Ближайшие 7 дней напоминать не о чем: нет открытых задач со сроком, показов и публикаций.'}
+          </T>
+          {plan.slice(0, 3).map((p) => (
+            <T key={p.key} small sub>
+              • {humanDateTime(p.at)} — {p.title}
+            </T>
+          ))}
+        </>
+      ) : null}
+      {perm === 'denied' ? <T small style={{ color: C.warn }}>{deniedNote}</T> : null}
+      <T small faint>
+        {remindersNote} Задача «после трёх» напомнит в 15:00, «в три» — ровно в 15:00, задача на день без времени — в 9:00. Демо-записи не напоминают.
+      </T>
     </Card>
   );
 }

@@ -7,6 +7,7 @@ import { C } from '@/ui/kit';
 import { ToastHost } from '@/ui/toast';
 import { ConfirmHost } from '@/ui/confirm';
 import { useFxRefresh } from '@/services/fx';
+import { ReminderHost } from '@/components/ReminderHost';
 
 export default function RootLayout() {
   const hydrated = useStore((s) => s.hydrated);
@@ -51,6 +52,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" options={{ title: 'Настройки' }} />
         </Stack>
       )}
+      {hydrated ? <ReminderHost /> : null}
       <ToastHost />
       <ConfirmHost />
     </SafeAreaProvider>

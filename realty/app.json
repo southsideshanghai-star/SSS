@@ -61,7 +61,8 @@
           "photosPermission": "Доступ к фото нужен для фотографий объектов, документов и скриншотов статистики.",
           "cameraPermission": "Камера нужна для съёмки объектов и документов."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": false,
