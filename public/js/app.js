@@ -6,10 +6,11 @@
   const P = window.TUTOR_PROMPTS;
   const MODULES = C.modules || [];
   const PASS_SHARE = 0.8;
+  const Store = window.UY_STORE || null;
 
   /* ================= хранилище прогресса (только этот браузер) ================= */
   const KEY = "uy-academy-v1";
-  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {}, trainers: {}, wizard: {} });
+  const defaults = () => ({ lessons: {}, quiz: {}, cases: {}, checks: {}, chats: {}, plan: {}, trainers: {}, wizard: {}, agent: {} });
   function load() {
     const d = defaults();
     try {
@@ -30,6 +31,7 @@
     } catch (e) {
       /* ignore */
     }
+    if (Store) Store.saveProgress(progressSubset());
   }
 
   /* ================= утилиты ================= */
@@ -333,7 +335,8 @@
   };
 
   /* ================= маршрутизация ================= */
-  const NAV = ["home", "plan", "client-docs", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc"];
+  const NAV = ["home", "plan", "clients", "client-docs", "course", "reference", "tutor", "practice", "cases", "scripts", "checklists", "calc"];
+  const NAV_GROUP = { cases: "practice", scripts: "practice", checklists: "practice" };
 
   function route() {
     const hash = (location.hash || "#home").slice(1);
@@ -353,10 +356,13 @@
       m ? startQuiz(m) : renderNotFound();
     } else if (hash.startsWith("case-")) {
       const c = (C.cases || []).find((x) => x.id === hash.slice(5));
-      navKey = "cases";
+      navKey = "practice";
       c ? startCase(c) : renderNotFound();
+    } else if (hash.startsWith("client-") && hash !== "client-docs") {
+      navKey = "clients";
+      renderClient(hash.slice(7));
     } else if (hash === "series-quiz") {
-      navKey = "reference";
+      navKey = "practice";
       startSeriesQuiz();
     } else if (hash.startsWith("ref-") || hash === "glossary") {
       const tab = hash === "glossary" ? "glossary" : hash.slice(4);
@@ -367,8 +373,8 @@
         renderReference();
       } else renderNotFound();
     } else if (NAV.includes(hash)) {
-      navKey = hash;
-      ({ home: renderHome, plan: renderPlan, "client-docs": renderWizard, course: renderCourse, reference: renderReference, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc })[hash]();
+      navKey = NAV_GROUP[hash] || hash;
+      ({ home: renderHome, plan: renderPlan, clients: renderClients, practice: renderPractice, "client-docs": renderWizard, course: renderCourse, reference: renderReference, tutor: renderTutor, cases: renderCases, scripts: renderScripts, checklists: renderChecklists, calc: renderCalc })[hash]();
     } else {
       renderHome();
     }
@@ -409,12 +415,13 @@
 
     mount(`
 <section class="hero">
-  <span class="eyebrow">Школа агента по недвижимости · Кыргызстан</span>
+  <span class="eyebrow">Рабочее место агента по недвижимости · Кыргызстан</span>
   <h1>Үй Академия</h1>
-  <p>Курс для риэлторов Бишкека, Оша и регионов: документы и проверка объекта, сделка и расчёты, ипотека, продажи и переговоры. С тестами, ситуациями из практики и ИИ-наставником, который играет роль клиента.</p>
+  <p>Клиенты и документы по каждой сделке, подбор документов прямо во время звонка, справочник по законам, сериям домов и районам Бишкека — и обучение с ИИ-наставником.</p>
   <div class="row">
-    ${next ? `<a class="btn btn--primary" href="${next.href}">${done ? "Продолжить" : "Начать обучение"}</a>` : `<a class="btn btn--primary" href="#course">Курс пройден — повторить</a>`}
-    <a class="btn" href="#tutor">Тренироваться с ИИ</a>
+    <a class="btn btn--primary" href="#clients" data-new-client>Новый клиент</a>
+    <a class="btn" href="#client-docs">Подбор документов</a>
+    ${next ? `<a class="btn" href="${next.href}">${done ? "Продолжить обучение" : "Начать обучение"}</a>` : `<a class="btn" href="#course">Повторить курс</a>`}
   </div>
   ${next ? `<p class="small muted">Следующий шаг: ${esc(next.label)}</p>` : ""}
   <svg class="hero__ridge" viewBox="0 0 1200 84" preserveAspectRatio="none" aria-hidden="true">
@@ -423,6 +430,8 @@
     <path class="snow" d="M240 19 L260 14 L280 22 M590 15 L610 10 L632 18 M940 23 L960 18 L982 25"/>
   </svg>
 </section>
+
+${deskBlock()}
 
 ${todayBlock()}
 
@@ -1587,29 +1596,711 @@ ${body}`);
     });
   }
 
+  /* ================= клиенты ================= */
+  const STAGES = [
+    { id: "new", label: "Новый", tone: "" },
+    { id: "docs", label: "Документы", tone: "chip--sky" },
+    { id: "showing", label: "Показы", tone: "chip--sky" },
+    { id: "deposit", label: "Задаток", tone: "chip--gold" },
+    { id: "deal", label: "Сделка", tone: "chip--gold" },
+    { id: "done", label: "Закрыт", tone: "chip--ok" },
+    { id: "lost", label: "Отказ", tone: "" }
+  ];
+  const SOURCES = ["house.kg", "lalafo.kg", "Instagram", "TikTok", "Telegram", "Рекомендация", "Баннер «Сатылат»", "Повторный клиент"];
+  const stageOf = (id) => STAGES.find((s) => s.id === id) || STAGES[0];
+  const isActive = (c) => c.stage !== "done" && c.stage !== "lost";
+  const roleLabel = (r) => (r === "buyer" ? "покупатель" : "продавец");
+
+  function fmtDay(iso) {
+    if (!iso) return "";
+    const d = parseISO(iso);
+    return isNaN(d) ? iso : d.toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+  }
+  function fmtStamp(iso) {
+    const d = new Date(iso);
+    return isNaN(d) ? "" : d.toLocaleString("ru-RU", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+  /** Номер для wa.me: 0555123456 → 996555123456. */
+  function waNumber(phone) {
+    let d = String(phone || "").replace(/\D/g, "");
+    if (d.length === 10 && d[0] === "0") d = "996" + d.slice(1);
+    else if (d.length === 9) d = "996" + d;
+    return /^996\d{9}$/.test(d) ? d : "";
+  }
+
+  function clientInfo(c) {
+    const W = window.UY_WIZARD;
+    const w = normWizard(c.wizard && typeof c.wizard === "object" ? c.wizard : (c.wizard = {}));
+    if (!w.role && c.role) w.role = c.role;
+    const res = W ? W.build(w) : { ready: false, docs: [], buyerDocs: [], stops: [] };
+    const missing = res.ready ? res.docs.concat(res.buyerDocs).filter((d) => !d.have).length : null;
+    const t = todayISO();
+    const due = !c.nextAt || !isActive(c) ? "none" : c.nextAt < t ? "overdue" : c.nextAt === t ? "today" : "later";
+    return { res, missing, stops: res.ready ? res.stops.length : 0, due };
+  }
+
+  function dueChip(c, info) {
+    if (info.due === "overdue") return `<span class="chip chip--accent">Просрочено: ${esc(fmtDay(c.nextAt))}</span>`;
+    if (info.due === "today") return `<span class="chip chip--gold">Сегодня</span>`;
+    if (info.due === "later") return `<span class="chip">${esc(fmtDay(c.nextAt))}</span>`;
+    return "";
+  }
+
+  function storeStatusHTML() {
+    if (!Store) return "";
+    const d = Store.describe();
+    return `<span class="status ${d.mode === "cloud" ? "on" : ""}" data-store-status>${esc(d.text)}</span>${
+      Store.note ? `<span class="small muted store-note">${esc(Store.note)}</span>` : ""
+    }`;
+  }
+
+  function progressSubset() {
+    return { lessons: state.lessons, quiz: state.quiz, cases: state.cases, checks: state.checks, plan: state.plan, trainers: state.trainers, agent: state.agent || {} };
+  }
+
+  async function downloadFile(filename, data, mime) {
+    try {
+      const dl = window.claude && typeof window.claude.use === "function" ? await window.claude.use("downloads") : null;
+      if (dl) {
+        await dl.save({ filename, data });
+        return "Файл сохранён.";
+      }
+    } catch (e) {
+      if (e && e.code === "declined") return "Сохранение отменено.";
+      if (e && e.code !== "unavailable" && e.code !== "not_granted") return "Не удалось сохранить файл. Попробуйте ещё раз.";
+    }
+    if (window.claude) return "В этом окне нельзя сохранить файл. Откройте приложение на claude.ai в браузере.";
+    const url = URL.createObjectURL(new Blob([data], { type: mime }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    return "Файл сохранён.";
+  }
+
+  function clientsCSV() {
+    const W = window.UY_WIZARD;
+    const head = ["Имя", "Телефон", "Клиент", "Этап", "Следующий контакт", "Что сделать", "Источник", "Объект", "Адрес", "Цена, сом", "Не хватает документов", "Стоп-факторы", "Создан", "Обновлён"];
+    const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+    const rows = Store.list().map((c) => {
+      const i = clientInfo(c);
+      const obj = (W.OBJECTS.find((o) => o.id === (c.wizard || {}).object) || {}).label || "";
+      return [c.name, c.phone, roleLabel(c.role), stageOf(c.stage).label, c.nextAt, c.nextNote, c.source, obj, (c.object || {}).address, (c.object || {}).price,
+        i.missing == null ? "" : i.missing, i.stops, String(c.createdAt || "").slice(0, 10), String(c.updatedAt || "").slice(0, 10)].map(q).join(";");
+    });
+    return "﻿" + [head.map(q).join(";")].concat(rows).join("\r\n");
+  }
+
+  /* ---------- список клиентов ---------- */
+  function renderClients() {
+    if (!Store) return renderNotFound();
+    const openNew = ui.openNewClient;
+    ui.openNewClient = false;
+    const a = state.agent || {};
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Клиенты</span>
+  <h1>Мои клиенты</h1>
+  <p>Карточки клиентов: этап сделки, дата следующего контакта, документы, объект и готовые сообщения. Просроченные и сегодняшние контакты — сверху.</p>
+  <div class="row">${storeStatusHTML()}</div>
+</div>
+<div class="row">
+  <button class="btn btn--primary" type="button" id="cl-new">Новый клиент</button>
+  <button class="btn" type="button" id="cl-export">Резервная копия</button>
+  <button class="btn" type="button" id="cl-csv">Таблица для Excel</button>
+  <label class="btn" for="cl-import">Загрузить копию</label><input type="file" id="cl-import" accept=".json,application/json" hidden>
+  <span class="small" id="cl-msg" role="status"></span>
+</div>
+<section class="card" id="cl-form" ${openNew ? "" : "hidden"} aria-labelledby="cl-form-h">
+  <h2 id="cl-form-h" style="font-size:var(--step-1)">Новый клиент</h2>
+  <div class="fields">
+    <div class="field"><label for="nc-name">Имя</label><input id="nc-name" autocomplete="off" placeholder="Например: Айгуль, 6 мкр"></div>
+    <div class="field"><label for="nc-phone">Телефон</label><input id="nc-phone" type="tel" autocomplete="off" placeholder="0555 123 456"></div>
+    <div class="field"><label for="nc-role">Клиент</label><select id="nc-role"><option value="seller">Продавец</option><option value="buyer">Покупатель</option></select></div>
+    <div class="field"><label for="nc-source">Откуда пришёл</label><input id="nc-source" list="cl-sources" autocomplete="off"></div>
+  </div>
+  <datalist id="cl-sources">${SOURCES.map((s) => `<option value="${esc(s)}"></option>`).join("")}</datalist>
+  <div class="row"><button class="btn btn--primary" type="button" id="nc-create">Создать карточку</button><button class="btn btn--ghost" type="button" id="nc-cancel">Отмена</button></div>
+</section>
+<div class="ref-tools"><div class="field"><label for="cl-q">Поиск</label><input id="cl-q" class="search" type="search" placeholder="Имя, телефон или адрес" value="${esc(ui.clQuery || "")}"></div></div>
+<div class="tabs" id="cl-stages" role="group" aria-label="Этапы"></div>
+<div id="cl-list"></div>
+<details class="card agent-card">
+  <summary>Подпись в сообщениях клиентам</summary>
+  <div class="fields">
+    <div class="field"><label for="ag-name">Ваше имя</label><input id="ag-name" data-agent="name" value="${esc(a.name || "")}" autocomplete="off"></div>
+    <div class="field"><label for="ag-agency">Агентство</label><input id="ag-agency" data-agent="agency" value="${esc(a.agency || "")}" autocomplete="off"></div>
+    <div class="field"><label for="ag-phone">Телефон</label><input id="ag-phone" data-agent="phone" type="tel" value="${esc(a.phone || "")}" autocomplete="off"></div>
+  </div>
+</details>`);
+
+    const form = document.getElementById("cl-form");
+    const showForm = () => {
+      form.hidden = false;
+      document.getElementById("nc-name").focus();
+    };
+    if (openNew) document.getElementById("nc-name").focus();
+    document.getElementById("cl-new").addEventListener("click", showForm);
+    document.getElementById("nc-cancel").addEventListener("click", () => (form.hidden = true));
+    document.getElementById("nc-create").addEventListener("click", () => {
+      const name = document.getElementById("nc-name").value.trim();
+      if (!name) {
+        document.getElementById("nc-name").focus();
+        return;
+      }
+      const role = document.getElementById("nc-role").value;
+      const c = Store.create({
+        name,
+        phone: document.getElementById("nc-phone").value.trim(),
+        role,
+        source: document.getElementById("nc-source").value.trim(),
+        nextAt: todayISO(),
+        nextNote: role === "buyer" ? "Выяснить бюджет, способ оплаты и сроки" : "Уточнить документы и основание права",
+        wizard: { role },
+        notes: [{ at: new Date().toISOString(), text: "Карточка создана." }]
+      });
+      location.hash = "#client-" + c.id;
+    });
+    document.getElementById("cl-q").addEventListener("input", (e) => {
+      ui.clQuery = e.target.value;
+      drawClients();
+    });
+    document.getElementById("cl-stages").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-filter]");
+      if (!b) return;
+      ui.clFilter = b.dataset.filter;
+      drawClients();
+    });
+    view.querySelectorAll("[data-agent]").forEach((inp) =>
+      inp.addEventListener("input", () => {
+        state.agent = state.agent || {};
+        state.agent[inp.dataset.agent] = inp.value;
+        save();
+      })
+    );
+    const msg = document.getElementById("cl-msg");
+    document.getElementById("cl-export").addEventListener("click", async () => {
+      const data = JSON.stringify(Store.exportData(progressSubset()), null, 1);
+      msg.textContent = await downloadFile("uy-academy-" + todayISO() + ".json", data, "application/json");
+    });
+    document.getElementById("cl-csv").addEventListener("click", async () => {
+      msg.textContent = await downloadFile("clients-" + todayISO() + ".csv", clientsCSV(), "text/csv");
+    });
+    document.getElementById("cl-import").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const obj = JSON.parse(String(reader.result || ""));
+          const r = Store.importData(obj);
+          if (obj.progress && window.UY_STORE.mergeProgress(state, obj.progress)) save();
+          msg.textContent = `Загружено: новых клиентов ${r.added}, обновлено ${r.updated}.`;
+        } catch (err) {
+          msg.textContent = err && err.message ? err.message : "Не удалось прочитать файл.";
+        }
+        e.target.value = "";
+      };
+      reader.readAsText(file);
+    });
+    drawClients();
+  }
+
+  function drawClients() {
+    const listEl = document.getElementById("cl-list");
+    const stagesEl = document.getElementById("cl-stages");
+    if (!listEl || !stagesEl) return;
+    const all = Store.list();
+    const filter = ui.clFilter || "active";
+    const counts = { active: all.filter(isActive).length, closed: all.length - all.filter(isActive).length };
+    STAGES.forEach((s) => (counts[s.id] = all.filter((c) => c.stage === s.id).length));
+    const chips = [["active", "В работе"]].concat(STAGES.filter((s) => isActive({ stage: s.id })).map((s) => [s.id, s.label]), [["closed", "Закрытые и отказы"]]);
+    stagesEl.innerHTML = chips
+      .map(([k, l]) => `<button class="tab" type="button" data-filter="${k}" aria-pressed="${filter === k}" aria-selected="${filter === k}">${esc(l)} · ${counts[k] || 0}</button>`)
+      .join("");
+    if (Store.status === "loading" && !all.length) {
+      listEl.innerHTML = `<p class="muted">Загружаю клиентов…</p>`;
+      return;
+    }
+    if (!all.length) {
+      listEl.innerHTML = `<div class="card empty"><h3>Клиентов пока нет</h3><p class="muted">Нажмите «Новый клиент» или сохраните клиента из раздела «Документы» после звонка. Карточка появится здесь, а в день следующего контакта — на главной.</p></div>`;
+      return;
+    }
+    const q = (ui.clQuery || "").trim().toLowerCase();
+    const rank = { overdue: 0, today: 1, later: 2, none: 3 };
+    const items = all
+      .filter((c) => (filter === "active" ? isActive(c) : filter === "closed" ? !isActive(c) : c.stage === filter))
+      .filter((c) => !q || [c.name, c.phone, (c.object || {}).address, c.source, c.nextNote].join(" ").toLowerCase().includes(q))
+      .map((c) => ({ c, i: clientInfo(c) }))
+      .sort((a, b) => rank[a.i.due] - rank[b.i.due] || String(a.c.nextAt || "").localeCompare(String(b.c.nextAt || "")) || String(b.c.updatedAt || "").localeCompare(String(a.c.updatedAt || "")));
+    if (!items.length) {
+      listEl.innerHTML = `<p class="muted">Никого не нашлось. Измените поиск или фильтр.</p>`;
+      return;
+    }
+    const W = window.UY_WIZARD;
+    listEl.innerHTML = `<div class="grid grid--2">${items
+      .map(({ c, i }) => {
+        const st = stageOf(c.stage);
+        const obj = (W.OBJECTS.find((o) => o.id === (c.wizard || {}).object) || {}).label;
+        const meta = [c.phone, roleLabel(c.role), obj, (c.object || {}).address].filter(Boolean);
+        return `<a class="card client-card ${i.due === "overdue" ? "is-overdue" : ""}" href="#client-${esc(c.id)}">
+          <div class="ref-card__head"><h3>${esc(c.name || "Без имени")}</h3><span class="chip ${st.tone}">${esc(st.label)}</span></div>
+          ${meta.length ? `<p class="small muted">${meta.map(esc).join(" · ")}</p>` : ""}
+          <div class="row">${dueChip(c, i)}${i.stops ? `<span class="chip chip--accent">Стоп: ${i.stops}</span>` : ""}${
+            i.missing == null ? `<span class="chip">Документы не отмечены</span>` : i.missing ? `<span class="chip chip--gold">Не хватает: ${i.missing}</span>` : `<span class="chip chip--ok">Документы собраны</span>`
+          }</div>
+          ${c.nextNote && isActive(c) ? `<p class="small">Далее: ${esc(c.nextNote)}</p>` : ""}
+        </a>`;
+      })
+      .join("")}</div>`;
+  }
+
+  /* ---------- карточка клиента ---------- */
+  function renderClient(id) {
+    const c = Store && Store.get(id);
+    if (!c) {
+      ui.clientMissing = id;
+      mount(
+        Store && Store.status === "loading"
+          ? `<div class="page-head"><h1>Загружаю карточку…</h1><p>Подключаю хранилище.</p></div>`
+          : `<div class="page-head"><h1>Клиент не найден</h1><p>Возможно, карточка удалена или сохранена в другом браузере.</p></div><div><a class="btn btn--primary" href="#clients">Ко всем клиентам</a></div>`
+      );
+      return;
+    }
+    ui.clientMissing = null;
+    ui.clTab = ui.clTab || "docs";
+    const wa = waNumber(c.phone);
+    mount(`
+<nav class="crumbs" aria-label="Навигация"><a href="#clients">Клиенты</a><span>/</span><span id="cl-crumb">${esc(c.name || "Без имени")}</span></nav>
+<div class="client-head">
+  <label class="sr-only" for="cf-name">Имя клиента</label>
+  <input class="title-input" id="cf-name" data-cf="name" value="${esc(c.name || "")}" placeholder="Имя клиента" autocomplete="off">
+  <span class="small muted" id="cl-saved" role="status"></span>
+</div>
+<section class="card client-main" aria-label="Контакт и этап">
+  <div class="fields">
+    <div class="field"><label for="cf-phone">Телефон</label><input id="cf-phone" data-cf="phone" type="tel" value="${esc(c.phone || "")}" autocomplete="off"></div>
+    <div class="field"><label for="cf-role">Клиент</label><select id="cf-role" data-cf="role"><option value="seller" ${c.role !== "buyer" ? "selected" : ""}>Продавец</option><option value="buyer" ${c.role === "buyer" ? "selected" : ""}>Покупатель</option></select></div>
+    <div class="field"><label for="cf-source">Откуда пришёл</label><input id="cf-source" data-cf="source" list="cf-sources" value="${esc(c.source || "")}" autocomplete="off"><datalist id="cf-sources">${SOURCES.map((s) => `<option value="${esc(s)}"></option>`).join("")}</datalist></div>
+    <div class="field"><label for="cf-nextAt">Следующий контакт</label><input id="cf-nextAt" data-cf="nextAt" type="date" value="${esc(c.nextAt || "")}"></div>
+  </div>
+  <div class="field"><label for="cf-nextNote">Что сделать</label><input id="cf-nextNote" data-cf="nextNote" value="${esc(c.nextNote || "")}" placeholder="Например: напомнить про справку о составе семьи" autocomplete="off"></div>
+  <div class="field"><span class="label">Этап сделки</span><div class="picks" role="group" aria-label="Этап сделки" id="cf-stages">${STAGES.map(
+    (s) => `<button type="button" class="pick" data-stage="${s.id}" aria-pressed="${c.stage === s.id}">${esc(s.label)}</button>`
+  ).join("")}</div></div>
+  <div class="row" id="cf-contact">${contactButtons(c, wa)}</div>
+</section>
+<div class="tabs" role="tablist" aria-label="Разделы карточки">${[
+      ["docs", "Документы"],
+      ["object", "Объект"],
+      ["log", "Журнал"],
+      ["messages", "Сообщения"]
+    ]
+      .map(([k, l]) => `<button class="tab" role="tab" type="button" data-cltab="${k}" aria-selected="${ui.clTab === k}">${l}</button>`)
+      .join("")}</div>
+<div id="cl-tab"></div>
+<div class="row client-danger"><button class="btn btn--ghost" type="button" id="cl-delete">Удалить клиента</button></div>`, "#cf-name");
+
+    const savedEl = document.getElementById("cl-saved");
+    const touch = () => {
+      Store.save(c);
+      savedEl.textContent = "Сохраняю…";
+    };
+    view.querySelectorAll("[data-cf]").forEach((inp) => {
+      const handler = () => {
+        const k = inp.dataset.cf;
+        c[k] = inp.value;
+        if (k === "name") document.getElementById("cl-crumb").textContent = c.name || "Без имени";
+        if (k === "role") {
+          c.wizard = c.wizard || {};
+          c.wizard.role = c.role;
+          if (ui.clTab === "docs" || ui.clTab === "messages") drawClientTab(c);
+        }
+        if (k === "phone") document.getElementById("cf-contact").innerHTML = contactButtons(c, waNumber(c.phone));
+        touch();
+      };
+      inp.addEventListener(inp.tagName === "SELECT" || inp.type === "date" ? "change" : "input", handler);
+    });
+    document.getElementById("cf-stages").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-stage]");
+      if (!b || b.dataset.stage === c.stage) return;
+      c.stage = b.dataset.stage;
+      c.notes = Array.isArray(c.notes) ? c.notes : [];
+      c.notes.unshift({ at: new Date().toISOString(), text: "Этап: " + stageOf(c.stage).label });
+      view.querySelectorAll("[data-stage]").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.stage === c.stage)));
+      if (ui.clTab === "log") drawClientTab(c);
+      touch();
+    });
+    document.getElementById("cf-contact").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-copy-phone]");
+      if (b) copyText(c.phone || "", b);
+    });
+    view.querySelectorAll("[data-cltab]").forEach((b) =>
+      b.addEventListener("click", () => {
+        ui.clTab = b.dataset.cltab;
+        view.querySelectorAll("[data-cltab]").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+        drawClientTab(c);
+      })
+    );
+    const del = document.getElementById("cl-delete");
+    del.addEventListener("click", () => {
+      if (ui.resetArmed !== "client") {
+        ui.resetArmed = "client";
+        del.textContent = "Удалить карточку навсегда? Нажмите ещё раз";
+        setTimeout(() => {
+          if (ui.resetArmed === "client") {
+            ui.resetArmed = null;
+            if (del.isConnected) del.textContent = "Удалить клиента";
+          }
+        }, 4000);
+        return;
+      }
+      ui.resetArmed = null;
+      Store.remove(c.id);
+      location.hash = "#clients";
+    });
+    drawClientTab(c);
+  }
+
+  function contactButtons(c, wa) {
+    if (!c.phone) return `<span class="small muted">Добавьте телефон — появятся кнопки WhatsApp и копирования.</span>`;
+    return `<span class="phone-text" data-copy-root>${esc(c.phone)}</span>
+      <button class="btn btn--ghost" type="button" data-copy-phone>Скопировать номер</button>
+      ${wa ? `<a class="btn" href="https://wa.me/${wa}" target="_blank" rel="noopener noreferrer">Написать в WhatsApp</a>` : ""}`;
+  }
+
+  function drawClientTab(c) {
+    const box = document.getElementById("cl-tab");
+    if (!box) return;
+    const tab = ui.clTab;
+    if (tab === "docs") {
+      box.innerHTML = `<div class="wz"><div class="wz__steps" id="wz-left"></div><aside class="wz__result" id="wz-right" aria-label="Итог по документам"></aside></div>`;
+      attachWizard(clientCtx(c), document.getElementById("wz-left"), document.getElementById("wz-right"));
+    } else if (tab === "object") {
+      drawObjectTab(c, box);
+    } else if (tab === "log") {
+      drawLogTab(c, box);
+    } else {
+      drawMessagesTab(c, box);
+    }
+  }
+
+  /* ---------- вкладка «Объект» ---------- */
+  function drawObjectTab(c, box) {
+    c.object = c.object && typeof c.object === "object" ? c.object : {};
+    const o = c.object;
+    const seriesNames = (C.series || []).map((s) => s.name.split(" (")[0]);
+    const f = (k, label, attrs) =>
+      `<div class="field"><label for="of-${k}">${label}</label><input id="of-${k}" data-of="${k}" value="${esc(o[k] || "")}" ${attrs || ""} autocomplete="off"></div>`;
+    box.innerHTML = `
+<div class="grid grid--2">
+  <section class="card" aria-label="Параметры объекта">
+    <h3>Параметры</h3>
+    ${f("address", "Адрес и ориентир", 'placeholder="Например: 6 мкр, д. 12, рядом с ТЦ"')}
+    <div class="fields">
+      ${f("idCode", "Идентификационный код")}
+      <div class="field"><label for="of-series">Тип дома</label><select id="of-series" data-of="series"><option value="">—</option>${seriesNames
+        .map((n) => `<option ${o.series === n ? "selected" : ""}>${esc(n)}</option>`)
+        .join("")}</select></div>
+      ${f("rooms", "Комнат", 'type="number" min="0" inputmode="numeric"')}
+      ${f("area", "Площадь, м²", 'type="number" min="0" step="0.1" inputmode="decimal"')}
+      ${f("floor", "Этаж / этажность", 'placeholder="5/9"')}
+      ${f("price", "Цена, сом", 'type="number" min="0" step="10000" inputmode="numeric"')}
+      ${f("commission", "Комиссия, %", 'type="number" min="0" max="20" step="0.1" inputmode="decimal" placeholder="2"')}
+    </div>
+    <div class="field"><label for="of-comment">Состояние, особенности</label><textarea id="of-comment" data-of="comment" rows="3">${esc(o.comment || "")}</textarea></div>
+  </section>
+  <section class="card" aria-label="Расчёты">
+    <h3>Расчёты и подсказки</h3>
+    <div class="out" id="of-out"></div>
+    <div id="of-series-info"></div>
+    <div class="row">
+      <a class="btn" href="#tutor" id="of-listing" data-tutor-mode="listing">Составить объявление с ИИ</a>
+      <a class="btn btn--ghost" href="#calc">Калькулятор налога</a>
+    </div>
+  </section>
+</div>`;
+    const update = () => {
+      const price = parseFloat(o.price);
+      const area = parseFloat(String(o.area || "").replace(",", "."));
+      const pct = parseFloat(String(o.commission || "2").replace(",", "."));
+      const cells = [];
+      if (price > 0 && area > 0) cells.push(["Цена за м²", fmt(Math.round(price / area)) + " с", true]);
+      if (price > 0 && pct >= 0) cells.push(["Комиссия " + fmt(pct, 1) + "%", fmt(Math.round((price * pct) / 100)) + " с"]);
+      document.getElementById("of-out").innerHTML = cells.length
+        ? cells.map(([l, v, hl]) => `<div class="${hl ? "hl" : ""}"><span>${esc(l)}</span><b>${esc(v)}</b></div>`).join("")
+        : `<p class="small muted">Укажите цену и площадь — появятся цена за м² и комиссия.</p>`;
+      const s = (C.series || []).find((x) => x.name.split(" (")[0] === o.series);
+      document.getElementById("of-series-info").innerHTML = s
+        ? `<div class="callout"><b>${esc(o.series)}:</b> ${esc(
+            [s.floors, s.ceilings ? "потолки " + s.ceilings : "", s.bath ? "санузел — " + s.bath.toLowerCase() : "", s.balcony ? s.balcony.split(";")[0] : ""].filter(Boolean).join("; ")
+          )}${s.pros ? `<br><span class="small">Чем продавать: ${esc(s.pros.slice(0, 2).join("; ").toLowerCase())}.</span>` : ""}</div>`
+        : "";
+      const draft = [
+        "Составь объявление о продаже по этим данным.",
+        o.rooms ? `${o.rooms}-комнатная квартира` : "Объект",
+        o.series ? `тип дома: ${o.series}` : "",
+        o.floor ? `этаж: ${o.floor}` : "",
+        o.area ? `площадь: ${o.area} м²` : "",
+        o.address ? `адрес/ориентир: ${o.address}` : "",
+        o.price ? `цена: ${o.price} сом` : "",
+        o.comment ? `особенности: ${o.comment}` : ""
+      ]
+        .filter(Boolean)
+        .join("; ");
+      document.getElementById("of-listing").setAttribute("data-ask", draft);
+    };
+    box.querySelectorAll("[data-of]").forEach((inp) =>
+      inp.addEventListener(inp.tagName === "SELECT" ? "change" : "input", () => {
+        o[inp.dataset.of] = inp.value;
+        update();
+        Store.save(c);
+        const s = document.getElementById("cl-saved");
+        if (s) s.textContent = "Сохраняю…";
+      })
+    );
+    update();
+  }
+
+  /* ---------- вкладка «Журнал» ---------- */
+  function drawLogTab(c, box) {
+    c.notes = Array.isArray(c.notes) ? c.notes : [];
+    const quick = ["Позвонил(а), не ответил", "Позвонил(а), договорились о встрече", "Отправил(а) список документов", "Показ проведён", "Получен задаток", "Клиент думает"];
+    box.innerHTML = `
+<section class="card" aria-label="Журнал">
+  <div class="field"><label for="log-text">Новая запись</label><textarea id="log-text" rows="2" placeholder="Что произошло, о чём договорились"></textarea></div>
+  <div class="row"><button class="btn btn--primary" type="button" id="log-add">Добавить</button>${quick
+    .map((q) => `<button class="suggest" type="button" data-quick="${esc(q)}">${esc(q)}</button>`)
+    .join("")}</div>
+  <ol class="log" id="log-list">${
+    c.notes.length
+      ? c.notes
+          .map((n, i) => `<li><span class="small muted">${esc(fmtStamp(n.at))}</span><span>${esc(n.text)}</span><button class="btn btn--ghost small" type="button" data-del-note="${i}" aria-label="Удалить запись">×</button></li>`)
+          .join("")
+      : `<li class="muted">Записей пока нет.</li>`
+  }</ol>
+</section>`;
+    const add = (text) => {
+      const t = String(text || "").trim();
+      if (!t) return;
+      c.notes.unshift({ at: new Date().toISOString(), text: t.slice(0, 2000) });
+      Store.save(c);
+      drawLogTab(c, box);
+      document.getElementById("log-text").focus();
+    };
+    document.getElementById("log-add").addEventListener("click", () => add(document.getElementById("log-text").value));
+    box.querySelectorAll("[data-quick]").forEach((b) => b.addEventListener("click", () => add(b.dataset.quick)));
+    box.querySelectorAll("[data-del-note]").forEach((b) =>
+      b.addEventListener("click", () => {
+        c.notes.splice(Number(b.dataset.delNote), 1);
+        Store.save(c);
+        drawLogTab(c, box);
+      })
+    );
+  }
+
+  /* ---------- вкладка «Сообщения» ---------- */
+  function drawMessagesTab(c, box) {
+    const W = window.UY_WIZARD;
+    const w = normWizard(c.wizard || (c.wizard = {}));
+    if (!w.role) w.role = c.role;
+    const res = W.build(w);
+    const name = firstName(c.name);
+    const hi = "Здравствуйте" + (name ? ", " + name : "") + "!";
+    const a = state.agent || {};
+    const me = [a.name ? "Меня зовут " + a.name : "", a.agency ? a.agency : ""].filter(Boolean).join(", ");
+    const addr = (c.object || {}).address;
+    const place = { notary: "у нотариуса", gosreg: "в Госрегистре" }[w.place] || "";
+    const sig = signature();
+    const texts = res.ready ? wizardTexts(w, res, name) : null;
+    const templates = [
+      {
+        title: "Первое сообщение",
+        text:
+          c.role === "buyer"
+            ? `${hi} ${me ? me + ". " : ""}Подобрал(а) для вас несколько вариантов по вашему запросу. Подскажите, когда удобно созвониться или посмотреть?${sig}`
+            : `${hi} ${me ? me + ". " : ""}Пишу по вашему объявлению${addr ? " (" + addr + ")" : ""}. Объект ещё продаётся? Могу показать, за сколько продали похожие квартиры рядом — это бесплатно и ни к чему не обязывает.${sig}`
+      },
+      {
+        title: "Список документов",
+        text: texts ? texts.msg : `${hi} Чтобы подготовить сделку, мне нужно понять, какие документы у вас есть. Когда удобно созвониться на 5 минут?${sig}`
+      },
+      {
+        title: "Напоминание о встрече",
+        text: `${hi} Напоминаю: ${c.nextAt ? fmtDay(c.nextAt) : "[дата]"} — ${c.nextNote || "наша встреча"}${addr ? ", " + addr : ""}. Если планы изменились, напишите, пожалуйста.${sig}`
+      },
+      {
+        title: "После показа",
+        text: `${name ? name + ", с" : "С"}пасибо за время сегодня! ${addr ? "По объекту " + addr + ": " : ""}что понравилось, а что смущает? Готов(а) прислать аналоги по цене и показать ещё варианты.${sig}`
+      },
+      {
+        title: "Перед сделкой",
+        text: `${hi} Напоминаю о сделке${place ? " " + place : ""}${c.nextAt ? " " + fmtDay(c.nextAt) : ""}. Возьмите, пожалуйста: паспорт, оригиналы документов на объект${
+          res.ready && res.docs.some((d) => d.id === "insurance") ? ", полис ГСО" : ""
+        }${res.ready && res.docs.some((d) => d.id === "spouseConsent" || d.id === "exSpouseConsent") ? ", согласие супруга" : ""}. Если что-то не готово — сообщите заранее.${sig}`
+      },
+      {
+        title: "Благодарность и отзыв",
+        text: `${name ? name + ", п" : "П"}оздравляю с завершением сделки! Спасибо за доверие. Буду благодарен(на) за короткий отзыв и если порекомендуете меня знакомым.${sig}`
+      }
+    ];
+    const wa = waNumber(c.phone);
+    box.innerHTML = `
+${!(state.agent && state.agent.name) ? `<p class="callout small">Добавьте своё имя и агентство для подписи — раздел «Клиенты», внизу «Подпись в сообщениях клиентам».</p>` : ""}
+<div class="grid grid--2">${templates
+      .map(
+        (t, i) => `<article class="card tpl" data-copy-root>
+  <h3>${esc(t.title)}</h3>
+  <pre id="tpl-${i}">${esc(t.text)}</pre>
+  <div class="row"><button class="btn" type="button" data-tpl="${i}">Скопировать</button>${
+    wa ? `<a class="btn btn--ghost" href="https://wa.me/${wa}?text=${encodeURIComponent(t.text)}" target="_blank" rel="noopener noreferrer">Открыть в WhatsApp</a>` : ""
+  }</div>
+</article>`
+      )
+      .join("")}</div>`;
+    box.querySelectorAll("[data-tpl]").forEach((b) => b.addEventListener("click", () => copyText(templates[Number(b.dataset.tpl)].text, b)));
+  }
+
+  /* ---------- рабочий стол на главной ---------- */
+  function deskBlock() {
+    if (!Store) return "";
+    const list = Store.list();
+    if (Store.status === "loading" && !list.length) {
+      return `<section class="desk" id="desk"><div class="ref-card__head"><h2>Рабочий стол</h2><div class="row">${storeStatusHTML()}</div></div><p class="muted">Загружаю клиентов…</p></section>`;
+    }
+    if (!list.length) {
+      return `<section class="desk card" id="desk">
+  <div class="ref-card__head"><h2>Рабочий стол</h2><div class="row">${storeStatusHTML()}</div></div>
+  <p class="muted">Ведите клиентов прямо здесь — три шага:</p>
+  <ol class="doclist"><li>Добавьте клиента: имя и телефон.</li><li>Во время звонка отметьте объект и документы во вкладке «Документы».</li><li>Назначьте дату следующего контакта — в этот день клиент появится на главной.</li></ol>
+  <div class="row"><a class="btn btn--primary" href="#clients" data-new-client>Добавить клиента</a><a class="btn" href="#client-docs">Подбор документов без клиента</a></div>
+</section>`;
+    }
+    const infos = list.filter(isActive).map((c) => ({ c, i: clientInfo(c) }));
+    const due = infos
+      .filter((x) => x.i.due === "overdue" || x.i.due === "today")
+      .sort((a, b) => String(a.c.nextAt).localeCompare(String(b.c.nextAt)));
+    const attention = infos.filter((x) => x.i.stops > 0 || (x.i.missing > 0 && ["docs", "deposit", "deal"].includes(x.c.stage)));
+    const month = todayISO().slice(0, 7);
+    const doneMonth = list.filter((c) => c.stage === "done" && String(c.updatedAt || "").slice(0, 7) === month).length;
+    const hot = infos.filter((x) => x.c.stage === "deposit" || x.c.stage === "deal").length;
+    const row = (x, extra) =>
+      `<li><a href="#client-${esc(x.c.id)}"><b>${esc(x.c.name || "Без имени")}</b><span class="small muted">${esc(extra || x.c.nextNote || x.c.phone || stageOf(x.c.stage).label)}</span></a>${dueChip(x.c, x.i)}</li>`;
+    return `<section class="desk" id="desk">
+  <div class="ref-card__head"><h2>Рабочий стол</h2><div class="row">${storeStatusHTML()}<a class="btn btn--primary" href="#clients" data-new-client>Новый клиент</a></div></div>
+  <div class="stats">
+    <a class="stat" href="#clients"><span class="stat__value">${infos.length}</span><span class="stat__label">клиентов в работе</span></a>
+    <div class="stat"><span class="stat__value">${due.length}</span><span class="stat__label">связаться сегодня</span></div>
+    <div class="stat"><span class="stat__value">${hot}</span><span class="stat__label">на задатке и сделке</span></div>
+    <div class="stat"><span class="stat__value">${doneMonth}</span><span class="stat__label">закрыто в этом месяце</span></div>
+  </div>
+  <div class="grid grid--2">
+    <article class="card"><h3>Связаться сегодня (${due.length})</h3>${
+      due.length ? `<ul class="desk-list">${due.slice(0, 8).map((x) => row(x)).join("")}</ul>` : `<p class="muted">На сегодня контактов нет. Назначайте дату следующего контакта в карточке клиента.</p>`
+    }</article>
+    <article class="card"><h3>Требуют внимания (${attention.length})</h3>${
+      attention.length
+        ? `<ul class="desk-list">${attention
+            .slice(0, 8)
+            .map((x) => row(x, x.i.stops ? "Стоп: " + x.i.res.stops[0] : "Не хватает документов: " + x.i.missing))
+            .join("")}</ul>`
+        : `<p class="muted">Стоп-факторов и недостающих документов у клиентов на задатке и сделке нет.</p>`
+    }</article>
+  </div>
+</section>`;
+  }
+
+  function refreshDesk() {
+    const el = document.getElementById("desk");
+    if (el) el.outerHTML = deskBlock();
+  }
+
+  /* ---------- практика ---------- */
+  function renderPractice() {
+    const casesDone = Object.keys(state.cases).length;
+    const best = state.trainers && state.trainers.series;
+    mount(`
+<div class="page-head">
+  <span class="eyebrow">Практика</span>
+  <h1>Тренировки и инструменты</h1>
+  <p>Отрабатывайте разговоры и проверяйте себя перед реальными звонками и показами.</p>
+</div>
+<div class="grid grid--2">
+  <a class="card" href="#cases"><div class="card__meta"><span class="chip chip--sky">Без ИИ</span><span>${casesDone}/${(C.cases || []).length} разобрано</span></div><h3>Ситуации из практики</h3><p class="muted">Звонок «без посредников», доверенность, показ, задаток — выберите лучший ответ и получите разбор.</p></a>
+  <a class="card" href="#series-quiz"><div class="card__meta"><span class="chip chip--sky">Тренажёр</span>${best != null ? `<span>лучший результат ${best}/10</span>` : ""}</div><h3>Узнай тип дома</h3><p class="muted">По описанию — этажность, лоджия, кухня, площади — назовите серию.</p></a>
+  <a class="card" href="#tutor" data-tutor-mode="roleplay"><div class="card__meta"><span class="chip chip--accent">ИИ</span></div><h3>Ролевая игра с клиентом</h3><p class="muted">ИИ играет продавца, покупателя или мошенника, а в конце оценивает вас по пяти критериям.</p></a>
+  <a class="card" href="#scripts"><h3>Скрипты и возражения</h3><p class="muted">Звонок собственнику, входящий звонок, эксклюзив, ответы на 8 возражений, фразы на кыргызском.</p></a>
+  <a class="card" href="#checklists"><h3>Чек-листы</h3><p class="muted">Документы продавца, проверка объекта, показ, день сделки, проверка застройщика.</p></a>
+  <a class="card" href="#calc"><h3>Калькуляторы</h3><p class="muted">Ипотека, комиссия, цена по аналогам, налог при продаже.</p></a>
+</div>`);
+  }
+
   /* ================= подбор документов клиента ================= */
   const TRI = [["yes", "Да"], ["no", "Нет"], ["unknown", "Не знаю"]];
 
-  function wz() {
-    if (!state.wizard || typeof state.wizard !== "object") state.wizard = {};
-    const w = state.wizard;
+  function normWizard(w) {
     if (!w.answers || typeof w.answers !== "object") w.answers = {};
     if (!w.have || typeof w.have !== "object") w.have = {};
     if (!w.place) w.place = "unknown";
     return w;
   }
 
-  function wizardTexts(w, res) {
+  /** Черновик без клиента — хранится в прогрессе этого браузера. */
+  function draftCtx() {
+    if (!state.wizard || typeof state.wizard !== "object") state.wizard = {};
+    return {
+      standalone: true,
+      name: "",
+      get: () => normWizard(state.wizard),
+      persist: () => save()
+    };
+  }
+
+  /** Документы внутри карточки клиента — сохраняются вместе с клиентом. */
+  function clientCtx(c) {
+    if (!c.wizard || typeof c.wizard !== "object") c.wizard = {};
+    if (!c.wizard.role && c.role) c.wizard.role = c.role;
+    return {
+      standalone: false,
+      name: firstName(c.name),
+      get: () => normWizard(c.wizard),
+      persist: () => {
+        if (c.wizard.role && c.wizard.role !== c.role) {
+          c.role = c.wizard.role;
+          const sel = document.getElementById("cf-role");
+          if (sel) sel.value = c.role;
+        }
+        Store.save(c);
+      }
+    };
+  }
+
+  function firstName(name) {
+    return String(name || "").trim().split(/\s+/)[0] || "";
+  }
+
+  function signature() {
+    const a = state.agent || {};
+    const parts = [a.name, a.agency, a.phone].map((x) => String(x || "").trim()).filter(Boolean);
+    return parts.length ? "\n— " + parts.join(", ") : "";
+  }
+
+  function wizardTexts(w, res, name) {
     const W = window.UY_WIZARD;
-    const label = (list, id) => ((list.find((x) => x.id === id) || {}).label || "—");
+    const label = (list, id) => (list.find((x) => x.id === id) || {}).label || "—";
     const all = res.docs.concat(res.buyerDocs);
     const missing = all.filter((d) => !d.have);
     const objLabel = label(W.OBJECTS, w.object);
-    const msg = missing.length
-      ? `Здравствуйте! Для подготовки сделки (${objLabel.toLowerCase()}) подготовьте, пожалуйста:\n` +
-        missing.map((d, i) => `${i + 1}. ${d.text}`).join("\n") +
-        "\nЕсли чего-то нет — напишите, подскажу, где получить."
-      : "Здравствуйте! Все нужные документы у вас есть, спасибо. Следующий шаг — согласуем дату сделки.";
+    const hello = "Здравствуйте" + (name ? ", " + name : "") + "!";
+    const msg =
+      (missing.length
+        ? `${hello} Для подготовки сделки (${objLabel.toLowerCase()}) подготовьте, пожалуйста:\n` +
+          missing.map((d, i) => `${i + 1}. ${d.text}`).join("\n") +
+          "\nЕсли чего-то нет — напишите, подскажу, где получить."
+        : `${hello} Все нужные документы у вас есть, спасибо. Следующий шаг — согласуем дату сделки.`) + signature();
     const ask = "Вопросы клиенту:\n" + res.ask.map((q, i) => `${i + 1}. ${w.role === "seller" && q.say ? q.say : q.text}`).join("\n");
     const answered = res.questions.filter((q) => q.answer !== "unknown").map((q) => `${q.text} — ${q.answer === "yes" ? "да" : "нет"}`);
     const summary = [
@@ -1624,7 +2315,7 @@ ${body}`);
       .filter(Boolean)
       .join("\n")
       .slice(0, 3500);
-    return { msg, ask, summary };
+    return { msg, ask, summary, missing };
   }
 
   function renderWizard() {
@@ -1638,28 +2329,91 @@ ${body}`);
 <div class="wz">
   <div class="wz__steps" id="wz-left"></div>
   <aside class="wz__result" id="wz-right" aria-label="Итог по документам"></aside>
-</div>`);
-    const left = document.getElementById("wz-left");
-    const right = document.getElementById("wz-right");
-    left.addEventListener("click", onWizardClick);
-    right.addEventListener("click", onWizardClick);
+</div>
+${
+  Store
+    ? `<section class="card wz-save" aria-labelledby="wz-save-h">
+  <h2 id="wz-save-h" style="font-size:var(--step-1)">Сохранить в клиенты</h2>
+  <p class="small muted">Ответы и отметки о документах перейдут в карточку клиента — там же этап сделки, дата следующего контакта и готовые сообщения.</p>
+  <div class="fields">
+    <div class="field"><label for="wz-client-name">Имя клиента</label><input id="wz-client-name" autocomplete="off" placeholder="Например: Айгуль, 6 мкр"></div>
+    <div class="field"><label for="wz-client-phone">Телефон</label><input id="wz-client-phone" type="tel" autocomplete="off" placeholder="0555 123 456"></div>
+  </div>
+  <div class="row"><button class="btn btn--primary" type="button" id="wz-save-btn">Сохранить клиента</button><button class="btn btn--ghost" type="button" id="wz-reset">Очистить без сохранения</button><span class="small" id="wz-save-msg" role="status"></span></div>
+</section>`
+    : ""
+}`);
+    const ctx = draftCtx();
+    attachWizard(ctx, document.getElementById("wz-left"), document.getElementById("wz-right"));
+    const saveBtn = document.getElementById("wz-save-btn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", () => {
+        const name = document.getElementById("wz-client-name").value.trim();
+        const phone = document.getElementById("wz-client-phone").value.trim();
+        const msgEl = document.getElementById("wz-save-msg");
+        if (!name) {
+          msgEl.textContent = "Укажите имя клиента.";
+          document.getElementById("wz-client-name").focus();
+          return;
+        }
+        const w = JSON.parse(JSON.stringify(ctx.get()));
+        const c = Store.create({
+          name,
+          phone,
+          role: w.role || "seller",
+          stage: "docs",
+          wizard: w,
+          notes: [{ at: new Date().toISOString(), text: "Клиент создан из подбора документов." }]
+        });
+        state.wizard = {};
+        save();
+        location.hash = "#client-" + c.id;
+      });
+      const resetBtn = document.getElementById("wz-reset");
+      resetBtn.addEventListener("click", () => {
+        if (ui.resetArmed !== "wizard") {
+          ui.resetArmed = "wizard";
+          resetBtn.textContent = "Очистить? Нажмите ещё раз";
+          setTimeout(() => {
+            if (ui.resetArmed === "wizard") {
+              ui.resetArmed = null;
+              if (resetBtn.isConnected) resetBtn.textContent = "Очистить без сохранения";
+            }
+          }, 4000);
+          return;
+        }
+        ui.resetArmed = null;
+        state.wizard = {};
+        save();
+        drawWizard(ctx);
+        window.scrollTo(0, 0);
+      });
+    }
+  }
+
+  function attachWizard(ctx, left, right) {
+    ctx.left = left;
+    ctx.right = right;
+    const click = (e) => onWizardClick(e, ctx);
+    left.addEventListener("click", click);
+    right.addEventListener("click", click);
     right.addEventListener("change", (e) => {
       const cb = e.target.closest("[data-have]");
       if (!cb) return;
-      const w = wz();
+      const w = ctx.get();
       if (cb.checked) w.have[cb.dataset.have] = true;
       else delete w.have[cb.dataset.have];
-      save();
-      drawWizard(`[data-have="${cb.dataset.have}"]`);
+      ctx.persist();
+      drawWizard(ctx, `[data-have="${cb.dataset.have}"]`);
     });
-    drawWizard();
+    drawWizard(ctx);
   }
 
-  function onWizardClick(e) {
+  function onWizardClick(e, ctx) {
     const W = window.UY_WIZARD;
     const t = e.target.closest("[data-wz]");
     if (t) {
-      const w = wz();
+      const w = ctx.get();
       const key = t.dataset.wz;
       const val = t.dataset.val;
       if (key === "role") w.role = val;
@@ -1673,45 +2427,28 @@ ${body}`);
         if (val === "unknown") delete w.answers[id];
         else w.answers[id] = val;
       }
-      save();
-      drawWizard(`[data-wz="${key}"][data-val="${val}"]`);
+      ctx.persist();
+      drawWizard(ctx, `[data-wz="${key}"][data-val="${val}"]`);
       return;
     }
     const act = e.target.closest("[data-wz-act]");
     if (!act) return;
     const kind = act.dataset.wzAct;
-    const w = wz();
     if (kind === "to-result") {
-      document.getElementById("wz-right").scrollIntoView({ behavior: "smooth", block: "start" });
+      ctx.right.scrollIntoView({ behavior: "smooth", block: "start" });
     } else if (kind === "copy-ask" || kind === "copy-msg") {
-      const texts = wizardTexts(w, W.build(w));
+      const w = ctx.get();
+      const texts = wizardTexts(w, W.build(w), ctx.name);
       copyText(kind === "copy-ask" ? texts.ask : texts.msg, act);
-    } else if (kind === "reset") {
-      if (ui.resetArmed !== "wizard") {
-        ui.resetArmed = "wizard";
-        act.textContent = "Очистить всё? Нажмите ещё раз";
-        setTimeout(() => {
-          if (ui.resetArmed === "wizard") {
-            ui.resetArmed = null;
-            if (act.isConnected) act.textContent = "Новый клиент — очистить";
-          }
-        }, 4000);
-        return;
-      }
-      ui.resetArmed = null;
-      state.wizard = {};
-      save();
-      drawWizard();
-      window.scrollTo(0, 0);
     }
   }
 
-  function drawWizard(focusSel) {
+  function drawWizard(ctx, focusSel) {
     const W = window.UY_WIZARD;
-    const left = document.getElementById("wz-left");
-    const right = document.getElementById("wz-right");
-    if (!left || !right) return;
-    const w = wz();
+    const left = ctx.left;
+    const right = ctx.right;
+    if (!left || !right || !left.isConnected) return;
+    const w = ctx.get();
     const res = W.build(w);
     const pick = (key, list, cur) =>
       `<div class="picks" role="group">${list
@@ -1756,14 +2493,13 @@ ${body}`);
               )
               .join("")
           : `<p class="muted small">Вопросы появятся после выбора клиента, объекта и основания права.</p>`
-      }</section>
-      <div class="row"><button class="btn btn--ghost" type="button" data-wz-act="reset">Новый клиент — очистить</button></div>`;
+      }</section>`;
 
     if (!res.ready) {
       right.innerHTML = `<div class="card wz-card"><h2>Итог</h2><p class="muted">Выберите, кто клиент, объект и основание права. Здесь появятся документы, вопросы для уточнения, стоп-факторы и налог.</p></div>`;
     } else {
       const seller = w.role === "seller";
-      const texts = wizardTexts(w, res);
+      const texts = wizardTexts(w, res, ctx.name);
       const docList = (list) =>
         `<ul class="checks wz-docs">${list
           .map(
@@ -2238,7 +2974,43 @@ ${body}`);
   if (disc) disc.textContent = C.disclaimer || "";
   window.addEventListener("hashchange", route);
   view.addEventListener("click", onTutorLinkClick);
+  view.addEventListener("click", (e) => {
+    if (e.target.closest("[data-new-client]")) ui.openNewClient = true;
+  });
   view.addEventListener("change", onPlanTaskChange);
+
+  function updateStorageNote() {
+    const el = document.getElementById("storage-note");
+    if (el && Store) el.textContent = Store.describe().text + ".";
+    document.querySelectorAll("[data-store-status]").forEach((x) => {
+      const d = Store.describe();
+      x.textContent = d.text;
+      x.className = "status " + (d.mode === "cloud" ? "on" : "");
+    });
+  }
+  if (Store) {
+    Store.onChange((kind) => {
+      updateStorageNote();
+      const h = (location.hash || "#home").slice(1) || "home";
+      if (kind === "progress") {
+        if (Store.cloudProgress && window.UY_STORE.mergeProgress(state, Store.cloudProgress)) {
+          save();
+          if (h === "home" || h === "plan" || h === "course") route();
+        } else save();
+        return;
+      }
+      if (kind === "saved") {
+        const el = document.getElementById("cl-saved");
+        if (el) el.textContent = "Сохранено";
+        return;
+      }
+      if (h === "clients") drawClients();
+      else if (h === "home") refreshDesk();
+      else if (h.startsWith("client-") && ui.clientMissing && Store.get(h.slice(7))) renderClient(h.slice(7));
+    });
+    Store.init({ claude: window.claude });
+  }
   route();
+  updateStorageNote();
   Tutor.detect();
 })();

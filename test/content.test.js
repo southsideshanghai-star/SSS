@@ -73,7 +73,7 @@ ok(new Set(terms).size === terms.length, "термины словаря не п�
 // план: все ссылки ведут на существующие страницы
 const modIds = new Set(C.modules.map((m) => m.id));
 const refTabs = new Set(["types", "packages", "legal", "taxes", "newbuilds", "series", "flats", "areas", "regions", "updates", "glossary"]);
-const pages = new Set(["home", "plan", "client-docs", "course", "reference", "tutor", "cases", "scripts", "checklists", "calc", "series-quiz"]);
+const pages = new Set(["home", "plan", "clients", "client-docs", "course", "reference", "tutor", "practice", "cases", "scripts", "checklists", "calc", "series-quiz"]);
 const caseIds = new Set(C.cases.map((c) => c.id));
 const scenarioIds = new Set(P.SCENARIOS.map((s) => s.id));
 const examTopics = new Set(["Вся программа"].concat(C.modules.map((m) => m.title)));
