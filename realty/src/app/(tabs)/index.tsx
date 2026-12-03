@@ -4,7 +4,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 import { acceptSuggestion, clientTitle, completeTask, dismissSuggestion, setShowingOutcome, todayView } from '@/domain/ops';
 import { buildDailyReport } from '@/domain/report';
-import { formatDateRu, hhmm, humanDay, localDate, toLocal } from '@/domain/time';
+import { dueStart, formatDateRu, hhmm, humanDay, localDate, toLocal } from '@/domain/time';
 import { propertyLabel } from '@/domain/nlp/parse';
 import { routeLinks } from '@/domain/geo';
 import { getData, useStore } from '@/store/store';
@@ -39,6 +39,18 @@ export default function Today() {
   const nextProperty = properties.find((p) => p.id === next?.propertyId);
   const minutesTo = next ? Math.round((new Date(next.startsAt).getTime() - now.getTime()) / 60_000) : 0;
   const activeDeals = deals.filter((d) => d.stage !== 'закрыта' && d.stage !== 'сорвалась');
+  // ближайшие шаги после сегодняшнего дня
+  const upcoming = useMemo(
+    () =>
+      tasks
+        .filter((t) => t.status === 'open')
+        .map((t) => ({ t, st: dueStart(t.due) }))
+        .filter((x) => x.st && localDate(x.st) > today)
+        .sort((a, b) => a.st!.getTime() - b.st!.getTime())
+        .slice(0, 4)
+        .map((x) => x.t),
+    [tasks, today],
+  );
   const actionCount = view.pendingOutcome.length + view.overdue.length + view.calls.length + view.suggestions.length;
 
   return (
@@ -111,6 +123,11 @@ export default function Today() {
       ) : (
         <Empty text="На сегодня других задач нет." />
       )}
+
+      {upcoming.length ? <H2>Следующие шаги</H2> : null}
+      {upcoming.map((t) => (
+        <TaskRow key={t.id} task={t} now={now} testID={`upcoming-${t.id}`} onDone={() => update((s) => completeTask(s, t.id, new Date()))} />
+      ))}
 
       {view.suggestions.length ? <H2>Ассистент предлагает</H2> : null}
       {view.suggestions.map((t) => (

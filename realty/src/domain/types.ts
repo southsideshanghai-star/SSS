@@ -220,6 +220,7 @@ export interface VoiceNote {
   transcript: string; // исходная расшифровка сохраняется без изменений
   summary?: string;
   audioUri?: string;
+  audioPath?: string; // путь в закрытом бакете call-recordings на сервере
   consentConfirmed?: boolean;
   parsed?: unknown;
   createdAt: ISOTime;
@@ -361,6 +362,7 @@ export interface DealDocument {
   issuedAt?: ISODate;
   receivedAt?: ISODate;
   fileUri?: string;
+  remotePath?: string; // путь в закрытом бакете documents на сервере
   verifiedBy?: string;
   verifiedAt?: ISOTime;
   extracted?: ExtractedField[];

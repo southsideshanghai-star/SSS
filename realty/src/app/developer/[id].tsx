@@ -7,6 +7,7 @@ import { uuid } from '@/domain/id';
 import { localDate } from '@/domain/time';
 import type { Fact, Provenance } from '@/domain/types';
 import { useStore } from '@/store/store';
+import { useShallow } from 'zustand/react/shallow';
 import { Btn, Card, Chip, Empty, Field, H2, KV, Row, Screen, T } from '@/ui/kit';
 import { PropertyRow } from '@/ui/rows';
 import { call } from '@/ui/actions';
@@ -16,7 +17,7 @@ import { FactLine, PROVENANCE } from '@/ui/provenance';
 export default function DeveloperScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const d = useStore((s) => s.developers.find((x) => x.id === id));
-  const complexes = useStore((s) => s.complexes.filter((c) => c.developerId === id));
+  const complexes = useStore(useShallow((s) => s.complexes.filter((c) => c.developerId === id)));
   const properties = useStore((s) => s.properties);
   const update = useStore((s) => s.update);
   const [note, setNote] = useState('');

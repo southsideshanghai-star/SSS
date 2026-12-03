@@ -1,0 +1,85 @@
+// Обход всех экранов на демо-данных: открываются без ошибок, ключевой текст на месте.
+// Запуск: node e2e/all-screens.cjs http://localhost:8081 <папка для скриншотов>
+const { chromium } = require('playwright');
+const path = require('path');
+const BASE = process.argv[2] || 'http://localhost:8081';
+const OUT = process.argv[3] || path.join(__dirname, 'screens');
+
+const ROUTES = [
+  ['report', '/report', 'Что сделать сегодня'],
+  ['listing', '/listing/lst-hk-asanbai', 'История по дням'],
+  ['listing-removed', '/listing/lst-ll-vostok', 'объявление снято'],
+  ['import', '/import', 'Публичного API'],
+  ['compare', '/compare/p-asanbai-82', 'Аналоги'],
+  ['texts', '/message?propertyId=p-asanbai-82', 'Копировать'],
+  ['after-showing', '/message?clientId=c-aizhan-t', 'добрый день'],
+  ['developers', '/developers', 'Ак-Кайың'],
+  ['developer', '/developer/dev-toolor', 'Фактически'],
+  ['deal', '/deal/d-golden', 'Требует сверки'],
+  ['document', '/document/doc-encumbrance', 'расхождение'],
+  ['photos', '/photos/p-asanbai-82', 'Добавить из галереи'],
+  ['settings', '/settings', 'Интеграции'],
+  ['showings', '/showings', 'Назначить показ'],
+  ['tasks', '/tasks', 'Открытые'],
+  ['showing', '/showing/s-aizhan-today', 'Подтверждение клиенту'],
+  ['client-two-requests', '/client/c-bakyt', 'Продать'],
+  ['property', '/property/p-golden', 'Мой комментарий'],
+  ['property-sparse', '/property/p-kokzhar-house', 'Не заполнено'],
+  ['objects', '/objects', 'Добавить объект'],
+  ['clients', '/clients', 'Быстро добавить'],
+  ['map-approx', '/map?propertyId=p-tsum-rent', 'Примерное расположение'],
+];
+
+(async () => {
+  require('fs').mkdirSync(OUT, { recursive: true });
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ru-RU', timezoneId: 'Asia/Bishkek' });
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
+  page.on('dialog', (d) => d.accept());
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await page.getByTestId('today-screen').waitFor();
+  let failed = 0;
+  for (const [name, route, text] of ROUTES) {
+    await page.goto(BASE + route, { waitUntil: 'networkidle' });
+    try {
+      await page.getByText(text).first().waitFor({ timeout: 8000 });
+      console.log('✓', name);
+    } catch {
+      failed++;
+      console.log('✗', name, '— нет текста:', text);
+    }
+    await page.screenshot({ path: path.join(OUT, `screen-${name}.png`) });
+  }
+  // поиск: ответ со ссылкой на источник и честное «нет подтверждения»
+  await page.goto(BASE + '/search', { waitUntil: 'networkidle' });
+  await page.getByTestId('search-input').fill('Что Айжан сказала про кухню после последнего показа?');
+  await page.getByTestId('search-run').click();
+  await page.getByText('Источник:').first().waitFor();
+  console.log('✓ search: ответ со ссылкой на источник');
+  await page.getByTestId('search-input').fill('Кто ищет дом с бассейном в Оше?');
+  await page.getByTestId('search-run').click();
+  await page.getByTestId('search-summary').waitFor();
+  const noData = (await page.getByTestId('search-summary').innerText()).split('\n')[0];
+  if (/нет данных|Подтверждения в базе нет/.test(noData)) console.log('✓ search: на вопрос без данных — честный ответ:', noData);
+  else {
+    failed++;
+    console.log('✗ search: на вопрос без данных ответ', noData);
+  }
+  await page.screenshot({ path: path.join(OUT, 'screen-search.png') });
+  // сравнение: исключение аналога пересчитывает оценку
+  await page.goto(BASE + '/compare/p-asanbai-82', { waitUntil: 'networkidle' });
+  const before = await page.getByTestId('cma-summary').innerText();
+  await page.locator('[data-testid^="comp-toggle-"]').first().click();
+  await page.waitForTimeout(300);
+  const after = await page.getByTestId('cma-summary').innerText();
+  console.log(before !== after ? '✓ compare: исключение аналога пересчитало оценку' : '✗ compare: оценка не изменилась');
+  if (before === after) failed++;
+  if (errors.length) {
+    console.log('Ошибки страницы:\n' + errors.join('\n'));
+    failed++;
+  }
+  await browser.close();
+  process.exit(failed ? 1 : 0);
+})();

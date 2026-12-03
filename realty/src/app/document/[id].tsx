@@ -10,7 +10,7 @@ import { Text, View, useWindowDimensions } from 'react-native';
 import { DOC_STATUS_TITLE, docTiming, reconcile, type ReconRow } from '@/domain/deals';
 import { formatDateRu, humanDateTime, localDate } from '@/domain/time';
 import type { DealDocument, ExtractedField } from '@/domain/types';
-import { callFunction, isServerConfigured } from '@/services/server';
+import { callFunction, currentUserId, isServerConfigured, signedUrl, uploadPrivate } from '@/services/server';
 import { useStore } from '@/store/store';
 import { Banner, Btn, C, Card, Chip, Empty, Field, H2, Row, Screen, T } from '@/ui/kit';
 import { confirmAsync, openUrl } from '@/ui/actions';
@@ -84,6 +84,16 @@ export default function DocumentScreen() {
       mime = r.assets[0].mimeType;
     }
     setDoc({ fileUri: uri, receivedAt: doc.receivedAt ?? today, status: doc.status === 'need_request' ? 'received' : doc.status });
+    // оригинал — в закрытый бакет documents/<id агента>/…, если агент вошёл в аккаунт
+    if (isServerConfigured() && (await currentUserId())) {
+      const ext = (mime ?? '').includes('pdf') ? 'pdf' : (mime ?? '').includes('png') ? 'png' : 'jpg';
+      uploadPrivate('documents', `${doc.dealId}/${doc.id}-${Date.now()}.${ext}`, { base64, uri }, mime ?? 'image/jpeg')
+        .then((remotePath) => {
+          setDoc({ remotePath });
+          toast('Оригинал сохранён в закрытом хранилище');
+        })
+        .catch((e) => toast(`Файл не загружен на сервер: ${(e as Error).message}`));
+    }
     if (isServerConfigured() && base64) {
       setBusy(true);
       try {
@@ -117,7 +127,19 @@ export default function DocumentScreen() {
     )
   ) : (
     <Card style={{ minHeight: 160, alignItems: 'center', justifyContent: 'center' }}>
-      <T sub>Оригинал не прикреплён</T>
+      <T sub>{doc.remotePath ? 'Оригинал хранится на сервере' : 'Оригинал не прикреплён'}</T>
+      {doc.remotePath ? (
+        <Btn
+          small
+          kind="secondary"
+          title="Открыть оригинал (ссылка на 10 минут)"
+          onPress={async () => {
+            const url = await signedUrl('documents', doc.remotePath!);
+            if (url) openUrl(url);
+            else toast('Войдите в аккаунт, чтобы открыть файл');
+          }}
+        />
+      ) : null}
       {doc.extracted?.length ? <T small faint>Ниже — фрагменты оригинала, сохранённые при распознавании.</T> : null}
     </Card>
   );

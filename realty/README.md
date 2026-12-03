@@ -1,56 +1,165 @@
-# Welcome to your Expo app 👋
+# Ассистент агента недвижимости
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Мобильное приложение для агента по недвижимости в Кыргызстане. Первый город — Бишкек, другие города добавляются через справочник. Стек: React Native + Expo (iOS, Android, браузер) и Supabase (данные, права доступа, закрытое хранилище, серверные функции).
 
-## Get started
+Что умеет:
+- **CRM.** Четыре вкладки: «Сегодня», «Клиенты», «Карта», «Объекты». Микрофон доступен на любом экране.
+- **Карта.** Точку ставят долгим нажатием, метку можно перетаскивать. Есть пометка «Примерное расположение».
+- **Голосовые заметки.** Разбор речи на факты с экраном проверки перед сохранением.
+- **Задачи и показы.** Задачи создаются из обещаний агента, план показов предупреждает о пересечениях.
+- **Мониторинг публикаций House.kg и Lalafo.** Импорт статистики, ежедневный отчёт, сравнение с аналогами (CMA).
+- **Справочник застройщиков.**
+- **Сделки.** Чек-лист документов с распознаванием текста.
+- **Тексты и фото.** Черновики сообщений и объявлений, обработка фото с сохранением оригинала.
+- **Поиск по своей базе** со ссылками на источники.
 
-1. Install dependencies
+Схема экранов и данных: [`docs/SCHEMA.md`](docs/SCHEMA.md).
 
+## Как открыть на телефоне
+
+**Без установки (веб-версия).** Откройте ссылку на опубликованную веб-версию, её даёт автор сборки. Это та же программа с демо-данными Бишкека. Данные хранятся в браузере телефона.
+
+Во встроенном окне Claude две особенности:
+- подложка карты не загружается (точки, поиск и перетаскивание работают);
+- скачивание файлов (резервная копия, экспорт фото) недоступно.
+
+**Expo Go (iOS / Android):**
+1. Установите Expo Go из App Store или Google Play.
+2. На компьютере с Node.js 20+:
    ```bash
+   cd realty
    npm install
+   npx expo start --tunnel
    ```
+3. Отсканируйте QR-код: камерой на iPhone или из Expo Go на Android.
 
-2. Start the app
+**Браузер на компьютере:** `npx expo start --web`.
 
-   ```bash
-   npx expo start
-   ```
+**Своя статическая веб-версия:**
+- `npm run build:web` — папка `dist`, для хостинга в корне домена;
+- `npm run build:artifact` — папка `dist-artifact`: все пути относительные, работает в подпапке и во встроенном окне.
 
-In the output, you'll find options to open the app in a
+## Демо-данные
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+При первом запуске загружаются демо-данные Бишкека:
+- клиенты, в том числе две Айжан — чтобы показать выбор кандидата;
+- объекты в Асанбае, Джале, 12 мкр, Тунгуче и других районах;
+- показы, задачи, публикации House.kg и Lalafo с историей замеров, аналоги, застройщики, сделка с документами.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+Все демо-записи помечены «демо» и удаляются отдельно от реальных: «Настройки → Данные». На сервер демо-данные не отправляются.
 
-## Get a fresh project
+## Основной сценарий (проверен)
 
-When you're ready, run:
+1. «Клиенты» → «Быстро добавить» → «Динара Асанова»; в карточке — телефон `0555 123 456` → сохраняется как `+996 555 123 456`.
+2. «Карта» → долгое нажатие → «Создать объект здесь» → район, адрес, 2 комн., 58 м², 76 000 $. В карточке объекта показаны точка на карте и цена в сомах с курсом и датой курса.
+3. «Назначить показ» → Динара, сегодня 19:00. Приложение предупреждает о пересечениях и готовит подтверждение клиенту. Отправляет агент сам: WhatsApp, Telegram или копирование.
+4. В карточке клиента → микрофон → надиктовать (или вставить текст):
+   «С Динарой посмотрели двушку в Тунгуче за 76 тысяч долларов. Квартира понравилась, но шумно со стороны дороги. Ищет до 80 тысяч. Завтра после трёх напомни отправить ещё два варианта.»
+5. Экран проверки: показ, отзыв «понравилось, но шумно», цена объекта, бюджет до 80 000 $, задача «Отправить Динаре ещё два варианта — завтра после 15:00». Каждый факт можно исправить или отключить. Исходная расшифровка сохраняется.
+6. «Сохранить» → на «Сегодня» в «Следующих шагах» появляется задача. В карточке клиента видны показ, отзыв с причиной и бюджет в запросе.
 
-```bash
-npm run reset-project
+Пример из задания про Айжан работает так же: кнопка «Вставить пример» на экране голосовой заметки. «После трёх» становится окном 15:00–20:00, «в три» — точным временем 15:00.
+
+## Что подключено, а что требует доступа
+
+| Возможность | Статус | Что нужно |
+|---|---|---|
+| CRM, карта, показы, задачи, отчёт по публикациям, сравнение с аналогами, тексты, фото, сделки | **Работает на телефоне** | — |
+| Разбор русской речи на факты | **Работает на телефоне**, без сети | — |
+| Распознавание речи с микрофона | **Работает в браузере** (Chrome, Safari); в приложении — запись + сервер или микрофон клавиатуры | — |
+| Карта OpenStreetMap / Leaflet, маршруты 2ГИС / Google | **Работает** | Для коммерческой нагрузки — свой тайл-сервер или ключ провайдера (`EXPO_PUBLIC_TILE_URL`) |
+| Курс НБКР | **Работает** на телефоне напрямую; в браузере — через функцию `fx-rate` | — |
+| Сервер: данные с правами доступа, закрытое хранилище, синхронизация | **Готово в коде**, проверено на PostgreSQL | Проект Supabase владельца |
+| Разбор заметок через Claude, распознавание документов и скриншотов, поиск по смыслу | **Готово в коде** (функции `parse-note`, `ocr`, `search`) | Ключ Anthropic в секретах сервера |
+| Расшифровка аудио и записей звонков | **Готово в коде** (функция `transcribe`) | Ключ Deepgram в секретах сервера |
+| Векторный поиск (pgvector) | **Готово в коде**; полнотекстовый поиск работает без ключа | Ключ Voyage AI (`VOYAGE_API_KEY`) |
+| Статистика House.kg и Lalafo | **Импорт** таблицы или скриншота из кабинета, с подтверждением агентом | Публичного API нет. Автосбор — только с доступом владельца кабинета и по правилам площадки |
+| Push-уведомление о готовом отчёте | Не подключено | Доступ владельца к Expo Push (APNs / FCM) |
+
+Ключи интеграций хранятся только в секретах серверных функций. Приложение знает лишь адрес проекта и публичный anon-ключ.
+
+## Сервер (Supabase)
+
+```
+supabase/
+  migrations/20261203000001_schema.sql   таблицы, RLS, закрытые бакеты, поиск, представление приростов
+  migrations/20261203000002_cron.sql     ежедневное обновление курса НБКР (pg_cron + pg_net)
+  functions/parse-note   разбор заметки через Claude → тот же формат, что у разбора на телефоне
+  functions/transcribe   расшифровка аудио (Deepgram); записи звонков — только с согласием, в бакет call-recordings
+  functions/ocr          скриншот статистики → цифры; документ сделки → поля с сомнительными символами
+  functions/search       поиск по своей базе: фрагменты через RLS, ответ только по ним, со ссылками
+  functions/fx-rate      курс USD/KGS НБКР с кэшем в fx_rates
+  tests/                 проверки схемы на локальном PostgreSQL
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Развёртывание:
+```bash
+supabase link --project-ref <ref>
+supabase db push
+supabase secrets set ANTHROPIC_API_KEY=... DEEPGRAM_API_KEY=... VOYAGE_API_KEY=...   # VOYAGE — по желанию
+supabase functions deploy parse-note transcribe ocr search fx-rate
+```
 
-### Other setup steps
+Настройка входа и расписания:
+- **Вход по коду.** В Auth → Email Templates → Magic Link добавьте в письмо `{{ .Token }}`: приложение входит по шестизначному коду, без пароля.
+- **Курс по расписанию.** Добавьте в Vault `project_url` и `anon_key`:
+  ```sql
+  select vault.create_secret('https://<ref>.supabase.co','project_url');
+  select vault.create_secret('<anon key>','anon_key');
+  ```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+В приложении: «Настройки → Сервер» → адрес проекта и anon-ключ → «Войти» по коду из письма. Затем:
+- «Отправить на сервер» — сервер становится копией реальных записей этого телефона;
+- «Загрузить с сервера» — реальные записи телефона заменяются данными с сервера.
 
-## Learn more
+**Права доступа:**
+- каждая запись принадлежит агенту (`owner_id`), писать может только владелец;
+- руководитель агентства (`profiles.role = 'manager'`) читает CRM своих агентов, но не видит голосовые заметки, записи звонков и документы сделок;
+- руководителя назначает администратор — сам агент сменить роль не может;
+- файлы лежат в закрытых бакетах `documents`, `call-recordings`, `photos` по пути `<owner_id>/…`; открываются только по временной ссылке.
 
-To learn more about developing your project with Expo, look at the following resources:
+**Правила, которые проверяет сама база:**
+- запись звонка или чужое голосовое без подтверждённого согласия не сохраняется;
+- «Проверено агентом» — только с именем человека и временем;
+- срок действия документа — только при указанном официальном основании;
+- исходная расшифровка не меняется.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+**Claude:**
+- модель `claude-opus-5-5`, ответ строго по JSON-схеме, адаптивное размышление;
+- включён серверный запасной вариант (`fallbacks: "default"`): если модель отклонит запрос, Anthropic повторит его на рекомендованной модели;
+- если отказала вся цепочка, приложение разбирает заметку на телефоне.
 
-## Join the community
+## Проверки
 
-Join our community of developers creating universal apps.
+```bash
+npm test             # 44 теста: разбор речи, сроки, приросты метрик, пересечения показов, аналоги, отчёт, тексты, поиск, сверка документов, синхронизация
+npm run typecheck
+npx expo export --platform web --output-dir dist && <статический сервер на :8081>
+npm run e2e          # основной сценарий (9 шагов) + обход всех экранов в браузере (Playwright)
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Проверка схемы на локальном PostgreSQL 16 (заглушки auth/storage — в `supabase/tests/stubs.sql`):
+```bash
+createdb realty
+psql -d realty -f supabase/tests/stubs.sql -f supabase/migrations/20261203000001_schema.sql \
+  -f supabase/migrations/20261203000002_cron.sql -f supabase/tests/grants.sql
+psql -d realty -f supabase/tests/behaviour.sql     # изоляция агентов, руководитель, ограничения, хранилище
+PGURL=postgres://postgres@localhost/realty npx tsx supabase/tests/sync-roundtrip.ts   # синхронизация без потерь
+```
+Если нет pgvector, перед применением замените `extensions.vector(1024)` на `real[]` и уберите индекс `hnsw` (заглушка оператора — в `stubs.sql`).
+
+## Новый город
+
+Добавьте город, районы и ориентиры в `src/domain/geo.ts` (на сервере — в таблицы `cities`, `districts`, `landmarks`) и включите город (`enabled: true`). Экраны, разбор речи и поиск берут районы из справочника.
+
+## Структура
+
+```
+src/app/          экраны (expo-router)
+src/domain/       логика без React: разбор речи, время Бишкека, деньги и курс, отчёт, CMA, тексты, поиск, сделки, синхронизация
+src/services/     сервер, синхронизация, курс, речь
+src/components/   карта (Leaflet), обработка фото
+src/ui/           компоненты интерфейса
+supabase/         миграции, серверные функции, проверки
+tests/, e2e/      модульные и сквозные проверки
+```

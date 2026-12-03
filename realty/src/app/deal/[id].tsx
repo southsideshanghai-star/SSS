@@ -11,6 +11,7 @@ import { clientTitle } from '@/domain/ops';
 import { addDays, formatDateRu, humanDay, localDate } from '@/domain/time';
 import type { Deal, DealDocument } from '@/domain/types';
 import { useStore } from '@/store/store';
+import { useShallow } from 'zustand/react/shallow';
 import { Banner, Btn, C, Card, Chip, Empty, Field, H2, KV, Row, Screen, T } from '@/ui/kit';
 import { toast } from '@/ui/toast';
 
@@ -20,7 +21,7 @@ const STAGES: Deal['stage'][] = ['подготовка', 'задаток', 'сд
 export default function DealScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const deal = useStore((s) => s.deals.find((d) => d.id === id));
-  const docs = useStore((s) => s.documents.filter((d) => d.dealId === id));
+  const docs = useStore(useShallow((s) => s.documents.filter((d) => d.dealId === id)));
   const property = useStore((s) => s.properties.find((p) => p.id === deal?.propertyId));
   const clients = useStore((s) => s.clients);
   const tasks = useStore((s) => s.tasks);

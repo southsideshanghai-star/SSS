@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useStore } from '@/store/store';
 import { C } from '@/ui/kit';
 import { ToastHost } from '@/ui/toast';
+import { ConfirmHost } from '@/ui/confirm';
 import { useFxRefresh } from '@/services/fx';
 
 export default function RootLayout() {
@@ -51,6 +52,7 @@ export default function RootLayout() {
         </Stack>
       )}
       <ToastHost />
+      <ConfirmHost />
     </SafeAreaProvider>
   );
 }

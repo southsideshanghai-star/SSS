@@ -6,6 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { applyParse } from '@/domain/apply';
+import { districtsOfCity } from '@/domain/geo';
 import { formatMoney } from '@/domain/money';
 import { applyContextHints } from '@/domain/nlp/hints';
 import { parseNote, propertyLabel, resolvedId, type Mention, type ParseResult, type ParsedFact } from '@/domain/nlp/parse';
@@ -38,6 +39,7 @@ export default function VoiceScreen() {
   const [text, setText] = useState('');
   const [consent, setConsent] = useState(false);
   const [audio, setAudio] = useState<{ name: string; uri: string; file?: Blob } | null>(null);
+  const [audioPath, setAudioPath] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState<Stage>('input');
   const [result, setResult] = useState<ParseResult | null>(null);
@@ -61,6 +63,7 @@ export default function VoiceScreen() {
             properties: s.properties.map((p) => ({ id: p.id, label: propertyLabel(p), districtId: p.districtId, rooms: p.rooms, price: p.price, currency: p.currency })),
             openShowings: s.showings.filter((x) => x.status === 'planned').map((x) => ({ id: x.id, clientId: x.clientId, propertyId: x.propertyId, startsAt: x.startsAt })),
             openTasks: s.tasks.filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title, clientId: t.clientId })),
+            districts: districtsOfCity(s.settings.cityId).map((d) => ({ id: d.id, name: d.name })),
           },
         });
         if (!r?.facts) r = null;
@@ -93,8 +96,12 @@ export default function VoiceScreen() {
       else form.append('audio', { uri: audio.uri, name: audio.name, type: 'audio/mpeg' } as unknown as Blob);
       form.append('language', 'ru');
       form.append('kind', kind);
-      const r = await callFunctionForm<{ text: string }>('transcribe', form);
+      form.append('consent', String(needsConsent ? consent : false));
+      // подсказки распознавателю: имена клиентов (кыргызские имена — в оригинальном написании)
+      form.append('keywords', Array.from(new Set(getData().clients.map((c) => c.name.split(' ')[0]))).slice(0, 50).join('|'));
+      const r = await callFunctionForm<{ text: string; audioPath?: string }>('transcribe', form);
       setText(r.text);
+      setAudioPath(r.audioPath);
     } catch (e) {
       toast(`Не удалось расшифровать: ${(e as Error).message}`);
     } finally {
@@ -108,7 +115,7 @@ export default function VoiceScreen() {
     const summary = kind !== 'dictation' ? summaryText(conversationSummary(result, now)) : undefined;
     let out: ReturnType<typeof applyParse> | null = null;
     update((s) => {
-      out = applyParse(s, result, now, kind, { consentConfirmed: needsConsent ? consent : undefined, summary, audioUri: audio?.uri });
+      out = applyParse(s, result, now, kind, { consentConfirmed: needsConsent ? consent : undefined, summary, audioUri: audio?.uri, audioPath });
       return out.state;
     });
     const o = out as ReturnType<typeof applyParse> | null;
@@ -140,6 +147,8 @@ export default function VoiceScreen() {
             setText('');
             setResult(null);
             setSaved(null);
+            setAudio(null);
+            setAudioPath(undefined);
             setStage('input');
           }}
         />

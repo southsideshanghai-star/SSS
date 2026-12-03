@@ -54,7 +54,10 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "build:web": "expo export --platform web",
-    "postinstall": "node scripts/build-leaflet-assets.mjs"
+    "postinstall": "node scripts/build-leaflet-assets.mjs",
+    "build:artifact": "node scripts/build-artifact.mjs",
+    "gen:sync-columns": "node scripts/gen-sync-columns.mjs",
+    "e2e": "node e2e/main-scenario.cjs http://localhost:8081 e2e/screens && node e2e/all-screens.cjs http://localhost:8081 e2e/screens"
   },
   "private": true
 }

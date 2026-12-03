@@ -158,7 +158,7 @@ export function buildDemoData(now: Date = new Date()): DataState {
   const interactions: Interaction[] = [
     it({ id: 'i1', kind: 'call', text: 'Первый звонок с House.kg. Ищет двушку в Асанбае или 12 мкр, до 80 000 $. Важно: парковка и не первый этаж.', clientId: 'c-aizhan-t', at: iso(addDays(today, -9), 14, 10) }),
     it({ id: 'i2', kind: 'showing', text: 'Показ: 2-комн., 12 мкр, 79 000 $', clientId: 'c-aizhan-t', propertyId: 'p-12mkr', showingId: 's-aizhan-12', at: iso(addDays(today, -5), 12, 30) }),
-    it({ id: 'i3', kind: 'feedback', text: 'Не подошло: пятиэтажка без лифта, хочет дом новее', sentiment: 'disliked', clientId: 'c-aizhan-t', propertyId: 'p-12mkr', at: iso(addDays(today, -5), 12, 40) }),
+    it({ id: 'i3', kind: 'feedback', text: 'Не подошло: пятиэтажка без лифта, хочет дом новее. Про кухню сказала: «6 метров — тесно, нужна от 9 м²».', sentiment: 'disliked', clientId: 'c-aizhan-t', propertyId: 'p-12mkr', at: iso(addDays(today, -5), 12, 40) }),
     it({ id: 'i4', kind: 'message', text: 'Отправил в WhatsApp ссылку на квартиру в ЖК «Ак-Кайың». Ответила: «Давайте посмотрим в четверг».', clientId: 'c-aizhan-t', propertyId: 'p-asanbai-82', at: iso(addDays(today, -2), 19, 5) }),
     it({ id: 'i5', kind: 'call', text: 'Хочет трёшку на Джале или Кок-Жаре до 120 000 $, рассматривает новостройки. Обещал перезвонить с вариантом.', clientId: 'c-nurlan', at: iso(addDays(today, -3), 10, 30) }),
     it({ id: 'i6', kind: 'note', text: 'Продаёт трёшку в Восток-5, параллельно ищет квартиру в центре. Готов на задаток после продажи своей.', clientId: 'c-bakyt', at: iso(addDays(today, -12), 16, 0) }),

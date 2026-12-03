@@ -1,0 +1,17 @@
+# Локальный запуск: supabase start; функции: supabase functions serve
+project_id = "realty-assistant"
+
+[api]
+schemas = ["public"]
+
+[auth]
+site_url = "realtyassistant://"
+# Вход по одноразовому коду из письма (без пароля)
+[auth.email]
+enable_signup = true
+otp_length = 6
+otp_expiry = 600
+
+[functions.fx-rate]
+# курс публичный, вызывается и по расписанию с anon-ключом
+verify_jwt = false

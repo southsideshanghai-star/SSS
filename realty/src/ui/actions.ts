@@ -1,3 +1,4 @@
+import { useConfirm } from './confirm';
 import { Alert, Linking, Platform } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { toast } from './toast';
@@ -25,7 +26,7 @@ export function call(phone?: string) {
 }
 
 export function confirmAsync(title: string, message: string, ok = 'Да'): Promise<boolean> {
-  if (Platform.OS === 'web') return Promise.resolve(window.confirm(`${title}\n\n${message}`));
+  if (Platform.OS === 'web') return useConfirm.getState().ask(title, message, ok);
   return new Promise((resolve) =>
     Alert.alert(title, message, [
       { text: 'Отмена', style: 'cancel', onPress: () => resolve(false) },

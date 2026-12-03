@@ -19,6 +19,8 @@ html,body,#map{height:100%;margin:0;padding:0;background:#e9eef0;font-family:-ap
 .pin.drag{background:#f59e0b;border-color:#b45309;color:#fff}.pin.drag:after{border-top-color:#b45309}
 .draft{width:22px;height:22px;border-radius:50%;background:#f59e0b;border:3px solid #fff;box-shadow:0 0 0 2px #b45309;transform:translate(-50%,-50%)}
 .leaflet-div-icon{background:transparent;border:none}
+.leaflet-container.notiles{background-color:#e9efed!important;background-image:linear-gradient(#d6e0dc 1px,transparent 1px),linear-gradient(90deg,#d6e0dc 1px,transparent 1px);background-size:40px 40px}
+.tilenote{position:absolute;left:8px;right:56px;top:62px;z-index:1000;background:rgba(255,255,255,.94);color:#334;font:12px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;padding:6px 9px;border-radius:9px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
 </style></head><body><div id="map"></div>
 <script>${LEAFLET_JS}</script>
 <script>
@@ -26,7 +28,10 @@ html,body,#map{height:100%;margin:0;padding:0;background:#e9eef0;font-family:-ap
   function send(m){ var s=JSON.stringify(m); if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(s);} else if(window.parent){window.parent.postMessage(JSON.stringify(Object.assign({__fromMap:true},m)),'*');} }
   var map=L.map('map',{zoomControl:false,attributionControl:true,tapHold:true}).setView([${center.lat},${center.lng}],${zoom});
   L.control.zoom({position:'topright'}).addTo(map);
-  L.tileLayer(${JSON.stringify(TILE_URL)},{maxZoom:19,attribution:${JSON.stringify(TILE_ATTRIBUTION)}}).addTo(map);
+  map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+  var tiles=L.tileLayer(${JSON.stringify(TILE_URL)},{maxZoom:19,attribution:${JSON.stringify(TILE_ATTRIBUTION)}}).addTo(map);
+  var tileFails=0;
+  tiles.on('tileerror',function(){ if(++tileFails!==4) return; document.getElementById('map').classList.add('notiles'); var n=document.createElement('div'); n.className='tilenote'; n.textContent='Подложка карты не загрузилась (нет сети или её блокирует страница). Точки, поиск и перетаскивание меток работают.'; document.body.appendChild(n); });
   var layer=L.layerGroup().addTo(map); var approxLayer=L.layerGroup().addTo(map);
   var markers={}; var draft=null; var lastLong=0;
   function longpress(latlng){ var t=Date.now(); if(t-lastLong<800) return; lastLong=t; send({type:'longpress',lat:latlng.lat,lng:latlng.lng}); }

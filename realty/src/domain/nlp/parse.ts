@@ -220,6 +220,15 @@ const RX = {
   budgetWord: /бюджет\s*(до|около|примерно)?\s*$/,
 };
 
+// Обещание агента от первого лица: «завтра отправлю ей два варианта» → задача «Отправить …».
+const FIRST_PERSON_INF: Record<string, string> = {
+  отправлю: 'отправить', скину: 'скинуть', пришлю: 'прислать', позвоню: 'позвонить', перезвоню: 'перезвонить',
+  наберу: 'позвонить', напишу: 'написать', покажу: 'показать', предложу: 'предложить', сообщу: 'сообщить',
+  вышлю: 'выслать', перешлю: 'переслать', подготовлю: 'подготовить', узнаю: 'узнать', уточню: 'уточнить',
+  запрошу: 'запросить', закажу: 'заказать', договорюсь: 'договориться', подберу: 'подобрать', проверю: 'проверить',
+};
+const FIRST_PERSON = new RegExp(`(^|[\\s,.;:—-])(?:я\\s+)?(?:сам[аи]?\\s+)?(${Object.keys(FIRST_PERSON_INF).join('|')})(?=[\\s,.!?;]|$)`);
+
 const DATIVE_VERBS = /^(отправить|скинуть|прислать|написать|позвонить|перезвонить|набрать|показать|напомнить|ответить|предложить|сообщить|выслать|переслать)$/;
 
 function taskKindOf(text: string): TaskKind {
@@ -503,18 +512,25 @@ export function parseNote(transcript: string, ctx: ParseContext): ParseResult {
     const cKey = clientKeyFor(s.end);
     const cId = clientIdOf(cKey);
     const client = cId ? ctx.clients.find((c) => c.id === cId) : undefined;
-    if (rm) {
+    // первое лицо вне кавычек (в кавычках — слова клиента)
+    let fp = rm ? null : FIRST_PERSON.exec(sn);
+    if (fp && /[«"„][^»"“]*$/.test(s.text.slice(0, fp.index))) fp = null;
+    if (rm || fp) {
+      const trigEnd = rm ? rm.index + rm[0].length : fp!.index + fp![1].length;
       // «надо/нужно» считаем обещанием, только если дальше глагол в инфинитиве
-      const afterTrigger = s.text.slice(rm.index + rm[0].length);
+      const afterTrigger = s.text.slice(trigEnd);
       const firstWord = normKeepLength(afterTrigger.trim().split(/\s+/)[0] ?? '');
-      if (/^(надо|нужно|надо бы)$/.test(rm[1]) && !/(ть|ти|чь)$/.test(firstWord)) continue;
+      if (rm && /^(надо|нужно|надо бы)$/.test(rm[1]) && !/(ть|ти|чь)$/.test(firstWord)) continue;
       const hit = findDue(s.text, ctx.now);
       let clause = afterTrigger;
-      if (hit && hit.start >= rm.index + rm[0].length) {
-        const rel = hit.start - (rm.index + rm[0].length);
+      if (hit && hit.start >= trigEnd) {
+        const rel = hit.start - trigEnd;
         clause = afterTrigger.slice(0, rel) + afterTrigger.slice(rel + (hit.end - hit.start));
       }
+      if (fp) clause = clause.replace(/^\s*(?:я\s+)?(?:сам[аи]?\s+)?(\S+)/i, (_m, v: string) => FIRST_PERSON_INF[normKeepLength(v)] ?? v);
       clause = cleanClause(clause.replace(/^(мне|ему|ей|им)\s+/i, '').replace(/^что\s+/i, ''));
+      if (fp) clause = clause.replace(new RegExp(`(^|\\s)(${Object.keys(FIRST_PERSON_INF).join('|')})(?=[\\s,.!?;]|$)`, 'gi'), (_m, sp: string, v: string) => sp + (FIRST_PERSON_INF[normKeepLength(v)] ?? v));
+      if (client) clause = clause.replace(/^(\S+)\s+(ему|ей|им|его|ее|её|их)(\s+|$)/i, '$1$3');
       // «обещал позвонить Нурлану» — имя уже внутри; иначе вставляем в дательном падеже
       if (client && !normKeepLength(clause).includes(normKeepLength(firstName(client.name)).slice(0, 4))) {
         const words = clause.split(/\s+/);
@@ -561,6 +577,12 @@ export function parseNote(transcript: string, ctx: ParseContext): ParseResult {
         reason: 'Клиент думает. Предлагаю напомнить о себе через два дня, если он не выйдет на связь раньше.',
       });
     }
+  }
+
+  // Агент сам пообещал следующий шаг — подсказка «связаться, узнать решение» не нужна
+  for (let i = facts.length - 1; i >= 0; i--) {
+    const f = facts[i];
+    if (f.kind === 'suggestion' && facts.some((t) => t.kind === 'task' && t.accepted && t.clientKey === f.clientKey)) facts.splice(i, 1);
   }
 
   // Если ничего не распознано — общая заметка, привязку выберет агент

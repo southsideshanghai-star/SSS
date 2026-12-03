@@ -41,3 +41,8 @@ example
 # generated native folders
 /ios
 /android
+
+# генерируется postinstall из пакета leaflet
+src/components/map/leafletAssets.ts
+dist-artifact/
+e2e/screens/

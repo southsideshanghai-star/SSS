@@ -6,18 +6,20 @@ import { CITIES } from '@/domain/geo';
 import { formatDateRu, localDate } from '@/domain/time';
 import type { Settings } from '@/domain/types';
 import { fetchFx } from '@/services/fx';
-import { isServerConfigured } from '@/services/server';
+import { isServerConfigured, sendLoginCode, signOut, useServerSession, verifyLoginCode } from '@/services/server';
+import { pullFromServer, pushToServer } from '@/services/sync';
 import { getData, useStore } from '@/store/store';
 import { Banner, Btn, C, Card, Chip, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
 import { confirmAsync, copy } from '@/ui/actions';
 import { useHasDemo } from '@/ui/hooks';
 import { toast } from '@/ui/toast';
 
-type Status = 'on' | 'import' | 'server' | 'owner';
+type Status = 'on' | 'import' | 'server' | 'login' | 'owner';
 const STATUS: Record<Status, { label: string; tone: 'primary' | 'info' | 'warn' | 'danger' }> = {
   on: { label: 'работает', tone: 'primary' },
   import: { label: 'через импорт', tone: 'info' },
   server: { label: 'нужен сервер', tone: 'warn' },
+  login: { label: 'нужен вход', tone: 'warn' },
   owner: { label: 'нужен доступ владельца', tone: 'danger' },
 };
 
@@ -32,6 +34,8 @@ export default function SettingsScreen() {
   const [draft, setDraft] = useState<Settings>(settings);
   const [rate, setRate] = useState(String(fx.usdKgs));
   const server = isServerConfigured();
+  const session = useServerSession();
+  const srv: Status = server ? (session ? 'on' : 'login') : 'server';
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft({ ...draft, [k]: v });
 
   const integrations: { name: string; status: Status; note: string }[] = [
@@ -39,14 +43,16 @@ export default function SettingsScreen() {
     { name: 'Маршрут: 2ГИС, Google, Яндекс', status: 'on', note: 'Открываются ссылкой в приложении карт.' },
     { name: 'Разбор заметок на телефоне', status: 'on', note: 'Правила для русского языка, без сети.' },
     { name: 'Распознавание речи', status: 'on', note: 'В браузере — встроенное распознавание (Chrome, Safari). В приложении — запись + сервер, либо микрофон клавиатуры.' },
-    { name: 'Разбор заметок Claude', status: server ? 'on' : 'server', note: 'Edge Function parse-note; ключ Anthropic хранится только в секретах сервера.' },
-    { name: 'Расшифровка аудио и звонков', status: server ? 'on' : 'server', note: 'Edge Function transcribe; ключ сервиса распознавания — в секретах сервера.' },
-    { name: 'OCR документов и скриншотов', status: server ? 'on' : 'server', note: 'Edge Function ocr; файлы — в закрытом хранилище.' },
+    { name: 'Разбор заметок Claude', status: srv, note: 'Edge Function parse-note; ключ Anthropic хранится только в секретах сервера.' },
+    { name: 'Расшифровка аудио и звонков', status: srv, note: 'Edge Function transcribe; ключ сервиса распознавания — в секретах сервера.' },
+    { name: 'OCR документов и скриншотов', status: srv, note: 'Edge Function ocr; файлы — в закрытом хранилище.' },
     { name: 'Курс НБКР', status: fx.source === 'НБКР' ? 'on' : server ? 'on' : 'server', note: 'На телефоне — напрямую с nbkr.kg; в браузере — через сервер (у НБКР нет CORS).' },
     { name: 'Статистика House.kg', status: 'import', note: 'Публичного API нет. Таблица или скриншот из кабинета; автоматический сбор — только с доступом владельца аккаунта и с соблюдением правил площадки.' },
     { name: 'Статистика Lalafo', status: 'import', note: 'Публичного API нет; статистика объявления есть в кабинете (подробнее — в Pro). Импорт или доступ владельца.' },
     { name: 'Объявления для сравнения (рынок)', status: 'import', note: 'Импорт таблицы объявлений района. Автосбор с площадок требует их разрешения.' },
-    { name: 'Синхронизация и закрытое хранилище', status: server ? 'on' : 'server', note: 'Supabase: доступ только к своим записям (RLS), документы и записи звонков — в закрытых бакетах.' },
+    { name: 'Поиск по базе на сервере', status: srv, note: 'Полнотекстовый поиск по своим заметкам, расшифровкам и документам — сразу; смысловой (pgvector) — с ключом эмбеддингов VOYAGE_API_KEY в секретах. Чужие записи в выдачу не попадают (RLS).' },
+    { name: 'Push-уведомление о готовом отчёте', status: 'owner', note: 'Нужны доступы владельца к Expo Push (APNs/FCM). Сейчас отчёт открывается в приложении в заданное время.' },
+    { name: 'Синхронизация и закрытое хранилище', status: srv, note: 'Supabase: доступ только к своим записям (RLS), документы и записи звонков — в закрытых бакетах.' },
   ];
 
   return (
@@ -118,6 +124,7 @@ export default function SettingsScreen() {
         }}
         testID="settings-save"
       />
+      {server ? <AccountCard email={session?.user.email} /> : null}
 
       <H2>Интеграции</H2>
       {integrations.map((i) => (
@@ -159,5 +166,71 @@ export default function SettingsScreen() {
       </Row>
       <Btn kind="ghost" title="Скопировать резервную копию (JSON)" onPress={() => copy(JSON.stringify(getData()), 'Резервная копия')} />
     </Screen>
+  );
+}
+
+function AccountCard({ email }: { email?: string }) {
+  const [addr, setAddr] = useState('');
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const run = async (key: string, fn: () => Promise<void>) => {
+    setBusy(key);
+    try {
+      await fn();
+    } catch (e) {
+      toast((e as Error).message);
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (!email) {
+    return (
+      <Card testID="account-card">
+        <T bold>Вход в аккаунт</T>
+        <T small sub>Без пароля: на почту придёт код. Данные на сервере видите только вы (и руководитель агентства — CRM без документов и записей).</T>
+        <Field value={addr} onChangeText={setAddr} placeholder="почта" keyboardType="email-address" autoCapitalize="none" />
+        {sent ? <Field value={code} onChangeText={setCode} placeholder="код из письма" keyboardType="number-pad" /> : null}
+        {sent ? (
+          <Btn small title="Войти" loading={busy === 'verify'} disabled={code.trim().length < 6} onPress={() => run('verify', async () => { await verifyLoginCode(addr, code); toast('Вы вошли'); })} />
+        ) : (
+          <Btn small title="Получить код" loading={busy === 'send'} disabled={!/.+@.+\..+/.test(addr)} onPress={() => run('send', async () => { await sendLoginCode(addr); setSent(true); toast('Код отправлен на почту'); })} />
+        )}
+      </Card>
+    );
+  }
+  return (
+    <Card testID="account-card">
+      <Row style={{ justifyContent: 'space-between' }}>
+        <T bold style={{ flex: 1 }}>Аккаунт: {email}</T>
+        <Btn small kind="ghost" title="Выйти" onPress={() => run('out', signOut)} />
+      </Row>
+      <T small sub>Демо-данные на сервер не отправляются. Синхронизация — по кнопке.</T>
+      <Btn
+        small
+        title="Отправить на сервер"
+        loading={busy === 'push'}
+        onPress={async () => {
+          if (!(await confirmAsync('Отправить данные на сервер?', 'Сервер станет копией ваших реальных записей с этого телефона: записи, удалённые здесь, будут удалены и на сервере.', 'Отправить'))) return;
+          await run('push', async () => {
+            const r = await pushToServer();
+            toast(`Отправлено: ${r.sent}, удалено на сервере: ${r.deleted}${r.skipped.length ? `, не отправлено (связаны с демо): ${r.skipped.length}` : ''}`);
+          });
+        }}
+      />
+      <Btn
+        small
+        kind="secondary"
+        title="Загрузить с сервера"
+        loading={busy === 'pull'}
+        onPress={async () => {
+          if (!(await confirmAsync('Загрузить данные с сервера?', 'Ваши реальные записи на телефоне заменятся данными с сервера. Демо-данные останутся.', 'Загрузить'))) return;
+          await run('pull', async () => {
+            const n = await pullFromServer();
+            toast(`Загружено записей: ${n}`);
+          });
+        }}
+      />
+    </Card>
   );
 }

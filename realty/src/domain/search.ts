@@ -5,7 +5,8 @@
 
 import type { ID } from './types';
 import type { DataState } from './state';
-import { DISTRICTS, districtName } from './geo';
+import { CITIES, DISTRICTS, districtName } from './geo';
+import type { PropertyType } from './types';
 import { findAmounts, normKeepLength, tokenize } from './nlp/tokens';
 import { addDays, atLocal, formatDateRu, localDate, toLocal } from './time';
 import { requestText, clientTitle } from './ops';
@@ -80,9 +81,24 @@ export function search(s: DataState, query: string, now: Date): SearchAnswer {
     const cur = limit?.currency ?? (/сом/.test(q) ? 'KGS' : 'USD');
     if (limit) filters.push(`бюджет около ${formatNumber(limit.value)} ${cur === 'USD' ? '$' : 'сом'}`);
     const rent = /снять|аренд/.test(q);
+    const ptype: PropertyType | undefined = /(^|[^а-я])(дом|дома|домик|частный)([^а-я]|$)/.test(q) ? 'дом' : /участ/.test(q) ? 'участок' : /коммерц|офис|помещени/.test(q) ? 'коммерция' : /квартир/.test(q) ? 'квартира' : undefined;
+    if (ptype) filters.push(ptype);
+    // Другой город: данных по нему нет — так и говорим, а не подставляем Бишкек.
+    const otherCity = CITIES.find((c) => c.id !== 'bishkek' && new RegExp(`(^|[^а-я])${normKeepLength(c.name).slice(0, Math.max(2, c.name.length - 1))}[а-я]?([^а-я]|$)`).test(q));
+    if (otherCity) {
+      return { intent: 'clients_for', summary: `По городу ${otherCity.name} в базе пока нет данных: сейчас подключён Бишкек.`, hits: [], filters: [...filters, otherCity.name] };
+    }
+    // Условия, которые нельзя проверить фильтром (например, «с бассейном»), ищем в заметках запроса.
+    const districtWords = DISTRICTS.flatMap((d) => [d.name, ...d.aliases]).flatMap((a) => normKeepLength(a).split(/[^а-яa-z0-9]+/)).map(stem);
+    const KNOWN = /^(кому|кто|ищет|ищут|ищу|хоче|запрос|подход|подойд|нужн|двушк|однуш|трешк|комн|комнат|двухк|трехк|квартир|дом|домик|частн|участ|коммер|офис|помеще|тысяч|тыс|долл|сом|купит|снят|аренд|бюджет|район|мкр|микрор|центр|около|пример)/;
+    const extra = terms(q).filter((t) => !/^\d/.test(t) && !KNOWN.test(t) && !districtWords.includes(t));
+    if (extra.length) filters.push(`в заметках: ${extra.join(', ')}`);
     const hits: SearchHit[] = [];
     for (const r of s.requests) {
       if (r.status !== 'active' || (rent ? r.kind !== 'rent' : r.kind !== 'buy')) continue;
+      if (ptype && r.propertyTypes.length && !r.propertyTypes.includes(ptype)) continue;
+      if (ptype && ptype !== 'квартира' && !r.propertyTypes.length) continue;
+      if (extra.length && textScore(`${r.notes ?? ''}`, extra) < extra.length) continue;
       if (rooms && r.rooms.length && !r.rooms.includes(rooms)) continue;
       if (rooms && !r.rooms.length) continue;
       if (districts.length && r.districtIds.length && !r.districtIds.some((d) => districts.includes(d))) continue;
@@ -96,7 +112,7 @@ export function search(s: DataState, query: string, now: Date): SearchAnswer {
     }
     return {
       intent: 'clients_for',
-      summary: hits.length ? `Подходящих запросов: ${hits.length}.` : 'В базе нет активных запросов с такими условиями.',
+      summary: hits.length ? `Подходящих запросов: ${hits.length}.` : extra.length ? `Подтверждения в базе нет: в активных запросах не упоминается «${extra.join(', ')}».` : 'В базе нет активных запросов с такими условиями.',
       hits,
       filters,
     };
