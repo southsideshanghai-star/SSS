@@ -134,6 +134,7 @@ supabase functions deploy parse-note transcribe ocr search fx-rate
 ```bash
 npm test             # 44 теста: разбор речи, сроки, приросты метрик, пересечения показов, аналоги, отчёт, тексты, поиск, сверка документов, синхронизация
 npm run typecheck
+npm run lint         # ESLint: правила Expo и React Compiler
 npx expo export --platform web --output-dir dist && <статический сервер на :8081>
 npm run e2e          # основной сценарий (9 шагов) + обход всех экранов в браузере (Playwright)
 ```

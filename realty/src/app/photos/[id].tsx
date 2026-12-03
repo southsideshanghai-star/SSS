@@ -22,7 +22,7 @@ const ASPECTS: { label: string; r?: number }[] = [{ label: 'Без обрезк�
 function Thumb({ photo, selected, onPress }: { photo: Photo; selected: boolean; onPress: () => void }) {
   const uri = useDisplayUri(photo.editedUri ?? photo.originalUri);
   return (
-    <Pressable onPress={onPress} style={{ width: 104, height: 78, borderRadius: 10, overflow: 'hidden', borderWidth: selected ? 3 : 1, borderColor: selected ? C.primary : C.line, backgroundColor: '#ddd' }}>
+    <Pressable onPress={onPress} testID={`photo-thumb-${photo.id}`} style={{ width: 104, height: 78, borderRadius: 10, overflow: 'hidden', borderWidth: selected ? 3 : 1, borderColor: selected ? C.primary : C.line, backgroundColor: '#ddd' }}>
       {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
       {photo.isCover ? (
         <View style={{ position: 'absolute', left: 4, top: 4, backgroundColor: C.primary, borderRadius: 6, paddingHorizontal: 5 }}>
@@ -68,11 +68,14 @@ export default function PhotosScreen() {
   const [busy, setBusy] = useState(false);
   const srcCache = useRef(new Map<string, string>());
 
-  useEffect(() => {
-    setEdits(photo?.edits ?? DEFAULT_EDITS);
+  // смена выбранного фото сбрасывает несохранённые настройки
+  const select = (id: string | undefined) => {
+    if (id === sel) return;
+    setSel(id);
+    setEdits(p?.photos.find((x) => x.id === id)?.edits ?? DEFAULT_EDITS);
     setAspect(undefined);
     setPreview(undefined);
-  }, [sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  };
 
   const source = async (ph: Photo) => {
     const hit = srcCache.current.get(ph.originalUri);
@@ -125,7 +128,7 @@ export default function PhotosScreen() {
       if (!next.some((x) => x.isCover) && next[0]) next[0] = { ...next[0], isCover: true };
       return next;
     });
-    setSel(added[0]?.id);
+    select(added[0]?.id);
     setBusy(false);
     toast(`Добавлено фото: ${added.length}. Оригиналы сохранены без изменений.`);
   };
@@ -162,7 +165,7 @@ export default function PhotosScreen() {
       {p.photos.length ? (
         <Row wrap gap={8}>
           {p.photos.map((ph) => (
-            <Thumb key={ph.id} photo={ph} selected={ph.id === sel} onPress={() => setSel(ph.id)} />
+            <Thumb key={ph.id} photo={ph} selected={ph.id === sel} onPress={() => select(ph.id)} />
           ))}
         </Row>
       ) : (
@@ -236,7 +239,7 @@ export default function PhotosScreen() {
               onPress={async () => {
                 if (!(await confirmAsync('Удалить фото?', 'Оригинал и обработанная версия будут удалены из карточки.'))) return;
                 setPhotos((ph) => ph.filter((x) => x.id !== photo.id));
-                setSel(undefined);
+                select(undefined);
               }}
             />
           </Row>

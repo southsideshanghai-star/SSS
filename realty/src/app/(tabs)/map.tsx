@@ -9,7 +9,7 @@ import type { MapEvent, MapMarker } from '@/components/map/leafletHtml';
 import { cityById, districtName, districtsOfCity, nearestDistrict, norm, routeLinks, searchPlaces } from '@/domain/geo';
 import { conversionLine, formatMoney, shortMoney, toUsd } from '@/domain/money';
 import { propertyLabel } from '@/domain/nlp/parse';
-import type { DealType, LatLng, Property, PropertyStatus } from '@/domain/types';
+import type { DealType, LatLng, PropertyStatus } from '@/domain/types';
 import { useStore } from '@/store/store';
 import { Btn, C, Chip, Field, Row, T } from '@/ui/kit';
 import { openUrl } from '@/ui/actions';
@@ -47,13 +47,21 @@ export default function MapScreen() {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const [attachOpen, setAttachOpen] = useState(false);
 
-  // переход из карточки объекта: «Указать на карте»
+  // переход из карточки объекта: «Указать на карте». Выбор метки — сразу при смене
+  // параметров (во время отрисовки), перелёт карты — в эффекте.
+  const paramKey = params.propertyId ? `${params.propertyId}|${params.mode ?? ''}` : '';
+  const [handledKey, setHandledKey] = useState('');
+  if (paramKey !== handledKey) {
+    setHandledKey(paramKey);
+    if (params.propertyId && properties.some((x) => x.id === params.propertyId)) {
+      setSelectedId(params.propertyId);
+      if (params.mode === 'place') setDragId(params.propertyId);
+    }
+  }
   useEffect(() => {
     if (!params.propertyId) return;
     const p = properties.find((x) => x.id === params.propertyId);
     if (!p) return;
-    setSelectedId(p.id);
-    if (params.mode === 'place') setDragId(p.id);
     const target = p.location ?? (p.districtId ? districtsOfCity(city.id).find((d) => d.id === p.districtId)?.center : undefined);
     if (target) setTimeout(() => map.current?.send({ type: 'flyTo', lat: target.lat, lng: target.lng, zoom: 16 }), 400);
     // eslint-disable-next-line react-hooks/exhaustive-deps

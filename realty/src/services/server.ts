@@ -86,15 +86,13 @@ export function useServerSession(): Session | null {
   const key = useStore((s) => s.settings.serverAnonKey);
   useEffect(() => {
     const sb = supabase();
-    if (!sb) {
-      setSession(null);
-      return;
-    }
+    if (!sb) return;
     sb.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => data.subscription.unsubscribe();
   }, [url, key]);
-  return session;
+  // без адреса и ключа сессии нет, даже если в состоянии осталась прежняя
+  return (url || process.env.EXPO_PUBLIC_SUPABASE_URL) && (key || process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY) ? session : null;
 }
 
 export async function currentUserId(): Promise<string | null> {

@@ -3,10 +3,9 @@
 // Смысловой поиск (pgvector) выполняется на сервере с учётом прав доступа (RLS);
 // локально — только по данным этого агента.
 
-import type { ID } from './types';
+import type { ID, PropertyType } from './types';
 import type { DataState } from './state';
 import { CITIES, DISTRICTS, districtName } from './geo';
-import type { PropertyType } from './types';
 import { findAmounts, normKeepLength, tokenize } from './nlp/tokens';
 import { addDays, atLocal, formatDateRu, localDate, toLocal } from './time';
 import { requestText, clientTitle } from './ops';

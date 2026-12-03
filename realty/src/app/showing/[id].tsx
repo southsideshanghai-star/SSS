@@ -13,6 +13,7 @@ import { useStore } from '@/store/store';
 import { Banner, Btn, C, Card, Chip, Empty, Field, H2, KV, Row, Screen, T } from '@/ui/kit';
 import { copy, openUrl, confirmAsync } from '@/ui/actions';
 import { toast } from '@/ui/toast';
+import { useNow } from '@/ui/hooks';
 
 export default function ShowingScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -26,9 +27,10 @@ export default function ShowingScreen() {
   const [resched, setResched] = useState(false);
   const [newDate, setNewDate] = useState(sh ? localDate(sh.startsAt) : '');
   const [newTime, setNewTime] = useState(sh ? hhmm(sh.startsAt) : '');
+  const now = useNow();
   if (!sh) return <Empty text="Показ не найден." />;
   const today = localDate();
-  const past = new Date(sh.endsAt).getTime() < Date.now();
+  const past = new Date(sh.endsAt).getTime() < now.getTime();
   const conflicts = sh.status === 'planned' ? findConflicts(showings, new Date(sh.startsAt), new Date(sh.endsAt), sh.id) : [];
   const phone = client?.whatsapp || client?.phones[0];
 

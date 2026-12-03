@@ -16,6 +16,9 @@ import { Banner, Btn, C, Card, Chip, Empty, Field, H2, Row, Screen, T } from '@/
 import { confirmAsync, openUrl } from '@/ui/actions';
 import { toast } from '@/ui/toast';
 
+/** Имя файла оригинала в закрытом бакете: documents/<id агента>/<сделка>/<документ>-<время>.<расш.> */
+const remoteDocPath = (doc: DealDocument, ext: string) => `${doc.dealId}/${doc.id}-${Date.now()}.${ext}`;
+
 const RECON_STYLE: Record<ReconRow['status'], { label: string; tone: 'primary' | 'danger' | 'warn' | 'info' }> = {
   match: { label: 'совпадает', tone: 'primary' },
   ok: { label: 'ок', tone: 'primary' },
@@ -87,7 +90,7 @@ export default function DocumentScreen() {
     // оригинал — в закрытый бакет documents/<id агента>/…, если агент вошёл в аккаунт
     if (isServerConfigured() && (await currentUserId())) {
       const ext = (mime ?? '').includes('pdf') ? 'pdf' : (mime ?? '').includes('png') ? 'png' : 'jpg';
-      uploadPrivate('documents', `${doc.dealId}/${doc.id}-${Date.now()}.${ext}`, { base64, uri }, mime ?? 'image/jpeg')
+      uploadPrivate('documents', remoteDocPath(doc, ext), { base64, uri }, mime ?? 'image/jpeg')
         .then((remotePath) => {
           setDoc({ remotePath });
           toast('Оригинал сохранён в закрытом хранилище');

@@ -10,7 +10,6 @@ type W = Window & { __processImage?: (s: string, o: ProcessOptions) => Promise<s
 
 function ensure(): W {
   const w = window as W;
-  // eslint-disable-next-line no-new-func
   if (!w.__processImage) new Function(PROCESS_JS)();
   return w;
 }
