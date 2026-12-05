@@ -59,6 +59,13 @@ export async function displayUri(uri: string): Promise<string> {
   return u;
 }
 
+export async function readLocalPhoto(uri: string): Promise<ArrayBuffer> {
+  if (!uri.startsWith('idb://')) throw new Error('Фото сохранено на другом устройстве');
+  const blob = await get(uri.slice(6));
+  if (!blob) throw new Error('Локальный файл фото не найден');
+  return blob.arrayBuffer();
+}
+
 export async function toDataUrl(uri: string): Promise<string> {
   const src = uri.startsWith('idb://') ? await get(uri.slice(6)) : await (await fetch(uri)).blob();
   if (!src) throw new Error('Файл не найден');
