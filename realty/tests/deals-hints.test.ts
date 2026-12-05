@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildDemoData } from '../src/domain/seed';
+import { buildSampleData } from './fixtures/sample';
 import { docTiming, reconcile } from '../src/domain/deals';
 import { applyContextHints } from '../src/domain/nlp/hints';
 import { conversationSummary, summaryText } from '../src/domain/nlp/summary';
@@ -10,7 +10,7 @@ import { parseNote } from '../src/domain/nlp/parse';
 import type { Client, Deal, DealDocument, Property } from '../src/domain/types';
 
 const NOW = new Date('2026-12-03T06:00:00Z');
-const s = buildDemoData(NOW);
+const s = buildSampleData(NOW);
 const ctx = { now: NOW, clients: s.clients, properties: s.properties, requests: s.requests, showings: s.showings, tasks: s.tasks };
 
 const prop = { id: 'p', address: 'ул. Токтогула, д. 120, кв. 14' } as Property;

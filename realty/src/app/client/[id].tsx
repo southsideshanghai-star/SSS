@@ -10,7 +10,7 @@ import { uuid } from '@/domain/id';
 import { whatsappUrl, telegramUrl } from '@/domain/messages';
 import type { Client, ClientRequest, ClientRole, Currency, FxRate, PropertyType, RequestKind } from '@/domain/types';
 import { useStore } from '@/store/store';
-import { Banner, Btn, C, Card, Chip, DemoBadge, Divider, Empty, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
+import { Banner, Btn, C, Card, Chip, Divider, Empty, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
 import { PropertyRow, ShowingLine, TaskRow } from '@/ui/rows';
 import { call, confirmAsync, openUrl } from '@/ui/actions';
 import { useNow } from '@/ui/hooks';
@@ -56,7 +56,6 @@ export default function ClientCard() {
         <Row style={{ justifyContent: 'space-between' }}>
           <Row gap={6} style={{ flex: 1 }}>
             <T bold style={{ fontSize: 20 }}>{clientTitle(client)}</T>
-            <DemoBadge show={client.isDemo} />
           </Row>
           <Btn small kind="ghost" title={editing ? 'Свернуть' : 'Изменить'} onPress={() => setEditing((v) => !v)} testID="client-edit" />
         </Row>

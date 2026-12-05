@@ -387,7 +387,7 @@ export interface Deal {
 export interface FxRate {
   date: ISODate;
   usdKgs: number;
-  source: string; // 'НБКР' или 'демо'
+  source: string; // 'НБКР', 'введён вручную' или 'не задан' (usdKgs = 0)
 }
 
 export interface Settings {
@@ -401,6 +401,7 @@ export interface Settings {
   serverUrl?: string;
   serverAnonKey?: string;
   reminders?: ReminderSettings;
+  onboarded?: boolean; // агент прошёл знакомство при первом запуске
 }
 
 /** Локальные напоминания на телефоне (без сервера и без сети). */

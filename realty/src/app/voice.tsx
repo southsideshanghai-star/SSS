@@ -21,9 +21,6 @@ import { getData, useStore } from '@/store/store';
 import { Banner, Btn, C, Card, Chip, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
 import { toast } from '@/ui/toast';
 
-const EXAMPLE_NOTE =
-  'С Айжан посмотрели двушку в Асанбае за 82 тысячи долларов. Квартира понравилась, но кухня маленькая. Ищет до 85 тысяч. Завтра после трёх напомни отправить ещё два варианта.';
-
 type Stage = 'input' | 'review' | 'done';
 type Kind = VoiceNote['kind'];
 
@@ -235,7 +232,6 @@ export default function VoiceScreen() {
         hint="Можно надиктовать микрофоном клавиатуры телефона или исправить распознанный текст."
       />
       <Row wrap>
-        <Btn testID="voice-example" small kind="ghost" title="Вставить пример" onPress={() => setText(EXAMPLE_NOTE)} />
         {text ? <Btn small kind="ghost" title="Очистить" onPress={() => setText('')} /> : null}
       </Row>
       <Btn testID="voice-parse" title="Разобрать" icon="✨" onPress={parse} loading={busy} disabled={!text.trim() || (needsConsent && !consent)} />

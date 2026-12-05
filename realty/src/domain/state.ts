@@ -53,14 +53,18 @@ export interface DataState {
 
 export const DEFAULT_SETTINGS: Settings = {
   cityId: 'bishkek',
-  agentName: 'Агент',
+  agentName: '',
   agentGender: 'm',
-  watermark: 'Агент · +996 555 00 00 00',
+  watermark: '',
   reportTime: '09:00',
   defaultCurrency: 'USD',
 };
 
-export function emptyState(fx: FxRate): DataState {
+/** Курс ещё не известен: пересчёт валют не показывается, пока агент не загрузит курс НБКР или не введёт его. */
+export const NO_RATE: FxRate = { usdKgs: 0, date: '', source: 'не задан' };
+export const hasRate = (fx: FxRate | undefined): fx is FxRate => !!fx && fx.usdKgs > 0;
+
+export function emptyState(fx: FxRate = NO_RATE): DataState {
   return {
     clients: [],
     requests: [],

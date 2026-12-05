@@ -20,6 +20,3 @@ export function useProperty(id?: string): Property | undefined {
   return useStore((s) => (id ? s.properties.find((p) => p.id === id) : undefined));
 }
 
-export function useHasDemo(): boolean {
-  return useStore((s) => s.clients.some((c) => c.isDemo) || s.properties.some((p) => p.isDemo));
-}

@@ -15,7 +15,7 @@ import { formatDateRu, humanDateTime, localDate } from '@/domain/time';
 import type { DealDocument, Listing, Platform, PropertyStatus } from '@/domain/types';
 import { useStore } from '@/store/store';
 import { useShallow } from 'zustand/react/shallow';
-import { Banner, Btn, C, Card, Chip, DemoBadge, Divider, Empty, Field, H2, KV, Row, Screen, Segmented, T } from '@/ui/kit';
+import { Banner, Btn, C, Card, Chip, Divider, Empty, Field, H2, KV, Row, Screen, Segmented, T } from '@/ui/kit';
 import { ClientRow, ShowingLine } from '@/ui/rows';
 import { confirmAsync, openUrl } from '@/ui/actions';
 import { useNow } from '@/ui/hooks';
@@ -73,7 +73,6 @@ export default function PropertyCard() {
       <Card>
         <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <T bold style={{ fontSize: 18, flex: 1 }}>{headline(p).split(' — ')[0]}</T>
-          <DemoBadge show={p.isDemo} />
         </Row>
         <T bold style={{ fontSize: 22, color: C.primaryDark }} testID="property-price">
           {p.price ? `${formatMoney(p.price, p.currency)}${p.dealType === 'rent' ? ' / мес.' : ''}` : 'Цена не указана'}

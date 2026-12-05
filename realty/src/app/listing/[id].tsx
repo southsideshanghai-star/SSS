@@ -35,7 +35,6 @@ export default function ListingScreen() {
           <Chip label={l.status === 'active' ? 'активно' : l.status === 'removed' ? 'снято' : 'пауза'} tone={l.status === 'active' ? 'primary' : 'danger'} />
           {l.publishedAt ? <Chip label={`опубликовано ${formatDateRu(l.publishedAt)}`} /> : null}
           {l.externalId ? <Chip label={`№ ${l.externalId}`} /> : null}
-          {l.isDemo ? <Chip label="демо" tone="demo" /> : null}
         </Row>
         <Row wrap>
           {l.url ? <Btn small kind="secondary" title="Открыть объявление" onPress={() => openUrl(l.url!)} /> : null}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildDemoData } from '../src/domain/seed';
+import { buildSampleData } from './fixtures/sample';
 import { DEFAULT_REMINDERS, MAX_REMINDERS, planReminders } from '../src/domain/reminders';
 import { quickClient, scheduleShowing } from '../src/domain/ops';
 import type { DataState } from '../src/domain/state';
@@ -14,7 +14,7 @@ function task(id: string, due: Task['due'], extra: Partial<Task> = {}): Task {
 }
 
 function withReal(): { s: DataState; clientId: string } {
-  const s0 = buildDemoData(NOW);
+  const s0 = buildSampleData(NOW);
   const c = quickClient('Динара Асанова', NOW);
   return { s: { ...s0, clients: [...s0.clients, c] }, clientId: c.id };
 }
@@ -25,7 +25,7 @@ test('напоминания: выключены — ничего не план�
 });
 
 test('напоминания: демо-записи не напоминают', () => {
-  assert.deepEqual(planReminders(buildDemoData(NOW), NOW, ON), []);
+  assert.deepEqual(planReminders(buildSampleData(NOW), NOW, ON), []);
 });
 
 test('напоминания: «после трёх» — в начале окна, «в три» — точно, день без времени — в 9:00', () => {

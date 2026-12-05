@@ -17,7 +17,7 @@ import { Banner, Btn, C, Card, Chip, Field, H2, Row, Screen, Segmented, T } from
 import { toast } from '@/ui/toast';
 
 const SAMPLE = `id;дата;просмотры;избранное;обращения
-демо-1001;${localDate()};1290;23;9`;
+1001;${localDate()};1290;23;9`;
 
 function matchListing(row: ImportRow, listings: Listing[]): Listing | undefined {
   if (row.externalId) {

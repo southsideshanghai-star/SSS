@@ -1,6 +1,9 @@
-// Обход всех экранов на демо-данных: открываются без ошибок, ключевой текст на месте.
+// Обход всех экранов на заполненной базе: открываются без ошибок, ключевой текст на месте.
+// В приложении примерных данных нет: перед загрузкой в хранилище браузера кладётся тестовый набор
+// из tests/fixtures (e2e/write-fixture.ts), как будто агент внёс его сам.
 // Запуск: node e2e/all-screens.cjs http://localhost:8081 <папка для скриншотов>
 const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
 const path = require('path');
 const BASE = process.argv[2] || 'http://localhost:8081';
 const OUT = process.argv[3] || path.join(__dirname, 'screens');
@@ -34,13 +37,27 @@ const ROUTES = [
   require('fs').mkdirSync(OUT, { recursive: true });
   const browser = await chromium.launch();
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: 'ru-RU', timezoneId: 'Asia/Bishkek' });
+  // 10:00 по Бишкеку сегодняшнего дня: показ «сегодня 16:00» из тестового набора ещё впереди, в какое бы время ни шла проверка
+  const bishkekToday = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  const fixedNow = new Date(`${bishkekToday}T04:00:00Z`);
+  const fixture = execFileSync(process.execPath, ['--import', 'tsx', path.join(__dirname, 'write-fixture.ts'), fixedNow.toISOString()], {
+    cwd: path.join(__dirname, '..'),
+    encoding: 'utf8',
+  });
+  // один раз на вкладку: дальше приложение само сохраняет изменения
+  await ctx.addInitScript(
+    ({ key, value }) => {
+      if (sessionStorage.getItem('e2e-fixture')) return;
+      localStorage.setItem(key, value);
+      sessionStorage.setItem('e2e-fixture', '1');
+    },
+    { key: 'realty-assistant-v1', value: fixture },
+  );
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
   page.on('dialog', (d) => d.accept());
-  // 10:00 по Бишкеку сегодняшнего дня: демо-показ «сегодня 16:00» ещё впереди, в какое бы время ни шла проверка
-  const bishkekToday = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
-  await page.clock.setFixedTime(new Date(`${bishkekToday}T04:00:00Z`));
+  await page.clock.setFixedTime(fixedNow);
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByTestId('today-screen').waitFor();
   let failed = 0;

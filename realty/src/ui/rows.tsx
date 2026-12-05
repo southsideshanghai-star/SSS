@@ -8,7 +8,7 @@ import { districtName } from '@/domain/geo';
 import { clientTitle } from '@/domain/ops';
 import { propertyLabel } from '@/domain/nlp/parse';
 import { useStore } from '@/store/store';
-import { Btn, C, Card, Chip, DemoBadge, Row, T } from './kit';
+import { Btn, C, Card, Chip, Row, T } from './kit';
 
 const KIND_ICON: Record<Task['kind'], string> = { call: '📞', send: '📤', meet: '🤝', document: '📄', followup: '🔁', other: '✅' };
 
@@ -32,7 +32,6 @@ export function TaskRow({ task, now, onDone, onAccept, onDismiss, testID }: { ta
           {task.reason ? <T small faint>{task.reason}</T> : null}
           {property && !client ? <T small faint>{propertyLabel(property)}</T> : null}
         </View>
-        <DemoBadge show={task.isDemo} />
       </Row>
       {suggested ? (
         <Row>
@@ -86,7 +85,6 @@ export function PropertyRow({ p, onPress, right, testID }: { p: Property; onPres
             {p.locationPrecision === 'approximate' ? <Chip label="Примерное расположение" tone="warn" /> : null}
             {!p.location ? <Chip label="Нет точки на карте" tone="danger" /> : null}
             {listings ? <Chip label={`Публикаций: ${listings}`} tone="info" /> : null}
-            <DemoBadge show={p.isDemo} />
           </Row>
         </View>
         <View style={{ alignItems: 'flex-end', gap: 4 }}>
@@ -108,7 +106,6 @@ export function ClientRow({ c, subtitle, testID }: { c: Client; subtitle?: strin
         <View style={{ flex: 1, gap: 2 }}>
           <Row gap={6}>
             <T bold>{clientTitle(c)}</T>
-            <DemoBadge show={c.isDemo} />
           </Row>
           {c.name && c.phones[0] ? <T small sub>{c.phones[0]}</T> : null}
           {subtitle ? <T small sub numberOfLines={2}>{subtitle}</T> : null}

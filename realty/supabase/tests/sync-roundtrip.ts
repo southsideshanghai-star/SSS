@@ -4,7 +4,7 @@
 //   PGURL=postgres://postgres@127.0.0.1:5499/realty npx tsx supabase/tests/sync-roundtrip.ts
 import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { buildDemoData } from '../../src/domain/seed';
+import { buildSampleData } from '../../tests/fixtures/sample';
 import { fromRow, planPush, SYNC_TABLES } from '../../src/domain/sync';
 import { COLUMNS } from '../../src/services/syncColumns';
 
@@ -12,7 +12,7 @@ const PGURL = process.env.PGURL ?? 'postgres://postgres@127.0.0.1:5499/realty';
 const UID = '00000000-0000-0000-0000-0000000000aa';
 const psql = (sql: string) => execFileSync('psql', [PGURL, '-v', 'ON_ERROR_STOP=1', '-qAt'], { input: sql, encoding: 'utf8' });
 
-const demo = buildDemoData(new Date('2026-12-03T06:00:00Z'));
+const demo = buildSampleData(new Date('2026-12-03T06:00:00Z'));
 const real = Object.fromEntries(Object.entries(demo).map(([k, v]) => [k, Array.isArray(v) ? v.map((r) => ({ ...r, isDemo: false })) : v])) as typeof demo;
 const plan = planPush(real, UID, COLUMNS);
 assert.equal(plan.skipped.length, 0, JSON.stringify(plan.skipped));

@@ -1,5 +1,5 @@
-// Сквозная проверка основного сценария в браузере телефона (Chromium, 390×844):
-// клиент → объект с точкой на карте → показ → голосовая заметка → проверка разбора →
+// Сквозная проверка основного сценария в браузере телефона (Chromium, 390×844), с чистой установки:
+// знакомство и курс → клиент → объект с точкой на карте → показ → голосовая заметка → проверка разбора →
 // задача на экране «Сегодня». Запуск: node e2e/main-scenario.cjs http://localhost:8081 <папка для скриншотов>
 const { chromium } = require('playwright');
 const path = require('path');
@@ -30,9 +30,20 @@ const ok = (name) => {
   const bishkekToday = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
   await page.clock.setFixedTime(new Date(`${bishkekToday}T04:00:00Z`));
   await page.goto(BASE, { waitUntil: 'networkidle' });
+
+  // 0. Первый запуск: пустая база, знакомство и курс
+  await tid('onboarding').waitFor();
+  await tid('onb-name').fill('Алина Сатыбалдиева');
+  await tid('onb-gender').getByRole('button', { name: 'Я — агент-женщина' }).click();
+  await tid('onb-phone').fill('0555 000 111');
+  await tid('onb-rate-manual').fill('87,45');
+  await tid('onb-rate-save').click();
+  await tid('onb-rate').getByText(/87,45 сом · введён вручную/).waitFor();
+  await shot('00-onboarding');
+  await tid('onb-start').click();
   await tid('today-screen').waitFor();
-  await shot('01-today');
-  ok('Экран «Сегодня» открылся с демо-данными');
+  await shot('01-today-empty');
+  ok('Первый запуск: знакомство, курс введён вручную с датой, база пустая');
 
   // 1. Клиент: быстрое добавление по имени
   await page.getByRole('tab', { name: /Клиенты/ }).click();
@@ -70,7 +81,7 @@ const ok = (name) => {
   await shot('03c-after-save');
   await tid('property-card').waitFor();
   await tid('property-card').getByText('Точка на карте').first().waitFor();
-  await tid('property-card').getByText(/≈\s6\s650\s000\sсом · курс/).first().waitFor();
+  await tid('property-card').getByText(/≈\s6\s646\s000\sсом · курс введён вручную 87,45 на/).first().waitFor();
   await shot('04-property');
   ok('Объект создан с точкой на карте; цена в сомах показана с курсом и датой');
 

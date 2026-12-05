@@ -1,8 +1,9 @@
 // Настройки: город, время отчёта, данные агента для подписей и водяного знака,
-// курс валют, подключение сервера, статус интеграций, демо-данные.
+// курс валют, напоминания, подключение сервера, статус интеграций, резервная копия.
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { CITIES } from '@/domain/geo';
+import { parseRateInput } from '@/domain/money';
 import { DEFAULT_REMINDERS } from '@/domain/reminders';
 import { formatDateRu, humanDateTime, localDate } from '@/domain/time';
 import type { ReminderSettings, Settings } from '@/domain/types';
@@ -12,9 +13,8 @@ import { fetchFx } from '@/services/fx';
 import { isServerConfigured, sendLoginCode, signOut, useServerSession, verifyLoginCode } from '@/services/server';
 import { pullFromServer, pushToServer } from '@/services/sync';
 import { getData, useStore } from '@/store/store';
-import { Banner, Btn, C, Card, Chip, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
+import { Btn, C, Card, Chip, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
 import { confirmAsync, copy } from '@/ui/actions';
-import { useHasDemo } from '@/ui/hooks';
 import { toast } from '@/ui/toast';
 
 type Status = 'on' | 'import' | 'server' | 'login' | 'owner';
@@ -31,11 +31,8 @@ export default function SettingsScreen() {
   const fx = useStore((s) => s.fx);
   const update = useStore((s) => s.update);
   const setFx = useStore((s) => s.setFx);
-  const resetDemo = useStore((s) => s.resetDemo);
-  const clearDemo = useStore((s) => s.clearDemo);
-  const hasDemo = useHasDemo();
   const [draft, setDraft] = useState<Settings>(settings);
-  const [rate, setRate] = useState(String(fx.usdKgs));
+  const [rate, setRate] = useState(fx.usdKgs > 0 ? String(fx.usdKgs).replace('.', ',') : '');
   const server = isServerConfigured();
   const session = useServerSession();
   const srv: Status = server ? (session ? 'on' : 'login') : 'server';
@@ -49,7 +46,7 @@ export default function SettingsScreen() {
     { name: 'Разбор заметок Claude', status: srv, note: 'Edge Function parse-note; ключ Anthropic хранится только в секретах сервера.' },
     { name: 'Расшифровка аудио и звонков', status: srv, note: 'Edge Function transcribe; ключ сервиса распознавания — в секретах сервера.' },
     { name: 'OCR документов и скриншотов', status: srv, note: 'Edge Function ocr; файлы — в закрытом хранилище.' },
-    { name: 'Курс НБКР', status: fx.source === 'НБКР' ? 'on' : server ? 'on' : 'server', note: 'На телефоне — напрямую с nbkr.kg; в браузере — через сервер (у НБКР нет CORS).' },
+    { name: 'Курс НБКР', status: Platform.OS !== 'web' || server ? 'on' : 'server', note: 'На телефоне — напрямую с nbkr.kg; в браузере — через сервер (у НБКР нет CORS).' },
     { name: 'Статистика House.kg', status: 'import', note: 'Публичного API нет. Таблица или скриншот из кабинета; автоматический сбор — только с доступом владельца аккаунта и с соблюдением правил площадки.' },
     { name: 'Статистика Lalafo', status: 'import', note: 'Публичного API нет; статистика объявления есть в кабинете (подробнее — в Pro). Импорт или доступ владельца.' },
     { name: 'Объявления для сравнения (рынок)', status: 'import', note: 'Импорт таблицы объявлений района. Автосбор с площадок требует их разрешения.' },
@@ -84,33 +81,40 @@ export default function SettingsScreen() {
 
       <H2>Курс</H2>
       <Card>
-        <T>
-          1 $ = {String(fx.usdKgs).replace('.', ',')} сом · {fx.source} · на {formatDateRu(fx.date)}
-        </T>
-        {fx.source !== 'НБКР' ? <T small style={{ color: C.warn }}>Это не официальный курс. Обновите курс НБКР или введите его вручную с датой.</T> : null}
+        {fx.usdKgs > 0 ? (
+          <T testID="fx-current">
+            1 $ = {String(fx.usdKgs).replace('.', ',')} сом · {fx.source} · на {formatDateRu(fx.date)}
+          </T>
+        ) : (
+          <T testID="fx-current" style={{ color: C.warn }}>Курс не задан: цены не пересчитываются между сомами и долларами.</T>
+        )}
+        {fx.usdKgs > 0 && fx.source !== 'НБКР' ? <T small style={{ color: C.warn }}>Это не загруженный курс НБКР. Обновите его или проверьте дату.</T> : null}
         <Row>
           <View style={{ flex: 1 }}>
-            <Field value={rate} onChangeText={setRate} keyboardType="decimal-pad" />
+            <Field testID="fx-manual" value={rate} onChangeText={setRate} keyboardType="decimal-pad" placeholder="87,45" />
           </View>
           <Btn
             small
             kind="secondary"
+            testID="fx-manual-save"
             title="Сохранить вручную"
             onPress={() => {
-              const v = Number(rate.replace(',', '.'));
-              if (!(v > 0)) return toast('Проверьте курс');
+              const v = parseRateInput(rate);
+              if (v == null) return toast('Проверьте курс: сколько сомов за 1 доллар, например 87,45');
               setFx({ usdKgs: v, date: localDate(), source: 'введён вручную' });
+              toast(`Курс сохранён: ${String(v).replace('.', ',')} на ${formatDateRu(localDate())}`);
             }}
           />
         </Row>
         <Btn
           small
+          testID="fx-nbkr"
           title="Обновить курс НБКР"
           onPress={async () => {
             const r = await fetchFx();
             if (r) {
               setFx(r);
-              setRate(String(r.usdKgs));
+              setRate(String(r.usdKgs).replace('.', ','));
               toast(`Курс НБКР на ${formatDateRu(r.date)}: ${r.usdKgs}`);
             } else toast('Не удалось получить курс НБКР. Остаётся сохранённый.');
           }}
@@ -145,32 +149,7 @@ export default function SettingsScreen() {
       ))}
 
       <H2>Данные</H2>
-      {hasDemo ? <Banner tone="warn" text="Демо-клиенты и объекты помечены «демо» и удаляются отдельно от ваших записей." /> : null}
-      <Row wrap>
-        <Btn
-          kind="secondary"
-          title={hasDemo ? 'Обновить демо-данные' : 'Показать демо-данные'}
-          onPress={async () => {
-            if (await confirmAsync('Демо-данные', 'Демо-записи будут пересозданы. Ваши записи не изменятся.')) {
-              resetDemo();
-              toast('Демо-данные загружены');
-            }
-          }}
-        />
-        {hasDemo ? (
-          <Btn
-            kind="danger"
-            title="Убрать демо-данные"
-            testID="clear-demo"
-            onPress={async () => {
-              if (await confirmAsync('Убрать демо?', 'Удалятся только записи с пометкой «демо».')) {
-                clearDemo();
-                toast('Демо-данные удалены');
-              }
-            }}
-          />
-        ) : null}
-      </Row>
+      <T small faint>Все записи хранятся на этом телефоне. Копию можно отправить на сервер (раздел «Сервер») или скопировать файлом.</T>
       <Btn kind="ghost" title="Скопировать резервную копию (JSON)" onPress={() => copy(JSON.stringify(getData()), 'Резервная копия')} />
     </Screen>
   );
@@ -212,7 +191,7 @@ function AccountCard({ email }: { email?: string }) {
         <T bold style={{ flex: 1 }}>Аккаунт: {email}</T>
         <Btn small kind="ghost" title="Выйти" onPress={() => run('out', signOut)} />
       </Row>
-      <T small sub>Демо-данные на сервер не отправляются. Синхронизация — по кнопке.</T>
+      <T small sub>Синхронизация — по кнопке.</T>
       <Btn
         small
         title="Отправить на сервер"
@@ -221,7 +200,7 @@ function AccountCard({ email }: { email?: string }) {
           if (!(await confirmAsync('Отправить данные на сервер?', 'Сервер станет копией ваших реальных записей с этого телефона: записи, удалённые здесь, будут удалены и на сервере.', 'Отправить'))) return;
           await run('push', async () => {
             const r = await pushToServer();
-            toast(`Отправлено: ${r.sent}, удалено на сервере: ${r.deleted}${r.skipped.length ? `, не отправлено (связаны с демо): ${r.skipped.length}` : ''}`);
+            toast(`Отправлено: ${r.sent}, удалено на сервере: ${r.deleted}${r.skipped.length ? `, не отправлено (ссылаются на удалённые записи): ${r.skipped.length}` : ''}`);
           });
         }}
       />
@@ -231,7 +210,7 @@ function AccountCard({ email }: { email?: string }) {
         title="Загрузить с сервера"
         loading={busy === 'pull'}
         onPress={async () => {
-          if (!(await confirmAsync('Загрузить данные с сервера?', 'Ваши реальные записи на телефоне заменятся данными с сервера. Демо-данные останутся.', 'Загрузить'))) return;
+          if (!(await confirmAsync('Загрузить данные с сервера?', 'Записи на телефоне заменятся данными с сервера.', 'Загрузить'))) return;
           await run('pull', async () => {
             const n = await pullFromServer();
             toast(`Загружено записей: ${n}`);
@@ -297,7 +276,7 @@ function RemindersCard() {
             </Row>
           ) : null}
           <T small testID="reminders-plan">
-            {plan.length ? `Запланировано на 7 дней: ${plan.length}. Ближайшие:` : 'Ближайшие 7 дней напоминать не о чем: у ваших записей (не демо) нет задач со сроком, показов и активных публикаций.'}
+            {plan.length ? `Запланировано на 7 дней: ${plan.length}. Ближайшие:` : 'Ближайшие 7 дней напоминать не о чем: нет задач со сроком, показов и активных публикаций.'}
           </T>
           {plan.slice(0, 3).map((p) => (
             <T key={p.key} small sub>
@@ -308,7 +287,7 @@ function RemindersCard() {
       ) : null}
       {perm === 'denied' ? <T small style={{ color: C.warn }}>{deniedNote}</T> : null}
       <T small faint>
-        {remindersNote} Задача «после трёх» напомнит в 15:00, «в три» — ровно в 15:00, задача на день без времени — в 9:00. Демо-записи не напоминают.
+        {remindersNote} Задача «после трёх» напомнит в 15:00, «в три» — ровно в 15:00, задача на день без времени — в 9:00. 
       </T>
     </Card>
   );

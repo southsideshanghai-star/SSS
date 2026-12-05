@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { districtName, norm } from '@/domain/geo';
 import { useStore } from '@/store/store';
-import { Btn, Card, DemoBadge, Empty, Field, Row, Screen, T } from '@/ui/kit';
+import { Btn, Card, Empty, Field, Row, Screen, T } from '@/ui/kit';
 import { uuid } from '@/domain/id';
 import { toast } from '@/ui/toast';
 
@@ -33,7 +33,6 @@ export default function Developers() {
           <Card key={d.id} onPress={() => router.push(`/developer/${d.id}`)}>
             <Row gap={6}>
               <T bold style={{ flex: 1 }}>{d.name}</T>
-              <DemoBadge show={d.isDemo} />
             </Row>
             {cx.map((c) => (
               <T key={c.id} small>

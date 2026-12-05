@@ -204,11 +204,6 @@ export function Divider() {
   return <View style={{ height: 1, backgroundColor: C.line, marginVertical: 6 }} />;
 }
 
-export function DemoBadge({ show }: { show?: boolean }) {
-  if (!show) return null;
-  return <Chip label="демо" tone="demo" />;
-}
-
 export function Banner({ text, tone = 'info', action }: { text: string; tone?: 'info' | 'warn' | 'danger'; action?: ReactNode }) {
   const [bg, fg] = tone === 'warn' ? [C.warnSoft, C.warn] : tone === 'danger' ? [C.dangerSoft, C.danger] : [C.infoSoft, C.info];
   return (

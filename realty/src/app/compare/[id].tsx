@@ -118,7 +118,6 @@ function CompCard({ c, onToggle, excluded }: { c: Comp; onToggle: () => void; ex
             {PLATFORM_INFO[m.platform].title}
             {m.publishedAt ? ` · опубл. ${formatDateRu(m.publishedAt)}` : ''}
             {c.duplicates.length ? ` · то же объявление на: ${c.duplicates.map((d) => PLATFORM_INFO[d.platform].title).join(', ')}` : ''}
-            {m.isDemo ? ' · демо' : ''}
           </T>
         </View>
         <Btn small kind="ghost" title={excluded ? 'Вернуть' : 'Исключить'} onPress={onToggle} testID={`comp-toggle-${m.id}`} />

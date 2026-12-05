@@ -1,21 +1,17 @@
 // Хранилище на устройстве: zustand + AsyncStorage (в браузере — localStorage).
 // Все изменения проходят через чистые функции из src/domain, поэтому логика
-// одинакова в приложении и в тестах. Демо-данные помечены isDemo.
+// одинакова в приложении и в тестах. Первый запуск — пустая база: агент вносит свои данные.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { buildDemoData } from '@/domain/seed';
-import { emptyState, withoutDemo, type DataState } from '@/domain/state';
+import { removeLegacyDemo } from '@/domain/cleanup';
+import { DEFAULT_SETTINGS, emptyState, NO_RATE, type DataState } from '@/domain/state';
 import type { FxRate } from '@/domain/types';
-import { localDate } from '@/domain/time';
 
 export interface AppState extends DataState {
   hydrated: boolean;
-  seededAt?: string;
   update: (fn: (s: DataState) => DataState) => void;
-  resetDemo: () => void;
-  clearDemo: () => void;
   setFx: (fx: FxRate) => void;
 }
 
@@ -44,54 +40,29 @@ const pickData = (s: AppState): DataState => ({
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
-      ...emptyState({ date: localDate(), usdKgs: 87.5, source: 'демо-курс' }),
+      ...emptyState(NO_RATE),
       hydrated: false,
       update: (fn) => set(fn(pickData(get()))),
-      resetDemo: () => {
-        const real = withoutDemo(pickData(get()));
-        const demo = buildDemoData(new Date());
-        const merge = <K extends keyof DataState>(k: K) => {
-          const a = real[k];
-          const b = demo[k];
-          return (Array.isArray(a) && Array.isArray(b) ? [...b, ...a] : a) as DataState[K];
-        };
-        set({
-          ...real,
-          clients: merge('clients'),
-          requests: merge('requests'),
-          properties: merge('properties'),
-          links: merge('links'),
-          showings: merge('showings'),
-          tasks: merge('tasks'),
-          interactions: merge('interactions'),
-          listings: merge('listings'),
-          snapshots: merge('snapshots'),
-          market: merge('market'),
-          closedDeals: merge('closedDeals'),
-          developers: merge('developers'),
-          complexes: merge('complexes'),
-          deals: merge('deals'),
-          documents: merge('documents'),
-          seededAt: new Date().toISOString(),
-        });
-      },
-      clearDemo: () => set(withoutDemo(pickData(get()))),
       setFx: (fx) => set({ fx }),
     }),
     {
       name: 'realty-assistant-v1',
-      version: 1,
+      // v2: демо-данных больше нет — при обновлении они удаляются, реальные записи остаются
+      version: 2,
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ ...pickData(s), seededAt: s.seededAt }),
-      onRehydrateStorage: () => (state, error) => {
-        if (error) console.warn('Не удалось прочитать данные', error);
-        const s = useStore.getState();
-        if (!state?.seededAt && !s.seededAt) {
-          // первый запуск: загружаем демо-данные Бишкека
-          useStore.setState({ ...buildDemoData(new Date()), seededAt: new Date().toISOString(), hydrated: true });
-        } else {
-          useStore.setState({ hydrated: true });
+      partialize: (s) => pickData(s),
+      migrate: (persisted, version) => {
+        const p = persisted as DataState & { seededAt?: string };
+        if (version < 2 && p?.clients) {
+          const { seededAt: _seeded, ...data } = p;
+          const base = { ...emptyState(NO_RATE), ...data, settings: { ...DEFAULT_SETTINGS, ...data.settings } };
+          return removeLegacyDemo(base).state;
         }
+        return p;
+      },
+      onRehydrateStorage: () => (_state, error) => {
+        if (error) console.warn('Не удалось прочитать данные', error);
+        useStore.setState({ hydrated: true });
       },
     },
   ),

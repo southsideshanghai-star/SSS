@@ -1,6 +1,8 @@
-// Демонстрационные данные по Бишкеку. Все записи помечены isDemo и удаляются одной кнопкой.
+// Тестовые данные по Бишкеку — только для модульных и сквозных проверок, в приложение не попадают.
 // Имена людей, ЖК и застройщиков вымышлены; телефоны — заведомо несуществующие.
-// Даты считаются от момента первого запуска, чтобы на экране «Сегодня» всегда было что показать.
+// Записи помечены isDemo: так проверяется, что помеченные записи не уходят на сервер и не напоминают.
+// Для сквозных проверок e2e/write-fixture.ts снимает пометку — данные ведут себя как реальные.
+// Даты считаются от переданного момента.
 
 import type {
   Client,
@@ -18,14 +20,14 @@ import type {
   PropertyLink,
   Showing,
   Task,
-} from './types';
-import { DISTRICTS } from './geo';
-import { addDays, atLocal, localDate, toLocal } from './time';
-import { DEFAULT_SETTINGS, type DataState } from './state';
+} from '../../src/domain/types';
+import { DISTRICTS } from '../../src/domain/geo';
+import { addDays, atLocal, localDate, toLocal } from '../../src/domain/time';
+import { DEFAULT_SETTINGS, type DataState } from '../../src/domain/state';
 
-const DEMO_RATE = 87.5;
+const SAMPLE_RATE = 87.5;
 
-export function buildDemoData(now: Date = new Date()): DataState {
+export function buildSampleData(now: Date = new Date()): DataState {
   const today = localDate(now);
   const iso = (date: string, h: number, m = 0) => atLocal(date, h, m).toISOString();
   const created = iso(addDays(today, -20), 10);
@@ -358,7 +360,7 @@ export function buildDemoData(now: Date = new Date()): DataState {
     deals,
     documents,
     drafts: [],
-    fx: { date: today, usdKgs: DEMO_RATE, source: 'демо-курс' },
-    settings: { ...DEFAULT_SETTINGS, agentName: 'Агент (демо)' },
+    fx: { date: today, usdKgs: SAMPLE_RATE, source: 'тестовый курс' },
+    settings: { ...DEFAULT_SETTINGS, agentName: 'Агент' },
   };
 }

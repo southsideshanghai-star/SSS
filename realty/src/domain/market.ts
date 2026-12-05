@@ -152,6 +152,7 @@ export function analyze(
       }
     }
     const priceUsd = toUsd(m.price, m.currency, fx);
+    if (!Number.isFinite(priceUsd)) return null; // другая валюта и курс не задан — сравнить нельзя
     return { item: m, duplicates: [], score: Math.max(0, Math.min(1, score + 0.1)), reasons, differences, ppm2Usd: priceUsd / m.areaTotal!, priceUsd };
   };
 
@@ -190,7 +191,8 @@ export function analyze(
   if (comps.length && subject.areaTotal) {
     const ppm = comps.map((c) => c.ppm2Usd);
     const med = median(ppm);
-    const subjPpm = subject.price && subject.currency ? toUsd(subject.price, subject.currency, fx) / subject.areaTotal : undefined;
+    const subjRaw = subject.price && subject.currency ? toUsd(subject.price, subject.currency, fx) / subject.areaTotal : undefined;
+    const subjPpm = subjRaw !== undefined && Number.isFinite(subjRaw) ? subjRaw : undefined;
     stats = {
       count: comps.length,
       minPriceUsd: Math.min(...comps.map((c) => c.priceUsd)),
@@ -242,7 +244,8 @@ export function analyze(
       if (subjComplex && d.complexName === subjComplex) reasons.push(`тот же ЖК`);
       if (d.districtId === subject.districtId) reasons.push('тот же район');
       return { deal: d, ppm2Usd: toUsd(d.price, d.currency, fx) / d.areaTotal!, reasons };
-    });
+    })
+    .filter((d) => Number.isFinite(d.ppm2Usd));
 
   return { date: today, comps, excluded, stats, sameComplexCount, confidence, confidenceText, explanation, toClarify, closedDeals, insufficient };
 }

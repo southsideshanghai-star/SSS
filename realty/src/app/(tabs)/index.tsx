@@ -8,9 +8,9 @@ import { dueStart, formatDateRu, hhmm, humanDay, localDate, toLocal } from '@/do
 import { propertyLabel } from '@/domain/nlp/parse';
 import { routeLinks } from '@/domain/geo';
 import { getData, useStore } from '@/store/store';
-import { Banner, Btn, C, Card, Chip, Empty, H1, H2, Row, Screen, T } from '@/ui/kit';
+import { Btn, C, Card, Chip, Empty, H1, H2, Row, Screen, T } from '@/ui/kit';
 import { ShowingLine, TaskRow } from '@/ui/rows';
-import { useHasDemo, useNow } from '@/ui/hooks';
+import { useNow } from '@/ui/hooks';
 import { openUrl } from '@/ui/actions';
 import { toast } from '@/ui/toast';
 
@@ -27,7 +27,6 @@ export default function Today() {
   const documents = useStore((s) => s.documents);
   const clients = useStore((s) => s.clients);
   const properties = useStore((s) => s.properties);
-  const hasDemo = useHasDemo();
   const today = localDate(now);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const view = useMemo(() => todayView(getData(), now), [tasks, showings, now]);
@@ -59,9 +58,6 @@ export default function Today() {
         <T sub>{DOW[local.dow]}, {formatDateRu(today)} · Бишкек</T>
         <H1>{actionCount ? `Требует внимания: ${actionCount}` : 'Сегодня всё под контролем'}</H1>
       </View>
-      {hasDemo ? (
-        <Banner tone="warn" text="Сейчас открыты демонстрационные клиенты и объекты Бишкека (помечены «демо»). Ваши реальные записи хранятся отдельно; демо можно убрать в настройках." />
-      ) : null}
 
       {next ? (
         <Card tone="primary" testID="next-showing">

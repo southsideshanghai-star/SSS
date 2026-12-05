@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/domain/search';
-import { buildDemoData } from '../src/domain/seed';
+import { buildSampleData } from './fixtures/sample';
 
 const now = new Date('2026-12-03T06:00:00Z');
-const s = buildDemoData(now);
+const s = buildSampleData(now);
 
 test('поиск: кому подходит двушка в Асанбае — находит Айжан', () => {
   const a = search(s, 'Кому подходит двушка в Асанбае до 85 тысяч?', now);

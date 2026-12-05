@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildDemoData } from '../src/domain/seed';
+import { buildSampleData } from './fixtures/sample';
 import { parseNote, resolvedId, type ParseResult } from '../src/domain/nlp/parse';
 import { findDue } from '../src/domain/nlp/dates';
 import { findAmounts, tokenize, dativeName } from '../src/domain/nlp/tokens';
@@ -24,10 +24,10 @@ const NOW = new Date('2026-12-03T06:00:00Z');
 const TODAY = '2026-12-03';
 const AIZHAN = 'С Айжан посмотрели двушку в Асанбае за 82 тысячи долларов. Квартира понравилась, но кухня маленькая. Ищет до 85 тысяч. Завтра после трёх напомни отправить ещё два варианта.';
 
-const ctxOf = (s: ReturnType<typeof buildDemoData>) => ({ now: NOW, clients: s.clients, properties: s.properties, requests: s.requests, showings: s.showings, tasks: s.tasks });
+const ctxOf = (s: ReturnType<typeof buildSampleData>) => ({ now: NOW, clients: s.clients, properties: s.properties, requests: s.requests, showings: s.showings, tasks: s.tasks });
 
 test('пример из задания: Айжан, Асанбай, 82 000 $, бюджет 85 000 $, задача завтра после 15:00', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const r = parseNote(AIZHAN, ctxOf(s));
   const client = r.mentions.find((m) => m.type === 'client')!;
   assert.equal(client.candidates.length, 2, 'две клиентки с именем Айжан — нужен выбор');
@@ -65,7 +65,7 @@ test('пример из задания: Айжан, Асанбай, 82 000 $, б
 });
 
 test('применение разбора: история, запрос, задача, следующий шаг, исходная расшифровка', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const r = parseNote(AIZHAN, ctxOf(s));
   const out = applyParse(s, r, NOW);
   const st = out.state;
@@ -86,7 +86,7 @@ test('применение разбора: история, запрос, зад�
 });
 
 test('выбор другой клиентки в одно касание меняет привязку всех фактов', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const r: ParseResult = parseNote(AIZHAN, ctxOf(s));
   const m = r.mentions.find((x) => x.type === 'client')!;
   m.selectedId = 'c-aizhan-m';
@@ -126,7 +126,7 @@ test('числа и суммы: слова, «тыс», «к», валюты', (
 });
 
 test('обещание агента создаёт задачу, «клиент думает» — только предложение', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const r1 = parseNote('Я обещал позвонить Нурлану в пятницу.', ctxOf(s));
   const t = r1.facts.find((f) => f.kind === 'task');
   assert.ok(t && t.kind === 'task');
@@ -139,7 +139,7 @@ test('обещание агента создаёт задачу, «клиент 
 });
 
 test('похожая задача уже есть — новая по умолчанию не создаётся', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const r = parseNote('Сегодня вечером перезвонить Чолпон, обещал подобрать однушку.', ctxOf(s));
   const t = r.facts.find((f) => f.kind === 'task');
   assert.ok(t && t.kind === 'task');
@@ -155,7 +155,7 @@ test('склонение имён в задачах', () => {
 });
 
 test('пересечение показов и запас на дорогу', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const start = new Date('2026-12-03T10:20:00Z'); // 16:20 по Бишкеку, пересекается с показом в 16:00
   const c = findConflicts(s.showings, start, new Date(start.getTime() + 30 * 60_000));
   assert.equal(c[0]?.kind, 'overlap');
@@ -166,7 +166,7 @@ test('пересечение показов и запас на дорогу', ()
 });
 
 test('итог показа «Думает» предлагает дату следующего контакта', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const st = setShowingOutcome(s, 's-bakyt-yesterday', 'thinking', 'Сравнивает с вариантом в Филармонии', NOW);
   const sug = st.tasks.find((t) => t.showingId === 's-bakyt-yesterday');
   assert.equal(sug?.status, 'suggested');
@@ -174,7 +174,7 @@ test('итог показа «Думает» предлагает дату сл�
 });
 
 test('экран «Сегодня»: просрочено, звонки, ближайший показ, показы без итога', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const v = todayView(s, NOW);
   assert.deepEqual(v.overdue.map((t) => t.id), ['t-nurlan-call']);
   assert.deepEqual(v.calls.map((t) => t.id), ['t-cholpon-call']);
@@ -191,7 +191,7 @@ test('быстрое добавление по имени или телефон�
 });
 
 test('прирост по накопительному счётчику: начальное значение, пропуск, снято, настоящий ноль', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const hk = s.listings.find((l) => l.id === 'lst-hk-asanbai')!;
   const days = listingDays(hk, s.snapshots, TODAY);
   assert.equal(days[0].kind, 'baseline');
@@ -233,7 +233,7 @@ test('импорт CSV из кабинета и распознавание те�
 });
 
 test('аналоги: дубли разных площадок объединены, исключение аналога пересчитывает медиану', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const p = s.properties.find((x) => x.id === 'p-asanbai-82')!;
   const cx = (id?: string) => s.complexes.find((c) => c.id === id)?.name;
   const r = analyze(p, s.market, s.closedDeals, s.fx, TODAY, new Set(), 5, cx);
@@ -251,7 +251,7 @@ test('аналоги: дубли разных площадок объедине�
 });
 
 test('мало данных — прямо об этом сказано', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const house = s.properties.find((x) => x.id === 'p-kokzhar-house')!;
   const r = analyze(house, s.market, s.closedDeals, s.fx, TODAY);
   assert.equal(r.insufficient, true);
@@ -260,7 +260,7 @@ test('мало данных — прямо об этом сказано', () => 
 });
 
 test('ежедневный отчёт отвечает на три вопроса', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const rep = buildDailyReport(s, TODAY);
   const a = rep.items.find((i) => i.listing.id === 'lst-hk-asanbai')!;
   assert.equal(a.title, 'Асанбай · 2-комн. · House.kg');
@@ -274,7 +274,7 @@ test('ежедневный отчёт отвечает на три вопрос�
 });
 
 test('черновик объявления только из полей карточки, без штампов', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const p = s.properties.find((x) => x.id === 'p-asanbai-82')!;
   const t = listingDraft(p, 'house_kg', s.settings, 'Пример-Асанбай');
   assert.match(t.split('\n')[0], /^2-комн\. квартира, 64 м², Асанбай — 82\s000 \$/);
@@ -286,7 +286,7 @@ test('черновик объявления только из полей кар�
 });
 
 test('сообщение после показа опирается на отзыв', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const r = parseNote(AIZHAN, ctxOf(s));
   const st = applyParse(s, r, NOW).state;
   const client = st.clients.find((c) => c.id === 'c-aizhan-t')!;
@@ -296,7 +296,7 @@ test('сообщение после показа опирается на отз�
 });
 
 test('поиск обычным языком', () => {
-  const s0 = buildDemoData(NOW);
+  const s0 = buildSampleData(NOW);
   const s = applyParse(s0, parseNote(AIZHAN, ctxOf(s0)), NOW).state;
   const a = search(s, 'Кому нужна двушка до 85 тысяч в Асанбае?', NOW);
   assert.equal(a.intent, 'clients_for');
@@ -330,7 +330,7 @@ test('время Бишкека не зависит от часового поя
 });
 
 test('назначение показа добавляет связь и событие в историю', () => {
-  const s = buildDemoData(NOW);
+  const s = buildSampleData(NOW);
   const { state, showing } = scheduleShowing(s, { clientId: 'c-cholpon', propertyId: 'p-12mkr', startsAt: new Date('2026-12-04T05:00:00Z'), durationMin: 30 }, NOW);
   assert.ok(state.links.some((l) => l.clientId === 'c-cholpon' && l.propertyId === 'p-12mkr'));
   assert.ok(state.interactions.some((i) => i.showingId === showing.id));

@@ -8,9 +8,11 @@ import { ToastHost } from '@/ui/toast';
 import { ConfirmHost } from '@/ui/confirm';
 import { useFxRefresh } from '@/services/fx';
 import { ReminderHost } from '@/components/ReminderHost';
+import { Onboarding } from '@/components/Onboarding';
 
 export default function RootLayout() {
   const hydrated = useStore((s) => s.hydrated);
+  const onboarded = useStore((s) => !!s.settings.onboarded);
   useFxRefresh(hydrated);
   return (
     <SafeAreaProvider>
@@ -19,6 +21,8 @@ export default function RootLayout() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: C.bg }}>
           <ActivityIndicator color={C.primary} />
         </View>
+      ) : !onboarded ? (
+        <Onboarding />
       ) : (
         <Stack
           screenOptions={{
@@ -52,7 +56,7 @@ export default function RootLayout() {
           <Stack.Screen name="settings" options={{ title: 'Настройки' }} />
         </Stack>
       )}
-      {hydrated ? <ReminderHost /> : null}
+      {hydrated && onboarded ? <ReminderHost /> : null}
       <ToastHost />
       <ConfirmHost />
     </SafeAreaProvider>
