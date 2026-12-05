@@ -1,3 +1,5 @@
+Общие правила для всех агентов — ветки, проверки, правила продукта — в `../AGENTS.md`. Здесь — особенности Expo.
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data
@@ -15,13 +17,15 @@ Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
 ```bash
 npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
 npx expo start              # start the dev server
-npx expo lint               # lint
+npm run lint                # lint (ESLint с правилами Expo и React Compiler)
 npx tsc --noEmit            # typecheck
 npx expo-doctor             # diagnose dependency and config issues
 npx expo install --fix      # fix incompatible package versions
 ```
 
-Run lint and typecheck before declaring any task done.
+Run lint and typecheck before declaring any task done (full list of checks: `../AGENTS.md`).
+
+If `npx expo install` cannot reach the Expo API (restricted network), take the SDK-compatible version from `node_modules/expo/bundledNativeModules.json` and install it with `npm i <package>@<version>`.
 
 ## Navigation & Routing
 

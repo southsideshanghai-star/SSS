@@ -25,6 +25,10 @@ const ok = (name) => {
   const shot = (n) => page.screenshot({ path: path.join(OUT, `${n}.png`) });
   const tid = (id) => page.getByTestId(id);
 
+  // 10:00 по Бишкеку сегодняшнего дня: показ «сегодня 19:00» всегда в будущем, в какое бы время ни шла проверка.
+  // Таймеры при этом идут как обычно.
+  const bishkekToday = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  await page.clock.setFixedTime(new Date(`${bishkekToday}T04:00:00Z`));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await tid('today-screen').waitFor();
   await shot('01-today');

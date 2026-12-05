@@ -17,7 +17,7 @@ insert into public.voice_notes (id, kind, transcript) values ('v1', 'dictation',
 insert into public.deals (id, property_id, deal_date) values ('d1', 'p1', '2026-12-15');
 insert into public.deal_documents (id, deal_id, title, status) values ('doc1', 'd1', 'Справка об обременениях', 'needs_check');
 select 'lat/lng из location: ' || lat || ', ' || lng from public.properties where id = 'p1';
-select 'поиск «кухня» у A: ' || coalesce(string_agg(source_table || ':' || source_id, ','), 'нет') from public.search_chunks_text('Что Айжан сказала про кухню?');
+select 'поиск «кухня» у A: ' || coalesce(string_agg(source_table || ':' || source_id, ',' order by source_table, source_id), 'нет') from public.search_chunks_text('Что Айжан сказала про кухню?');
 
 -- ограничения
 do $$ begin
