@@ -6,7 +6,6 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { applyParse } from '@/domain/apply';
-import { districtsOfCity } from '@/domain/geo';
 import { formatMoney } from '@/domain/money';
 import { applyContextHints } from '@/domain/nlp/hints';
 import { parseNote, propertyLabel, resolvedId, type Mention, type ParseResult, type ParsedFact } from '@/domain/nlp/parse';
@@ -15,7 +14,8 @@ import { capitalize } from '@/domain/nlp/tokens';
 import { clientTitle, quickClient } from '@/domain/ops';
 import { addDays, atLocal, dueText, localDate, toLocal } from '@/domain/time';
 import type { Currency, Due, VoiceNote } from '@/domain/types';
-import { callFunction, callFunctionForm, isServerConfigured } from '@/services/server';
+import { callFunctionForm, isServerConfigured } from '@/services/server';
+import { parseOnServer } from '@/services/parse';
 import { useSpeech } from '@/services/speech';
 import { getData, useStore } from '@/store/store';
 import { Banner, Btn, C, Card, Chip, Field, H2, Row, Screen, Segmented, T } from '@/ui/kit';
@@ -25,7 +25,7 @@ type Stage = 'input' | 'review' | 'done';
 type Kind = VoiceNote['kind'];
 
 export default function VoiceScreen() {
-  const params = useLocalSearchParams<{ clientId?: string; propertyId?: string; kind?: Kind }>();
+  const params = useLocalSearchParams<{ clientId?: string; propertyId?: string; kind?: Kind; text?: string }>();
   const update = useStore((s) => s.update);
   const clients = useStore((s) => s.clients);
   const properties = useStore((s) => s.properties);
@@ -33,7 +33,7 @@ export default function VoiceScreen() {
   const hintProperty = properties.find((p) => p.id === params.propertyId);
   const speech = useSpeech();
   const [kind, setKind] = useState<Kind>(params.kind ?? 'dictation');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(params.text ?? '');
   const [consent, setConsent] = useState(false);
   const [audio, setAudio] = useState<{ name: string; uri: string; file?: Blob } | null>(null);
   const [audioPath, setAudioPath] = useState<string>();
@@ -51,22 +51,8 @@ export default function VoiceScreen() {
     const now = new Date();
     let r: ParseResult | null = null;
     if (isServerConfigured()) {
-      try {
-        r = await callFunction<ParseResult>('parse-note', {
-          transcript,
-          now: now.toISOString(),
-          context: {
-            clients: s.clients.map((c) => ({ id: c.id, name: c.name, gender: c.gender })),
-            properties: s.properties.map((p) => ({ id: p.id, label: propertyLabel(p), districtId: p.districtId, rooms: p.rooms, price: p.price, currency: p.currency })),
-            openShowings: s.showings.filter((x) => x.status === 'planned').map((x) => ({ id: x.id, clientId: x.clientId, propertyId: x.propertyId, startsAt: x.startsAt })),
-            openTasks: s.tasks.filter((t) => t.status === 'open').map((t) => ({ id: t.id, title: t.title, clientId: t.clientId })),
-            districts: districtsOfCity(s.settings.cityId).map((d) => ({ id: d.id, name: d.name })),
-          },
-        });
-        if (!r?.facts) r = null;
-      } catch {
-        toast('Сервер разбора недоступен — разобрал на телефоне');
-      }
+      r = await parseOnServer(transcript, s, now);
+      if (!r) toast('Сервер разбора недоступен — разобрал на телефоне');
     }
     if (!r) r = parseNote(transcript, { now, clients: s.clients, properties: s.properties, requests: s.requests, showings: s.showings, tasks: s.tasks });
     r = applyContextHints(r, {
@@ -132,7 +118,7 @@ export default function VoiceScreen() {
           ))}
           <T small faint>Исходная расшифровка сохранена в истории.</T>
         </Card>
-        <Btn testID="voice-go-today" title="На экран «Сегодня»" onPress={() => router.dismissTo('/')} />
+        <Btn testID="voice-go-today" title="На экран «Сегодня»" onPress={() => router.dismissTo('/today')} />
         {saved.clientIds.map((id) => {
           const c = clients.find((x) => x.id === id);
           return c ? <Btn key={id} kind="secondary" title={`Карточка: ${clientTitle(c)}`} onPress={() => router.replace(`/client/${id}`)} /> : null;

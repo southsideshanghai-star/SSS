@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C } from '@/ui/kit';
@@ -8,9 +8,11 @@ function Icon({ glyph, focused }: { glyph: string; focused: boolean }) {
   return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.55 }}>{glyph}</Text>;
 }
 
-/** Кнопка микрофона доступна из каждого раздела. */
+/** Кнопка голосовой заметки — в разделах; у ассистента свой микрофон в строке ввода. */
 function MicButton() {
   const insets = useSafeAreaInsets();
+  const path = usePathname();
+  if (path === '/') return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', right: 16, bottom: 64 + insets.bottom, zIndex: 50 }}>
       <Pressable
@@ -51,7 +53,8 @@ export default function TabsLayout() {
           sceneStyle: { backgroundColor: C.bg },
         }}
       >
-        <Tabs.Screen name="index" options={{ title: 'Сегодня', tabBarIcon: ({ focused }) => <Icon glyph="☀️" focused={focused} /> }} />
+        <Tabs.Screen name="index" options={{ title: 'Ассистент', headerShown: false, tabBarIcon: ({ focused }) => <Icon glyph="💬" focused={focused} /> }} />
+        <Tabs.Screen name="today" options={{ title: 'Сегодня', tabBarIcon: ({ focused }) => <Icon glyph="☀️" focused={focused} /> }} />
         <Tabs.Screen name="clients" options={{ title: 'Клиенты', tabBarIcon: ({ focused }) => <Icon glyph="👥" focused={focused} /> }} />
         <Tabs.Screen name="map" options={{ title: 'Карта', headerShown: false, tabBarIcon: ({ focused }) => <Icon glyph="🗺️" focused={focused} /> }} />
         <Tabs.Screen name="objects" options={{ title: 'Объекты', tabBarIcon: ({ focused }) => <Icon glyph="🏠" focused={focused} /> }} />

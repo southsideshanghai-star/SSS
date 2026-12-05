@@ -1,6 +1,6 @@
 // Сквозная проверка основного сценария в браузере телефона (Chromium, 390×844), с чистой установки:
 // знакомство и курс → клиент → объект с точкой на карте → показ → голосовая заметка → проверка разбора →
-// задача на экране «Сегодня». Запуск: node e2e/main-scenario.cjs http://localhost:8081 <папка для скриншотов>
+// задача на экране «Сегодня» → разговор с ассистентом (план, новый клиент, подбор, задача, показ, поиск). Запуск: node e2e/main-scenario.cjs http://localhost:8081 <папка для скриншотов>
 const { chromium } = require('playwright');
 const path = require('path');
 
@@ -41,9 +41,10 @@ const ok = (name) => {
   await tid('onb-rate').getByText(/87,45 сом · введён вручную/).waitFor();
   await shot('00-onboarding');
   await tid('onb-start').click();
-  await tid('today-screen').waitFor();
-  await shot('01-today-empty');
-  ok('Первый запуск: знакомство, курс введён вручную с датой, база пустая');
+  await tid('assistant-greeting').getByText(/, Алина!/).waitFor();
+  await tid('assistant-greeting').getByText(/База пока пустая/).waitFor();
+  await shot('01-assistant-empty');
+  ok('Первый запуск: знакомство, курс введён вручную с датой; ассистент здоровается по имени, база пустая');
 
   // 1. Клиент: быстрое добавление по имени
   await page.getByRole('tab', { name: /Клиенты/ }).click();
@@ -148,6 +149,61 @@ const ok = (name) => {
   await tid('reminders-card').scrollIntoViewIfNeeded();
   await shot('11-reminders');
   ok('Напоминание о задаче запланировано на завтра 15:00 (начало окна «после трёх»)');
+
+  // 8. Ассистент: обычные фразы → ответы по базе и карточки на подтверждение
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  await tid('assistant-screen').waitFor();
+  const lastReply = () => page.getByTestId('assistant-reply').last();
+  const ask = async (q) => {
+    const n = await page.getByTestId('assistant-reply').count();
+    await tid('assistant-input').fill(q);
+    await tid('assistant-send').click();
+    await page.getByTestId('assistant-reply').nth(n).waitFor();
+    return lastReply();
+  };
+
+  let r = await ask('Что завтра?');
+  await r.getByText('Отправить Динаре ещё два варианта').first().waitFor();
+  await r.getByText(/завтра после 15:00/).first().waitFor();
+  ok('Ассистент: «Что завтра?» — задача из голосовой заметки в плане на завтра');
+
+  r = await ask('Новый клиент Бермет Касымова 0700 111 222, ищет двушку в Тунгуче до 80 тысяч долларов');
+  await r.getByTestId('proposal-new-client').getByText('Новый клиент: Бермет Касымова').waitFor();
+  for (const k of ['budget', 'request_prefs']) await r.getByTestId(`proposal-fact-${k}`).waitFor();
+  await shot('12-assistant-new-client');
+  await r.getByTestId('proposal-save').click();
+  await r.getByTestId('proposal-saved').getByText(/Клиент добавлен: Бермет Касымова, \+996 700 111 222/).waitFor();
+  ok('Ассистент: новый клиент с запросом — сохранён только после подтверждения');
+
+  r = await ask('Подбери варианты для Бермет');
+  await r.getByText(/Бермет Касымова\. Запрос: Купить · 2-комн\. · Тунгуч · до 80\s000\s\$/).waitFor();
+  await r.getByTestId('assistant-item').getByText(/Тунгуч/).first().waitFor();
+  ok('Ассистент: подбор по запросу — объект в Тунгуче за 76 000 $ подходит');
+
+  r = await ask('Напомни завтра в 11 позвонить Бермет');
+  await r.getByTestId('proposal-fact-task').getByText(/Позвонить Бермет — завтра в 11:00/).waitFor();
+  await r.getByTestId('proposal-save').click();
+  await r.getByTestId('proposal-saved').waitFor();
+  ok('Ассистент: задача «завтра в 11» — точное время, сохранена после подтверждения');
+
+  r = await ask('Назначь показ Бермет завтра в 12:00 в Тунгуче');
+  await r.getByTestId('proposal-showing').waitFor();
+  const conflict = await r.getByText(/Пересекается|Мало времени на дорогу/).count();
+  if (conflict) throw new Error('Неожиданное пересечение показов');
+  await r.getByTestId('proposal-save').click();
+  await r.getByTestId('proposal-saved').getByText(/Показ назначен: завтра, 12:00 · Бермет Касымова/).waitFor();
+  await shot('13-assistant-showing');
+  ok('Ассистент: показ на завтра 12:00 — клиент и объект определены, пересечений нет');
+
+  r = await ask('Назначь показ Динаре завтра в 12:20 в Тунгуче');
+  await r.getByText(/Пересекается с показом 12:00–12:40 · Бермет Касымова/).waitFor();
+  await r.getByTestId('proposal-cancel').click();
+  ok('Ассистент: второй показ на то же время — предупреждение о пересечении, агент отменил');
+
+  r = await ask('Что Динара сказала про шум?');
+  await r.getByTestId('assistant-item').getByText(/шумно со стороны дороги/).first().waitFor();
+  await shot('14-assistant-search');
+  ok('Ассистент: вопрос — ответ из истории клиента со ссылкой на источник');
 
   if (errors.length) throw new Error('Ошибки страницы: ' + errors.join('; '));
   await browser.close();

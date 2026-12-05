@@ -9,6 +9,7 @@ const BASE = process.argv[2] || 'http://localhost:8081';
 const OUT = process.argv[3] || path.join(__dirname, 'screens');
 
 const ROUTES = [
+  ['today', '/today', 'Ближайший показ'],
   ['report', '/report', 'Что сделать сегодня'],
   ['listing', '/listing/lst-hk-asanbai', 'История по дням'],
   ['listing-removed', '/listing/lst-ll-vostok', 'объявление снято'],
@@ -59,7 +60,7 @@ const ROUTES = [
   page.on('dialog', (d) => d.accept());
   await page.clock.setFixedTime(fixedNow);
   await page.goto(BASE, { waitUntil: 'networkidle' });
-  await page.getByTestId('today-screen').waitFor();
+  await page.getByTestId('assistant-screen').waitFor();
   let failed = 0;
   for (const [name, route, text] of ROUTES) {
     await page.goto(BASE + route, { waitUntil: 'networkidle' });
@@ -88,6 +89,38 @@ const ROUTES = [
     console.log('✗ search: на вопрос без данных ответ', noData);
   }
   await page.screenshot({ path: path.join(OUT, 'screen-search.png') });
+  // ассистент на заполненной базе: план дня, однофамилицы, черновик объявления
+  await page.goto(BASE, { waitUntil: 'networkidle' });
+  const ask = async (q) => {
+    const n = await page.getByTestId('assistant-reply').count();
+    await page.getByTestId('assistant-input').fill(q);
+    await page.getByTestId('assistant-send').click();
+    await page.getByTestId('assistant-reply').nth(n).waitFor();
+    return page.getByTestId('assistant-reply').last();
+  };
+  const check = async (name, fn) => {
+    try {
+      await fn();
+      console.log('✓', name);
+    } catch (e) {
+      failed++;
+      console.log('✗', name, '—', e.message.split('\n')[0]);
+    }
+  };
+  await check('assistant: план на сегодня с показом', async () => {
+    const r = await ask('Что у меня сегодня?');
+    await r.getByText(/16:00 — показ · Айжан Токтосунова/).waitFor({ timeout: 5000 });
+  });
+  await check('assistant: однофамилицы — второй кандидат одним касанием', async () => {
+    const r = await ask('Подбери варианты для Айжан');
+    await r.getByText('Подбери варианты для Айжан (Айжан Мамбетова)').click({ timeout: 5000 });
+    await page.getByTestId('assistant-reply').last().getByText(/^Айжан Мамбетова\./).waitFor({ timeout: 5000 });
+  });
+  await check('assistant: черновик объявления из карточки', async () => {
+    const r = await ask('Напиши объявление для двушки в Асанбае за 82 тысячи');
+    await r.getByTestId('proposal-text').waitFor({ timeout: 5000 });
+  });
+  await page.screenshot({ path: path.join(OUT, 'screen-assistant.png') });
   // сравнение: исключение аналога пересчитывает оценку
   await page.goto(BASE + '/compare/p-asanbai-82', { waitUntil: 'networkidle' });
   const before = await page.getByTestId('cma-summary').innerText();
