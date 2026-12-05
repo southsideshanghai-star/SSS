@@ -401,7 +401,10 @@ function scheduleReply(input: string, s: DataState, now: Date): AssistantReply {
       : null;
   const query = [cm?.selected ? `clientId=${cm.selected}` : '', props.length === 1 ? `propertyId=${props[0].id}` : ''].filter(Boolean).join('&');
   const manual = { label: 'Назначить на экране показа', href: `/showing/new${query ? `?${query}` : ''}` };
-  if (!cm) return reply('schedule', 'Кому назначить показ? Назовите клиента, например: «Назначь показ Нурлану завтра в 15:00».', { links: [manual] });
+  if (!cm) {
+    const name = namedButMissing(input);
+    return name ? notFound('schedule', name) : reply('schedule', 'Кому назначить показ? Назовите клиента, например: «Назначь показ Нурлану завтра в 15:00».', { links: [manual] });
+  }
   if (!startsAt) return reply('schedule', 'На какое время? Например: «завтра в 15:00» или «в пятницу в 11».', { links: [manual] });
   if (startsAt.getTime() < now.getTime()) return reply('schedule', `Время ${hhmm(startsAt)} сегодня уже прошло. Назовите другое.`, { links: [manual] });
   return reply('schedule', `Показ ${humanDay(localDate(startsAt), localDate(now))} в ${hhmm(startsAt)}, ${DURATION_MIN} мин. ${props.length ? '' : 'Объект не понял — выберите в карточке или назовите район.'}`.trim(), {
@@ -429,9 +432,25 @@ export function showingWarnings(s: DataState, p: Extract<Proposal, { kind: 'show
   });
 }
 
+/** Во фразе есть имя (слово с заглавной не в начале), но такого клиента в базе нет. */
+function namedButMissing(input: string): string | undefined {
+  return input.trim().split(/\s+/).slice(1).find((w) => /^[А-ЯЁӨҮҢ][а-яёөүң-]+$/.test(w.replace(/[.,!?;:]+$/, '')))?.replace(/[.,!?;:]+$/, '');
+}
+
+function notFound(intent: Intent, name: string): AssistantReply {
+  // имя может прозвучать в косвенном падеже («Нурлану»), поэтому в заготовку его не подставляем
+  return reply(intent, `В базе нет клиента, похожего на «${name}». Назовите имя как в карточке или добавьте: «Новый клиент …».`, {
+    suggestions: ['Новый клиент …'],
+    links: [{ label: 'Клиенты', href: '/clients' }],
+  });
+}
+
 function pickClient(input: string, s: DataState, now: Date, intent: Intent, ask: string): { client?: Client; reply?: AssistantReply; others?: Option[] } {
   const cm = clientMention(input, s, now);
-  if (!cm) return { reply: reply(intent, ask) };
+  if (!cm) {
+    const name = namedButMissing(input);
+    return { reply: name ? notFound(intent, name) : reply(intent, ask) };
+  }
   if (!cm.selected) {
     return {
       reply: reply(intent, `Какой клиент: ${cm.options.map((o) => o.label).join(' или ')}?`, {

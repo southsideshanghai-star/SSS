@@ -185,3 +185,12 @@ test('ассистент: поиск объекта по району и ком�
   assert.ok(findProperties('двушка в Асанбае', s).every((p) => p.districtId === 'asanbai' && (!p.rooms || p.rooms === 2)));
   assert.deepEqual(findProperties('квартира на Марсе', s), []);
 });
+
+test('ассистент: названный клиент, которого нет в базе, — так и говорит и предлагает добавить', () => {
+  const s = { ...emptyState(NO_RATE) };
+  const r = understand('Подбери варианты для Чолпон', s, NOW);
+  assert.equal(r.text, 'В базе нет клиента, похожего на «Чолпон». Назовите имя как в карточке или добавьте: «Новый клиент …».');
+  assert.deepEqual(r.suggestions, ['Новый клиент …']);
+  assert.match(understand('Назначь показ Нурлану завтра в 15:00', s, NOW).text, /^В базе нет клиента, похожего на «Нурлану»/);
+  assert.match(understand('Подбери варианты', s, NOW).text, /^Для кого подобрать\?/);
+});
