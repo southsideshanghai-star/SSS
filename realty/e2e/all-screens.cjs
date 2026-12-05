@@ -38,6 +38,9 @@ const ROUTES = [
   const errors = [];
   page.on('pageerror', (e) => errors.push(`${page.url()}: ${e.message}`));
   page.on('dialog', (d) => d.accept());
+  // 10:00 по Бишкеку сегодняшнего дня: демо-показ «сегодня 16:00» ещё впереди, в какое бы время ни шла проверка
+  const bishkekToday = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+  await page.clock.setFixedTime(new Date(`${bishkekToday}T04:00:00Z`));
   await page.goto(BASE, { waitUntil: 'networkidle' });
   await page.getByTestId('today-screen').waitFor();
   let failed = 0;
