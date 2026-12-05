@@ -46,7 +46,7 @@ const boot = `<script>
 (function(){
   var base = new URL('.', location.href).href;
   window.__ART_BASE__ = base;
-  // приложение строит маршруты от корня: показываем экран «Сегодня», а не адрес файла страницы
+  // приложение строит маршруты от корня: открываем главный экран, а не адрес файла страницы
   try { if (location.pathname !== '/') history.replaceState(null, '', '/' + location.hash); } catch (e) { window.__ART_NO_HISTORY__ = true; }
   ${JSON.stringify(scripts)}.forEach(function (src) { var s = document.createElement('script'); s.src = base + src; s.async = false; document.body.appendChild(s); });
 })();
