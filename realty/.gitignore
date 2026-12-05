@@ -46,3 +46,6 @@ example
 src/components/map/leafletAssets.ts
 dist-artifact/
 e2e/screens/
+
+# создаётся при «deno check» серверных функций; версии фиксирует Supabase при развёртывании
+deno.lock
