@@ -1,0 +1,92 @@
+# Автоматическая проверка приложения «Ассистент агента недвижимости» (папка realty/)
+# для каждого изменения — от любого агента или человека. Те же команды описаны в AGENTS.md.
+name: realty — проверки
+
+on:
+  push:
+    paths: ['realty/**', '.github/workflows/realty.yml']
+  pull_request:
+    paths: ['realty/**', '.github/workflows/realty.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: realty-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: realty
+
+jobs:
+  app:
+    name: Приложение — типы, ESLint, тесты, сценарий в браузере
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: realty/package-lock.json
+      - run: npm ci
+      - name: Типы TypeScript
+        run: npm run typecheck
+      - name: ESLint
+        run: npm run lint
+      - name: Модульные тесты
+        run: npm test
+      - name: Веб-сборка
+        run: npx expo export --platform web --output-dir dist
+      - name: Браузер для сквозных проверок
+        run: |
+          npm install --no-save playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Сквозные проверки — основной сценарий и все экраны
+        run: |
+          npx -y serve@14 -s dist -l 8081 > /dev/null 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8081 > /dev/null && break; sleep 1; done
+          npm run e2e
+      - name: Скриншоты сквозных проверок
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screens
+          path: realty/e2e/screens
+          if-no-files-found: ignore
+
+  server:
+    name: Сервер — схема базы, права доступа, серверные функции
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: realty/package-lock.json
+      - run: npm ci
+      - name: Клиент PostgreSQL
+        run: command -v psql || (sudo apt-get update && sudo apt-get install -y postgresql-client)
+      - name: Схема, права доступа (RLS), хранилище, синхронизация
+        run: supabase/tests/run.sh
+        env:
+          PGURL: postgres://postgres:postgres@localhost:5432/postgres
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Типы серверных функций
+        working-directory: realty/supabase/functions
+        run: deno check --node-modules-dir=none */index.ts
