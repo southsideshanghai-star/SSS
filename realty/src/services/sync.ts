@@ -3,9 +3,12 @@
 // «Загрузить с сервера» — реальные данные телефона заменяются данными с сервера.
 // Все запросы идут от имени вошедшего агента и ограничены RLS.
 import { fromRow, planPush, SYNC_TABLES, type SyncKey } from '@/domain/sync';
+import { photoContentType, preparePropertyPhotos, restoreLocalPhotos } from '@/domain/photoSync';
 import type { DataState } from '@/domain/state';
+import type { Property } from '@/domain/types';
 import { useStore } from '@/store/store';
-import { currentUserId, supabase } from './server';
+import { readLocalPhoto } from './photoStore';
+import { supabase } from './server';
 import { COLUMNS } from './syncColumns';
 
 export interface SyncReport {
@@ -16,11 +19,40 @@ export interface SyncReport {
 
 const BATCH = 500;
 
-export async function pushToServer(): Promise<SyncReport> {
+let syncing = false;
+
+async function runSync<T>(operation: () => Promise<T>): Promise<T> {
+  if (syncing) throw new Error('Синхронизация уже выполняется');
+  syncing = true;
+  try {
+    return await operation();
+  } finally {
+    syncing = false;
+  }
+}
+
+export function pushToServer(): Promise<SyncReport> {
+  return runSync(push);
+}
+
+export function pullFromServer(): Promise<number> {
+  return runSync(pull);
+}
+
+async function push(): Promise<SyncReport> {
   const sb = supabase();
-  const uid = await currentUserId();
+  const uid = (await sb?.auth.getSession())?.data.session?.user.id;
   if (!sb || !uid) throw new Error('Войдите в аккаунт в настройках');
-  const plan = planPush(useStore.getState(), uid, COLUMNS);
+  const snapshot = useStore.getState();
+  // Resolve all photos before changing any database rows or removing records.
+  const properties = await preparePropertyPhotos(snapshot.properties, uid, async (path, uri) => {
+    const body = await readLocalPhoto(uri);
+    if (body.byteLength > 20 * 1024 * 1024) throw new Error('Фото превышает 20 МБ');
+    const contentType = photoContentType(new Uint8Array(body));
+    const { error } = await sb.storage.from('photos').upload(path, body, { contentType, upsert: true });
+    if (error) throw error;
+  });
+  const plan = planPush({ ...snapshot, properties }, uid, COLUMNS);
   let sent = 0;
   for (const t of plan.rows) {
     for (let i = 0; i < t.rows.length; i += BATCH) {
@@ -45,9 +77,9 @@ export async function pushToServer(): Promise<SyncReport> {
   return { sent, deleted, skipped: plan.skipped };
 }
 
-export async function pullFromServer(): Promise<number> {
+async function pull(): Promise<number> {
   const sb = supabase();
-  const uid = await currentUserId();
+  const uid = (await sb?.auth.getSession())?.data.session?.user.id;
   if (!sb || !uid) throw new Error('Войдите в аккаунт в настройках');
   const loaded: Partial<Record<SyncKey, Record<string, unknown>[]>> = {};
   let total = 0;
@@ -62,12 +94,21 @@ export async function pullFromServer(): Promise<number> {
     loaded[t.key] = rows;
     total += rows.length;
   }
+  const activeUser = (await sb.auth.getSession()).data.session?.user.id;
+  if (activeUser !== uid || sb !== supabase()) throw new Error('Аккаунт или сервер изменился во время синхронизации');
   useStore.getState().update((s) => {
     const next = { ...s } as DataState;
     for (const t of SYNC_TABLES) {
+      if (t.key === 'properties') continue;
       const demo = (s[t.key] as unknown as { isDemo?: boolean }[]).filter((r) => r.isDemo);
       (next as unknown as Record<string, unknown[]>)[t.key] = [...demo, ...(loaded[t.key] ?? [])];
     }
+    const local = new Map(s.properties.map((property) => [property.id, property]));
+    const remote = (loaded.properties ?? []) as unknown as Property[];
+    next.properties = [
+      ...s.properties.filter((property) => property.isDemo),
+      ...remote.filter((property) => !property.isDemo).map((property) => restoreLocalPhotos(property, local.get(property.id), uid)),
+    ];
     return next;
   });
   return total;

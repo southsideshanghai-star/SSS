@@ -14,6 +14,13 @@ const psql = (sql: string) => execFileSync('psql', [PGURL, '-v', 'ON_ERROR_STOP=
 
 const demo = buildDemoData(new Date('2026-12-03T06:00:00Z'));
 const real = Object.fromEntries(Object.entries(demo).map(([k, v]) => [k, Array.isArray(v) ? v.map((r) => ({ ...r, isDemo: false })) : v])) as typeof demo;
+real.properties[0].photos = [{
+  id: 'photo-1',
+  originalUri: `supabase-photo://${UID}/${real.properties[0].id}/photo-1/original/p.jpg`,
+  editedUri: `supabase-photo://${UID}/${real.properties[0].id}/photo-1/edited/p.jpg`,
+  edits: { rotate: 90, brightness: 1, contrast: 1, sharpen: 0 },
+  isCover: true,
+}];
 const plan = planPush(real, UID, COLUMNS);
 assert.equal(plan.skipped.length, 0, JSON.stringify(plan.skipped));
 

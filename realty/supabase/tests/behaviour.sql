@@ -76,3 +76,16 @@ select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b
 select 'B видит записи звонков A: ' || count(*) from storage.objects;
 reset role;
 select 'бакеты закрыты: ' || string_agg(id || '=' || public::text, ', ' order by id) from storage.buckets;
+
+-- Оригиналы и версии фото доступны только владельцу папки.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000a', false);
+insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0000-0000-00000000000a/property/photo/original/p.jpg');
+select 'A видит собственные фото: ' || count(*) from storage.objects where bucket_id = 'photos';
+select set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000b', false);
+select 'B видит фото A: ' || count(*) from storage.objects where bucket_id = 'photos';
+do $$ begin
+  insert into storage.objects (bucket_id, name) values ('photos', '00000000-0000-0000-0000-00000000000a/property/photo/edited/p.jpg');
+  raise notice 'FAIL: загрузка фото в чужую папку';
+exception when insufficient_privilege then raise notice 'OK: фото в чужую папку не загрузить'; end $$;
+reset role;
