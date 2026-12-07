@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Перепланировка 2E, вариант 2</title>
+<meta name="description" content="Вариант 2: кухня-гостиная как была, спальня 25,3 м² делится на две комнаты. 3D-модель, план и площади.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Перепланировка квартиры 2E">
+<meta property="og:description" content="Вариант 2: кухня-гостиная как была, спальня 25,3 м² делится на две комнаты. 3D-модель, план и площади.">
+<meta property="og:image" content="https://southsideshanghai-star.github.io/SSS/kvartira/preview-2.jpg">
+<meta property="og:url" content="https://southsideshanghai-star.github.io/SSS/kvartira/variant-2.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday: a family planning their own flat; plain, precise, calm
+   IDEA an architect's presentation board: the white maquette on top, the drawn plan and the room schedule under it
+   PICTURE the live 3D model of flat 2E, before / after, marked in the owner's own pen colours: green new wall, red demolition, blue doors
+   COLOUR white paper and ink; the plan's yellow for floors and the active switch; green, red, blue only for the changes
+   TYPE Archivo 800 for titles, Archivo for text
+   LAYOUT title row with the before/after switch; model full width; controls strip; plan left, schedule and notes right; phone: stacked */
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#17191e;--mute:#5c616a;--line:#e3e1dc;--scene:#ebe8e1;--room:#fbe7a3;--tile:#f4d466;--corr:#efeeea;--wallp:#8d8a84;--yel:#f3c623;--grn:#17b26a;--red:#e5322d;--blu:#2f5bea}
+@media(prefers-color-scheme:dark){:root{--bg:#121417;--ink:#ebeae6;--mute:#a3a7ae;--line:#2d3138;--scene:#1c1f24;--room:#4a3f17;--tile:#5b4c18;--corr:#23262c;--wallp:#8d8a84}}
+:root[data-theme=light]{--bg:#ffffff;--ink:#17191e;--mute:#5c616a;--line:#e3e1dc;--scene:#ebe8e1;--room:#fbe7a3;--tile:#f4d466;--corr:#efeeea;--wallp:#8d8a84;--yel:#f3c623;--grn:#17b26a;--red:#e5322d;--blu:#2f5bea}
+:root[data-theme=dark]{--bg:#121417;--ink:#ebeae6;--mute:#a3a7ae;--line:#2d3138;--scene:#1c1f24;--room:#4a3f17;--tile:#5b4c18;--corr:#23262c;--wallp:#8d8a84}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 24px;padding-bottom:18px}
+h1{font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.vars{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.vars a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.vars a[aria-current=page]{background:var(--yel);border-color:var(--yel);color:#17191e}
+.top p{margin:8px 0 0;color:var(--mute);max-width:66ch}
+.top a{color:var(--ink);font-weight:600;text-underline-offset:3px}
+.seg{display:inline-flex;border:1.5px solid var(--ink);border-radius:999px;padding:3px;gap:2px;flex:none}
+.seg button,.chip{font:600 16px Archivo,system-ui,sans-serif;min-height:44px;padding:0 22px;border-radius:999px;border:0;background:transparent;color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--yel);color:#17191e}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
+.fig3d{position:relative;height:clamp(380px,64svh,720px);background:var(--scene);overflow:hidden}
+.fig3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#labels{position:absolute;inset:0;pointer-events:none}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;text-align:center;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--bg) 86%,transparent);will-change:transform}
+.lbl b{display:block;font-weight:700}
+.legend{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);pointer-events:none}
+.legend span{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:4px 10px 4px 8px;border-radius:999px;background:color-mix(in srgb,var(--bg) 88%,transparent)}
+.legend i{width:18px;height:5px;border-radius:2px;flex:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:16px;text-align:center}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;border-bottom:1px solid var(--line);padding-block:12px}
+.views{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);font-size:15px;padding:0 14px}
+.chip[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.rng{display:grid;grid-template-columns:auto minmax(120px,200px) 4.4em;align-items:center;gap:10px;font-size:15px}
+.rng output{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;height:44px;background:transparent;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--yel);border:2px solid var(--ink);margin-top:-9px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--yel);border:2px solid var(--ink)}
+.hint{color:var(--mute);font-size:14px;margin-left:auto}
+.grid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+h2+p{margin-top:0}
+.side h2:not(:first-child){margin-top:30px}
+#plan{width:100%;display:block}
+#plan text{paint-order:stroke;stroke-linejoin:round}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:baseline}
+th{font-weight:600;color:var(--mute)}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cur{background:color-mix(in srgb,var(--yel) 22%,transparent);font-weight:700}
+tr.sum td{border-bottom:0;font-weight:700}
+td i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:0}
+ul{margin:0;padding-left:1.2em}
+li{margin:0 0 8px}
+.small{font-size:14px;color:var(--mute);margin:14px 0 0}
+.k-g{color:var(--grn);font-weight:700}.k-r{color:var(--red);font-weight:700}.k-b{color:var(--blu);font-weight:700}
+@media(max-width:780px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.hint{margin-left:0}.rng{grid-template-columns:7.5em minmax(0,1fr) 4.4em;width:100%}.seg button{padding:0 18px}table{font-size:14px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <div>
+    <h1>Перепланировка квартиры 2E</h1>
+    <p>Кухня-гостиная остаётся как была, вытянутая к окну. Спальню 25,3 м² делим новой стеной на две комнаты, у каждой своя дверь.</p>
+    <nav class="vars" aria-label="Варианты"><a href="./">Вариант 1: зал на всю ширину</a><a href="variant-2.html" aria-current="page">Вариант 2: две комнаты слева</a></nav>
+  </div>
+  <div class="seg" role="group" aria-label="Вариант планировки">
+    <button id="s-before" aria-pressed="false">Было</button>
+    <button id="s-after" aria-pressed="true">Стало</button>
+  </div>
+</header>
+
+<section>
+  <div class="fig3d" id="fig">
+    <canvas id="cv" aria-label="3D-модель квартиры"></canvas>
+    <div id="labels"></div>
+    <div class="legend" id="legend">
+      <span><i style="background:var(--grn)"></i>новая стена</span>
+      <span><i style="background:var(--blu)"></i>новая дверь</span>
+    </div>
+    <div id="load">Загружаю 3D-модель…</div>
+  </div>
+  <div class="band ctrl">
+    <div class="views" role="group" aria-label="Вид">
+      <button class="chip" id="v-iso" aria-pressed="true">3D</button>
+      <button class="chip" id="v-top" aria-pressed="false">Сверху</button>
+      <button class="chip" id="v-eye" aria-pressed="false">В гостиной</button>
+    </div>
+    <label class="rng" for="dep"><span>Комната у окна</span><input type="range" id="dep" min="3.2" max="4" step="0.05" value="3.65"><output id="dep-o">3,65 м</output></label>
+    <label class="rng" for="cut"><span>Высота стен</span><input type="range" id="cut" min="0.3" max="2.7" step="0.1" value="2.7"><output id="cut-o">2,7 м</output></label>
+    <span class="hint">Крутите пальцем или мышью, двумя пальцами — масштаб</span>
+  </div>
+</section>
+
+<section class="band grid">
+  <div>
+    <h2 id="plan-h">План после перепланировки</h2>
+    <svg id="plan" role="img" aria-label="План квартиры"></svg>
+  </div>
+  <div class="side">
+    <h2>Площади помещений, м²</h2>
+    <table>
+      <thead><tr><th>Помещение</th><th class="n" id="h-b">Было</th><th class="n" id="h-a">Стало</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+    <p class="small">«Было» — цифры с плана. В шапке плана указано 64,9 м², сумма помещений 64,7 м². Новые комнаты пересчитаны пропорционально их глубине.</p>
+
+    <h2>Что меняется</h2>
+    <ul>
+      <li><span class="k-g">Зелёная</span>: новая стена поперёк бывшей спальни, 3,36 м. Она делит 25,3 м² на комнату у окна и комнату без окна.</li>
+      <li>Комната без окна остаётся со старой дверью из кухни-гостиной, у прихожей.</li>
+      <li><span class="k-b">Синяя</span>: новая дверь 90 см из кухни-гостиной в комнату у окна, сразу за новой стеной. Так обе комнаты отдельные и ни одна не проходная.</li>
+      <li>Кухня-гостиная не меняется: 26,4 м², окно и балкон на месте. Телевизор и диван сдвинуты ближе к окну, чтобы освободить место для новой двери.</li>
+      <li>Ничего не сносим, только добавляем стену и проём в перегородке.</li>
+    </ul>
+
+    <h2>Задняя комната будет без окна</h2>
+    <ul>
+      <li>Дневной свет попадёт в неё только через дверь. Стеклянная дверь или стеклянная полоса над дверью заметно помогут.</li>
+      <li>Нужен приток воздуха: щель под дверью или вентиляционная решётка.</li>
+      <li>Во многих странах комната без окна не считается жилой по документам. Новую стену и проём в перегородке нужно согласовать с застройщиком или управляющей компанией.</li>
+      <li>Перегородка, в которой делаем проём, на плане тонкая и без штриховки, поэтому, скорее всего, не несущая. Это стоит подтвердить у застройщика.</li>
+    </ul>
+    <p class="small">Размеры оценены по фото плана: размерных линий на нём нет, возможна ошибка 10–15 см. С точными размерами модель можно пересчитать.</p>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const H=2.7,DH=2.05,XR=7.05,ZR=2.74,ZS=10.22,P1=3.36,P2=3.48,D=ZS-ZR;
+const AR={hall:4.5,bath:6.3,stor:2.2,bed:25.3,liv:26.4,balc:1.7};
+const st={after:true,dep:3.65,cut:H,view:'iso'};
+const $=s=>document.querySelector(s);
+const nf=(n,d=1)=>n.toFixed(d).replace('.',',');
+const wzOf=d=>ZS-d-0.05;
+function areas(d){const dz=D-d-0.1;return{b:AR.bed*dz/D,f:AR.bed*d/D,dz,d}}
+
+function wall(out,x1,z1,x2,z2,k,ops){
+  const ax=(x2-x1)>=(z2-z1),lo=ax?x1:z1,hi=ax?x2:z2;let c=lo;
+  const seg=(a,b,y0,y1)=>{if(b-a>1e-3&&y1-y0>1e-3)out.push(ax?{x1:a,x2:b,z1,z2,y0,y1,k}:{x1,x2,z1:a,z2:b,y0,y1,k})};
+  (ops||[]).forEach(([a,b,y0,y1])=>{seg(c,a,0,H);seg(a,b,0,y0);seg(a,b,y1,H);c=b});
+  seg(c,hi,0,H);
+}
+
+function build(after,d){
+  const wz=wzOf(d),wa=wz-0.05,wb=wz+0.05;
+  const W=[],F=[],DR=[],FL=[],LB=[],GH=[];
+  const b=(x1,z1,x2,z2,y0,y1,c,f=1)=>F.push({x1,z1,x2,z2,y0,y1,c,f});
+  const fl=(x1,z1,x2,z2,t)=>FL.push({x1,z1,x2,z2,t});
+  const table=(x1,z1,x2,z2)=>{b(x1,z1,x2,z2,0.72,0.76,'wood');[[x1,z1],[x2-0.05,z1],[x1,z2-0.05],[x2-0.05,z2-0.05]].forEach(([x,z])=>b(x,z,x+0.05,z+0.05,0,0.72,'wood',0))};
+  const chair=(cx,cz,s)=>{b(cx-0.2,cz-0.2,cx+0.2,cz+0.2,0.42,0.46,'chair');b(cx-0.18,cz-0.18,cx+0.18,cz+0.18,0,0.42,'chair',0);
+    const k={N:[cx-0.2,cz-0.2,cx+0.2,cz-0.16],S:[cx-0.2,cz+0.16,cx+0.2,cz+0.2],E:[cx+0.16,cz-0.2,cx+0.2,cz+0.2],W:[cx-0.2,cz-0.2,cx-0.16,cz+0.2]}[s];b(k[0],k[1],k[2],k[3],0.46,0.9,'chair',0)};
+  const sofa=(x1,z1,x2,z2,s)=>{b(x1,z1,x2,z2,0,0.42,'sofa');
+    if(s==='E'){b(x2-0.2,z1,x2,z2,0.42,0.85,'sofa',0);b(x1,z1,x2,z1+0.18,0.42,0.62,'sofa',0);b(x1,z2-0.18,x2,z2,0.42,0.62,'sofa',0)}
+    else{b(x1,z2-0.2,x2,z2,0.42,0.85,'sofa',0);b(x1,z1,x1+0.18,z2,0.42,0.62,'sofa',0);b(x2-0.18,z1,x2,z2,0.42,0.62,'sofa',0)}};
+  const bed=(x1,z1,x2,z2,h)=>{const zm=(z1+z2)/2;b(x1,z1,x2,z2,0,0.32,'woodl');b(x1+0.03,z1+0.03,x2-0.03,z2-0.03,0.32,0.5,'bed',0);
+    if(h==='N'){const xm=(x1+x2)/2;b(x1,z1,x2,z1+0.08,0,1.05,'wood',0);b(x1+0.02,z1+0.6,x2-0.02,z2-0.02,0.5,0.54,'blanket',0);b(x1+0.1,z1+0.12,xm-0.05,z1+0.52,0.5,0.62,'white',0);b(xm+0.05,z1+0.12,x2-0.1,z1+0.52,0.5,0.62,'white',0)}
+    else if(h==='W'){b(x1,z1,x1+0.08,z2,0,1.05,'wood',0);b(x1+0.6,z1+0.02,x2-0.02,z2-0.02,0.5,0.54,'blanket',0);b(x1+0.12,z1+0.1,x1+0.52,zm-0.05,0.5,0.62,'white',0);b(x1+0.12,zm+0.05,x1+0.52,z2-0.1,0.5,0.62,'white',0)}
+    else{b(x2-0.08,z1,x2,z2,0,1.05,'wood',0);b(x1+0.02,z1+0.02,x2-0.6,z2-0.02,0.5,0.54,'blanket',0);b(x2-0.52,z1+0.1,x2-0.12,zm-0.05,0.5,0.62,'white',0);b(x2-0.52,zm+0.05,x2-0.12,z2-0.1,0.5,0.62,'white',0)}};
+
+  // structure: hatched on the source plan
+  wall(W,-0.22,-0.45,XR+0.22,0,'s',[[3.63,4.67,0,2.1]]);
+  wall(W,-0.22,0,0,ZS,'s');
+  wall(W,XR,0,XR+0.22,ZS,'s');
+  wall(W,-0.22,ZS,XR+0.22,ZS+0.25,'s',[[0.24,3.0,0,2.35],[3.94,6.74,0,2.35]]);
+  [[-0.22,2.01,0.22,2.72],[6.83,2.04,XR+0.22,2.77],[-0.22,8.48,0.2,9.21],[6.83,8.6,XR+0.22,9.39]].forEach(([a,c,e,g])=>W.push({x1:a,z1:c,x2:e,z2:g,y0:0,y1:H,k:'s'}));
+  // partitions
+  wall(W,P1,0,P2,ZR,'p',[[1.12,1.92,0,DH]]);
+  wall(W,0.22,2.01,P1,2.13,'p');
+  wall(W,5.04,0,5.17,ZR,'p',[[0.25,1.05,0,DH]]);
+  wall(W,5.17,1.30,XR,1.38,'p');
+  if(after){
+    wall(W,P1,ZR,P2,ZS,'p',[[2.87,3.72,0,DH],[wb+0.08,wb+0.98,0,DH]]);
+    wall(W,0,wa,P1,wb,'n');
+  }else{
+    wall(W,P1,ZR,P2,ZS,'p',[[2.87,3.72,0,DH]]);
+    GH.push({x1:0,z1:wa,x2:P1,z2:wb,c:'g'});
+  }
+
+  // floors
+  fl(0,0,P1,2.01,'tile');fl(P2,0,5.04,ZR,'hall');fl(3.63,-0.45,4.67,0,'hall');fl(5.17,0,XR,1.30,'hall');
+  fl(-0.22,-2.2,XR+0.22,-0.45,'corr');
+  fl(0.33,ZS+0.25,2.93,ZS+0.9,'balc');fl(4.05,ZS+0.25,6.65,ZS+0.9,'balc');
+  fl(5.17,1.38,XR,ZR,'room');
+  if(after){fl(0,2.13,P1,wa,'room');fl(0,wb,P1,ZS,'room');fl(P2,ZR,XR,ZS,'room')}
+  else{fl(0,2.13,P1,ZS,'room');fl(P2,ZR,XR,ZS,'room')}
+
+  // fixed furniture: bathroom, built-ins, kitchen
+  b(0.05,0.05,0.8,1.75,0,0.55,'white');b(0.13,0.13,0.72,1.67,0.5,0.56,'water',0);
+  b(1.1,0.05,1.48,0.25,0,0.8,'white',0);b(1.12,0.2,1.46,0.7,0,0.42,'white');
+  b(1.9,0.05,2.55,0.5,0,0.85,'white');
+  b(2.7,0.05,3.3,0.65,0,0.85,'white');
+  b(6.5,0.05,XR,1.25,0,2.2,'white');
+  b(5.17,1.38,XR,2.10,0,2.4,'white');
+  b(0.22,2.13,P1,2.72,0,2.4,'white');
+  b(5.17,2.13,6.83,2.72,0,2.4,'white');
+  b(6.44,2.87,XR,5.67,0,0.86,'white');b(6.42,2.87,XR,5.67,0.86,0.9,'dark',0);
+  b(6.55,3.3,6.95,3.85,0.9,0.912,'steel',0);b(6.55,4.1,6.95,4.65,0.9,0.915,'black',0);
+  b(6.7,2.87,XR,5.67,1.45,2.2,'white',0);
+
+  if(!after){
+    b(0.05,3.57,2.15,4.18,0,2.0,'white');
+    bed(0.05,5.45,2.15,7.35,'W');
+    b(0.05,4.95,0.45,5.4,0,0.5,'wood');b(0.05,7.4,0.45,7.85,0,0.5,'wood');
+    table(2.76,8.85,P1-0.02,10.15);chair(2.45,9.5,'W');
+    table(3.5,4.73,4.95,5.28);chair(3.85,4.53,'N');chair(4.6,4.53,'N');chair(3.85,5.48,'S');chair(4.6,5.48,'S');
+    sofa(6.1,6.45,7.0,8.45,'E');
+    b(4.9,6.85,5.5,8.05,0,0.4,'wood');
+    sofa(4.8,8.8,5.6,9.6,'S');
+    b(P2,6.6,3.84,10.1,0,0.5,'white');b(3.56,7.0,3.62,8.3,0.62,1.35,'black',0);
+    LB.push({n:'Спальня',a:AR.bed,x:1.3,z:8.7},{n:'Кухня-гостиная',a:AR.liv,x:5.45,z:3.85});
+  }else{
+    const A=areas(d),bk=(ZR+wa)/2+0.25,m0=wb+1.15,tc=Math.min((m0+10.1)/2,9.0),sc=Math.min(tc,ZS-1.15);
+    table(3.5,4.73,4.95,5.28);chair(3.85,4.53,'N');chair(4.6,4.53,'N');chair(3.85,5.48,'S');chair(4.6,5.48,'S');
+    b(P2,m0,3.84,10.1,0,0.5,'white');b(3.56,tc-0.65,3.62,tc+0.65,0.62,1.35,'black',0);
+    b(4.4,sc-1.1,5.75,sc+1.1,0,0.012,'rug',0);
+    sofa(5.93,sc-1.0,6.83,sc+1.0,'E');
+    b(4.95,sc-0.6,5.55,sc+0.6,0,0.4,'wood');
+    bed(0.05,bk-0.8,2.1,bk+0.8,'W');
+    b(0.05,bk-1.27,0.48,bk-0.84,0,0.5,'wood');b(0.05,bk+0.84,0.48,bk+1.27,0,0.5,'wood');
+    table(2.76,wa-1.3,P1-0.02,wa-0.05);chair(2.45,wa-0.68,'W');
+    bed(0.4,wb+0.05,2.0,wb+2.1,'N');
+    b(0,wb+0.05,0.38,wb+0.5,0,0.5,'wood');b(2.02,wb+0.05,2.4,wb+0.5,0,0.5,'wood');
+    table(2.76,wb+1.15,P1-0.02,wb+2.35);chair(2.45,wb+1.75,'W');
+    b(0.2,9.25,0.8,10.15,0,2.0,'white');
+    LB.push({n:'Комната без окна',a:A.b,x:1.3,z:ZR+0.55,dm:nf(P1,2)+' × '+nf(A.dz,2)+' м',ap:1},
+      {n:'Комната у окна',a:A.f,x:1.75,z:ZS-0.6,dm:nf(P1,2)+' × '+nf(d,2)+' м',ap:1},
+      {n:'Кухня-гостиная',a:AR.liv,x:5.45,z:3.85});
+  }
+  LB.push({n:'Санузел',a:AR.bath,x:2.1,z:1.3},{n:'Прихожая',a:AR.hall,x:4.2,z:1.75},{n:'Кладовая',a:AR.stor,x:6.25,z:0.55},
+    {n:'Балкон',a:AR.balc,x:1.63,z:ZS+0.58,sm:1},{n:'Балкон',a:AR.balc,x:5.35,z:ZS+0.58,sm:1});
+
+  // doors: hinge, leaf length, closed / open angle for the plan, a = angle shown in 3D
+  DR.push({h:[4.67,-0.45],L:1.04,c:180,o:90,a:180,k:'e'});
+  DR.push({h:[P1,1.92],L:0.8,c:90,o:180,a:150,k:'w'});
+  DR.push({h:[5.04,1.05],L:0.8,c:90,o:90,a:90,k:'w',na:1});
+  DR.push({h:[P1,2.87],L:0.85,c:-90,o:180,a:150,k:'w'});
+  if(after)DR.push({h:[P1,wb+0.08],L:0.9,c:-90,o:180,a:140,k:'n'});
+  return{W,F,DR,FL,LB,GH,wa,wb};
+}
+
+/* ---------- table and notes ---------- */
+function renderTable(){
+  const A=areas(st.dep),f=x=>x==null?'—':(typeof x==='string'?x:nf(x));
+  const rows=[['Прихожая',AR.hall,AR.hall],['Санузел',AR.bath,AR.bath],['Кладовая',AR.stor,AR.stor],
+    ['Кухня-гостиная',AR.liv,AR.liv],['Спальня',AR.bed,null],
+    ['<i style="background:var(--grn)"></i>Комната у окна',null,'≈'+nf(A.f)],['Комната без окна',null,'≈'+nf(A.b)]];
+  const tb=AR.hall+AR.bath+AR.stor+AR.bed+AR.liv,ta=AR.hall+AR.bath+AR.stor+AR.liv+A.b+A.f;
+  const cb=st.after?'':' cur',ca=st.after?' cur':'';
+  $('#tb').innerHTML=rows.map(r=>`<tr><td>${r[0]}</td><td class="n${cb}">${f(r[1])}</td><td class="n${ca}">${f(r[2])}</td></tr>`).join('')+
+    `<tr class="sum"><td>Итого</td><td class="n${cb}">${nf(tb)}</td><td class="n${ca}">≈${nf(ta)}</td></tr>`+
+    `<tr><td>Балконы</td><td class="n${cb}">2 × 1,7</td><td class="n${ca}">2 × 1,7</td></tr>`;
+  $('#h-b').className='n'+cb;$('#h-a').className='n'+ca;
+}
+
+/* ---------- 2D plan ---------- */
+function drawPlan(P){
+  const svg=$('#plan'),Wd=svg.clientWidth||600;
+  const x0=-0.45,x1=XR+0.45,z0=-2.25,z1=ZS+1.0,w=x1-x0,h=z1-z0,k=Wd/w,px=1/k,fs=13.5*px;
+  svg.setAttribute('viewBox',`${x0} ${z0} ${w} ${h}`);svg.style.height=(h*k)+'px';
+  const R=(o,cls,extra='')=>`<rect x="${o.x1}" y="${o.z1}" width="${o.x2-o.x1}" height="${o.z2-o.z1}" class="${cls}" ${extra}/>`;
+  let s=`<defs><pattern id="pt" patternUnits="userSpaceOnUse" width="0.2" height="0.2"><rect width="0.2" height="0.2" fill="var(--tile)"/><path d="M0 0H0.2M0 0V0.2" stroke="var(--ink)" stroke-opacity=".25" stroke-width="${px*0.8}"/></pattern>
+  <pattern id="ph" patternUnits="userSpaceOnUse" width="0.12" height="0.12" patternTransform="rotate(45)"><rect width="0.12" height="0.12" fill="var(--wallp)"/><path d="M0 0V0.12" stroke="var(--ink)" stroke-width="${px*1.4}"/></pattern></defs>`;
+  const fillOf={room:'fill:var(--room)',hall:'fill:var(--room)',tile:'fill:url(#pt)',corr:'fill:var(--corr)',balc:'fill:var(--corr)'};
+  P.FL.forEach(o=>s+=R(o,'','style="'+fillOf[o.t]+'"'));
+  s+=`<text x="1.75" y="-1.25" text-anchor="middle" font-size="${fs}" fill="var(--mute)" stroke="var(--corr)" stroke-width="${3*px}">Общий коридор</text>`;
+  P.GH.forEach(o=>s+=R(o,'',o.c==='r'?`fill="none" stroke="var(--red)" stroke-width="${2*px}" stroke-dasharray="${5*px} ${4*px}"`:`fill="none" stroke="var(--grn)" stroke-width="${2*px}" stroke-dasharray="${5*px} ${4*px}"`));
+  P.F.filter(o=>o.f&&o.c!=='rug').forEach(o=>s+=R(o,'',`fill="var(--bg)" fill-opacity=".55" stroke="var(--mute)" stroke-width="${px}"`));
+  [[0.24,3.0],[3.94,6.74]].forEach(([a,c])=>{s+=`<path d="M${a} ${ZS+0.07}H${c}M${a} ${ZS+0.18}H${c}" stroke="var(--ink)" stroke-width="${px}"/>`});
+  [[0.33,2.93],[4.05,6.65]].forEach(([a,c])=>{s+=`<path d="M${a} ${ZS+0.25}V${ZS+0.9}H${c}V${ZS+0.25}" fill="none" stroke="var(--ink)" stroke-width="${px*1.2}"/>`});
+  const wf={s:'fill="url(#ph)" stroke="var(--ink)"',p:'fill="var(--wallp)" stroke="var(--ink)"',n:'fill="var(--grn)" stroke="var(--grn)"',d:'fill="var(--red)" stroke="var(--red)"'};
+  P.W.filter(o=>o.y0===0).forEach(o=>s+=R(o,'',wf[o.k]+` stroke-width="${px*0.8}"`));
+  const pt=(h,L,a)=>[h[0]+L*Math.cos(a*Math.PI/180),h[1]-L*Math.sin(a*Math.PI/180)];
+  P.DR.forEach(o=>{const col=o.k==='n'?'var(--blu)':'var(--ink)',sw=(o.k==='n'?2.4:1.3)*px,q=pt(o.h,o.L,o.o);
+    s+=`<path d="M${o.h[0]} ${o.h[1]}L${q[0]} ${q[1]}" stroke="${col}" stroke-width="${sw}"/>`;
+    if(!o.na){const c=pt(o.h,o.L,o.c);let dlt=((o.o-o.c)%360+540)%360-180;s+=`<path d="M${c[0]} ${c[1]}A${o.L} ${o.L} 0 0 ${dlt>0?0:1} ${q[0]} ${q[1]}" fill="none" stroke="${col}" stroke-width="${px}" stroke-dasharray="${3*px} ${3*px}"/>`}});
+  P.LB.forEach(o=>{const f=o.sm?fs*0.92:fs,lines=[[o.n,700],[(o.ap?'≈':'')+nf(o.a)+' м²',400]];if(o.dm)lines.push([o.dm,400]);
+    const y0=o.z-(lines.length-1)*f*0.62;
+    lines.forEach(([t,wg],i)=>{s+=`<text x="${o.x}" y="${y0+i*f*1.24}" text-anchor="middle" dominant-baseline="middle" font-size="${i===2?f*0.92:f}" font-weight="${wg}" fill="${i===2?'var(--mute)':'var(--ink)'}" stroke="${o.sm?'var(--corr)':'var(--room)'}" stroke-width="${3*px}">${t}</text>`})});
+  svg.innerHTML=s;
+}
+
+/* ---------- 3D ---------- */
+let P=build(st.after,st.dep);
+let three=null;
+function init3d(){
+  const T=window.THREE;
+  if(!T||!T.OrbitControls){$('#load').textContent='3D не загрузилось. План и площади ниже работают.';return}
+  const fig=$('#fig'),cv=$('#cv'),lab=$('#labels');
+  const ren=new T.WebGLRenderer({canvas:cv,antialias:true});
+  ren.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+  const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,0.05,200);
+  const ctl=new T.OrbitControls(cam,cv);
+  ctl.enableDamping=true;ctl.dampingFactor=0.09;ctl.maxPolarAngle=1.5;ctl.minDistance=1;ctl.maxDistance=40;
+  scene.add(new T.HemisphereLight(0xffffff,0xa59c8e,0.56));
+  const sun=new T.DirectionalLight(0xffffff,0.58);
+  sun.position.set(14,19,22);sun.target.position.set(3.5,0,5);scene.add(sun,sun.target);
+  sun.castShadow=true;const sm=window.innerWidth>700?2048:1024;sun.shadow.mapSize.set(sm,sm);
+  Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:70});sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.02;
+  const unit=new T.BoxGeometry(1,1,1),mats={};
+  const M=(c,o)=>{const key=c+(o?JSON.stringify(o):'');return mats[key]||(mats[key]=new T.MeshLambertMaterial(Object.assign({color:c},o)))};
+  const C={white:'#f3f1ec',wood:'#a87c55',woodl:'#c9a57c',sofa:'#5f6f84',bed:'#efe9dd',blanket:'#9cb3cc',dark:'#34363a',black:'#1f2124',steel:'#b8bec5',water:'#bfe0ee',chair:'#7a6a59',rug:'#c9b59c'};
+  const FC={room:'#dcc09a',hall:'#d3c9bb',tile:'#cdd9de',corr:'#d9d6cf',balc:'#bdb9b1'};
+  const side=c=>M(c),WM={s:[M('#d8d3ca'),M('#3b3936')],p:[M('#f7f5f0'),M('#77736d')],n:[M('#93e2bb'),M('#17b26a')],d:[M('#f39591'),M('#e5322d')]};
+  const wallMat=k=>{const a=WM[k][0],t=WM[k][1];return[a,a,t,a,a,a]};
+  const root=new T.Group();scene.add(root);
+  const add=(x1,z1,x2,z2,y0,y1,m,cast=true)=>{const me=new T.Mesh(unit,m);me.scale.set(x2-x1,y1-y0,z2-z1);me.position.set((x1+x2)/2,(y0+y1)/2,(z1+z2)/2);me.castShadow=cast;me.receiveShadow=true;root.add(me);return me};
+  let labels=[];
+  function rebuild(){
+    while(root.children.length)root.remove(root.children[0]);
+    const cut=st.cut;
+    add(-1.0,-2.6,XR+1.0,ZS+1.5,-0.3,-0.06,M('#e4e0d8'),false);
+    P.FL.forEach(o=>add(o.x1,o.z1,o.x2,o.z2,o.t==='balc'?-0.16:-0.06,o.t==='balc'?-0.03:0,M(FC[o.t]),false));
+    P.W.forEach(o=>{if(o.y0>=cut-1e-3)return;add(o.x1,o.z1,o.x2,o.z2,o.y0,Math.min(o.y1,cut),wallMat(o.k))});
+    P.GH.forEach(o=>add(o.x1,o.z1,o.x2,o.z2,0.004,0.035,M(o.c==='r'?'#e5322d':'#17b26a',{transparent:true,opacity:0.7}),false));
+    P.F.forEach(o=>{if(o.y0>=cut-1e-3)return;add(o.x1,o.z1,o.x2,o.z2,o.y0,Math.min(o.y1,cut),side(C[o.c]),o.c!=='rug')});
+    const glass=M('#a9d3ee',{transparent:true,opacity:0.32}),frame=M('#55585d');
+    [[0.24,3.0],[3.94,6.74]].forEach(([a,c])=>{const top=Math.min(2.35,cut),m=(a+c)/2;
+      add(a,ZS+0.11,c,ZS+0.14,0,top,glass,false);add(a,ZS+0.1,c,ZS+0.15,0,0.05,frame);
+      if(cut>2.3)add(a,ZS+0.1,c,ZS+0.15,2.3,2.35,frame);add(m-0.03,ZS+0.1,m+0.03,ZS+0.15,0,top,frame)});
+    [[0.33,2.93],[4.05,6.65]].forEach(([a,c])=>{add(a,ZS+0.86,c,ZS+0.89,-0.03,0.98,glass,false);add(a,ZS+0.85,c,ZS+0.9,0.98,1.03,frame);
+      add(a,ZS+0.25,a+0.04,ZS+0.9,-0.03,1.03,frame);add(c-0.04,ZS+0.25,c,ZS+0.9,-0.03,1.03,frame)});
+    P.DR.forEach(o=>{const g=new T.Group();g.position.set(o.h[0],0,o.h[1]);g.rotation.y=o.a*Math.PI/180;
+      const me=new T.Mesh(unit,M(o.k==='n'?'#2f5bea':o.k==='e'?'#5a473a':'#9a7650'));const hh=Math.min(2.02,cut);
+      me.scale.set(o.L-0.04,hh,0.04);me.position.set(o.L/2,hh/2,0);me.castShadow=true;g.add(me);root.add(g)});
+    lab.innerHTML=P.LB.map(o=>`<div class="lbl"><b>${o.n}</b>${o.ap?'≈':''}${nf(o.a)} м²</div>`).join('');
+    labels=[...lab.children].map((el,i)=>({el,v:new T.Vector3(P.LB[i].x,0.05,P.LB[i].z)}));
+    dirty=true;
+  }
+  const v=new T.Vector3();
+  function placeLabels(){
+    const w=fig.clientWidth,h=fig.clientHeight,hide=st.view==='eye';
+    labels.forEach(o=>{v.copy(o.v).project(cam);const off=hide||v.z>1||v.x<-1.1||v.x>1.1||v.y<-1.1||v.y>1.1;
+      o.el.style.display=off?'none':'';if(!off)o.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-50%)`});
+  }
+  function bgFromCss(){scene.background=new T.Color(getComputedStyle(fig).backgroundColor);dirty=true}
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function preset(vw){
+    const f=40,tn=Math.tan(f*Math.PI/360),asp=cam.aspect||1;
+    if(vw==='eye')return{p:new T.Vector3(5.3,1.6,10.0),t:new T.Vector3(3.0,1.0,6.3),f:70};
+    if(vw==='top'){const t=new T.Vector3(3.5,0,4.45),r=Math.max(13.7/2/tn,8.3/2/(tn*asp))*1.03;return{p:new T.Vector3(t.x,r,t.z+0.001),t,f}}
+    const t=new T.Vector3(3.2,0,5.3),r=Math.max(13.4/2/tn,11.4/2/(tn*asp))*1.0,ph=0.72,th=0.34;
+    return{p:new T.Vector3(t.x+r*Math.sin(ph)*Math.sin(th),r*Math.cos(ph),t.z+r*Math.sin(ph)*Math.cos(th)),t,f};
+  }
+  let tw=null,dirty=true;
+  function go(vw,instant){const p=preset(vw);
+    if(instant||reduce){cam.position.copy(p.p);ctl.target.copy(p.t);cam.fov=p.f;cam.updateProjectionMatrix();ctl.update();dirty=true;return}
+    tw={t0:performance.now(),p0:cam.position.clone(),q0:ctl.target.clone(),f0:cam.fov,p}}
+  function size(){const w=fig.clientWidth,h=fig.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();dirty=true}
+  const ro3=new ResizeObserver(size);ro3.observe(fig);size();
+  ctl.addEventListener('change',()=>{dirty=true});
+  function loop(now){
+    requestAnimationFrame(loop);
+    if(tw){let e=Math.min(1,(now-tw.t0)/750);e=e<0.5?4*e*e*e:1-((-2*e+2)**3)/2;
+      cam.position.lerpVectors(tw.p0,tw.p.p,e);ctl.target.lerpVectors(tw.q0,tw.p.t,e);cam.fov=tw.f0+(tw.p.f-tw.f0)*e;cam.updateProjectionMatrix();dirty=true;if(e>=1)tw=null}
+    if(ctl.update())dirty=true;
+    if(dirty){ren.render(scene,cam);placeLabels();dirty=false}
+  }
+  bgFromCss();
+  new MutationObserver(bgFromCss).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme','class']});
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',bgFromCss);
+  rebuild();go('iso',true);requestAnimationFrame(loop);
+  $('#load').remove();
+  three={rebuild,go};
+}
+
+/* ---------- controls ---------- */
+function refresh(){
+  P=build(st.after,st.dep);
+  $('#s-before').setAttribute('aria-pressed',!st.after);$('#s-after').setAttribute('aria-pressed',st.after);
+  $('#plan-h').textContent=st.after?'План после перепланировки':'План до перепланировки';
+  $('#legend').style.visibility='visible';
+  drawPlan(P);renderTable();three&&three.rebuild();
+}
+$('#s-before').addEventListener('click',()=>{st.after=false;refresh()});
+$('#s-after').addEventListener('click',()=>{st.after=true;refresh()});
+$('#dep').addEventListener('input',e=>{st.dep=+e.target.value;$('#dep-o').textContent=nf(st.dep,2)+' м';refresh()});
+const setCut=c=>{st.cut=c;$('#cut').value=c;$('#cut-o').textContent=nf(c,1)+' м'};
+$('#cut').addEventListener('input',e=>{setCut(+e.target.value);three&&three.rebuild()});
+['iso','top','eye'].forEach(vw=>$('#v-'+vw).addEventListener('click',()=>{st.view=vw;
+  ['iso','top','eye'].forEach(x=>$('#v-'+x).setAttribute('aria-pressed',x===vw));
+  if(vw==='eye'&&st.cut<H){setCut(H);three&&three.rebuild()}
+  three&&three.go(vw)}));
+const roPlan=new ResizeObserver(()=>drawPlan(P));roPlan.observe($('#plan'));
+refresh();
+try{init3d()}catch(err){$('#load').textContent='3D не запустилось на этом устройстве. План и площади ниже работают.'}
+}
+</script>
+</body>
+</html>
