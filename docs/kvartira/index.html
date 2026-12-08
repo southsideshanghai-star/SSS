@@ -45,15 +45,14 @@ h1{font-weight:800;font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spac
 button:focus-visible,input:focus-visible{outline:3px solid var(--blu);outline-offset:2px}
 .fig3d{position:relative;height:clamp(400px,66svh,760px);background:var(--scene);overflow:hidden}
 .fig3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.legend{position:absolute;z-index:3;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 24px);pointer-events:none}
-.legend span{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:4px 10px 4px 8px;border-radius:999px;background:rgba(255,255,255,.9);color:#17191e}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;flex:1 1 100%}
+.legend:empty{display:none}
+.legend span{display:inline-flex;align-items:center;gap:7px;font-size:14px;color:var(--mute)}
 .legend i{width:18px;height:5px;border-radius:2px;flex:none}
 #pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .pin{position:absolute;left:0;top:0;width:28px;height:28px;margin:-14px 0 0 -14px;border-radius:50%;border:2px solid #fff;background:#17191e;color:#fff;font:700 13px/1 Archivo,system-ui,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;pointer-events:auto;box-shadow:0 1px 5px rgba(0,0,0,.4)}
 .pin::after{content:"";position:absolute;inset:-9px}
 .pin.on{background:var(--yel);color:#17191e;z-index:2}
-#cap{position:absolute;left:12px;right:12px;bottom:12px;max-width:560px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.95);color:#17191e;font-size:14px;line-height:1.4;box-shadow:0 4px 16px rgba(0,0,0,.18)}
-#cap b{font-size:15px}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);padding:16px;text-align:center}
 .ctrl{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;border-bottom:1px solid var(--line);padding-block:12px}
 .views{display:flex;gap:6px;flex-wrap:wrap}
@@ -97,7 +96,7 @@ li{margin:0 0 8px}
 .tip b{font-size:16px;line-height:1.3}.tip em{font-style:normal;color:var(--mute);font-size:14px;line-height:1.4}.tip span{font-size:15px;line-height:1.45}
 .foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.legend{gap:4px}.legend span{font-size:12px;padding:3px 8px 3px 6px}.legend i{width:12px}#cap{font-size:13px}.rng{grid-template-columns:7.5em minmax(0,1fr) 4.4em;width:100%}.vars{width:100%}.vars button{flex:1 1 30%;padding:8px 10px}.vars span{font-size:13px}table{font-size:14px}th,td{padding:6px 4px}
+@media(max-width:600px){.rng{grid-template-columns:7.5em minmax(0,1fr) 4.4em;width:100%}.vars{width:100%}.vars button{flex:1 1 30%;padding:8px 10px}.vars span{font-size:13px}table{font-size:14px}th,td{padding:6px 4px}
 .stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:600}.stack td:first-child{display:block;font-size:16px}.stack td:first-child::before{content:none}}
 </style>
 </head>
@@ -117,15 +116,14 @@ li{margin:0 0 8px}
 <section>
   <div class="fig3d" id="fig">
     <canvas id="cv" aria-label="3D-модель квартиры"></canvas>
-    <div class="legend" id="legend"></div>
     <div id="pins"></div>
-    <div id="cap" hidden></div>
     <div id="load">Загружаю 3D-модель…</div>
   </div>
   <div class="band ctrl">
+    <div class="legend" id="legend"></div>
     <div class="views" id="views" role="group" aria-label="Вид"></div>
     <button class="chip" id="marks" aria-pressed="true">Отметки изменений</button>
-    <button class="chip" id="tipsb" aria-pressed="true">Советы на модели</button>
+    <button class="chip" id="tipsb" aria-pressed="false">Воздух и свет на модели</button>
     <label class="rng" id="dep-w" for="dep"><span id="dep-l">Глубина</span><input type="range" id="dep" min="3" max="4" step="0.05" value="3.65"><output id="dep-o">3,65 м</output></label>
     <label class="rng" for="cut"><span>Высота стен</span><input type="range" id="cut" min="0.3" max="2.7" step="0.1" value="2.7"><output id="cut-o">2,7 м</output></label>
     <span class="hint">Крутите пальцем или мышью, двумя пальцами — масштаб</span>
@@ -134,7 +132,7 @@ li{margin:0 0 8px}
 
 <section class="band tipsb" id="tips-s">
   <h2 id="tips-h">Свет и воздух: где что делаем</h2>
-  <p class="hint">Номера совпадают с метками на 3D-модели и на плане. Нажмите на совет, и модель покажет это место. Стрелки на модели: <span class="k-air">синие</span> — свежий воздух, <span class="k-out">оранжевые</span> — куда он уходит, <span class="k-sun">жёлтые</span> — дневной свет.</p>
+  <p class="hint">Номера совпадают с метками на плане ниже. Нажмите на совет, и 3D-модель повернётся к этому месту. Кнопка «Воздух и свет на модели» показывает стрелками: <span class="k-air">синие</span> — свежий воздух, <span class="k-out">оранжевые</span> — куда он уходит, <span class="k-sun">жёлтые</span> — дневной свет.</p>
   <ol class="tips" id="tips"></ol>
 </section>
 
@@ -175,7 +173,7 @@ const VD={
   v2:{dep:{min:3.2,max:4,l:'Глубина спальни'},sub:'Кухня-гостиная с телевизором остаётся с окном. Бывшую спальню делит новая стена: у окна спальня родителей, в глубине детская. Свет в неё идёт через стекло, свежий воздух подаёт приточная установка.'},
   v3:{dep:null,sub:'Стены как у застройщика. Большую спальню делит открытый стеллаж: у окна детский уголок, в глубине кровать родителей.'}
 };
-const st={v:'v1',dep:{v1:3.65,v2:3.65},cut:H,view:'iso',marks:true,tips:true,tip:0};
+const st={v:'v1',dep:{v1:3.65,v2:3.65},cut:H,view:'iso',marks:true,tips:false,tip:0};
 function rooms(v,d){
   if(v==='v3')return{dz:0,r:[['Кухня-гостиная с ТВ',AR.liv,1,0],['Спальня с детским уголком',AR.bed,1,0]]};
   const dz=D-d-0.1;
@@ -455,14 +453,14 @@ function drawPlan(P){
   P.DR.forEach(o=>{const col=o.k==='n'?'var(--blu)':'var(--ink)',sw=(o.k==='n'?2.4:1.3)*px,q=pt(o.h,o.L,o.o);
     s+=`<path d="M${o.h[0]} ${o.h[1]}L${q[0]} ${q[1]}" stroke="${col}" stroke-width="${sw}"/>`;
     if(!o.na){const c=pt(o.h,o.L,o.c),dl=((o.o-o.c)%360+540)%360-180;s+=`<path d="M${c[0]} ${c[1]}A${o.L} ${o.L} 0 0 ${dl>0?0:1} ${q[0]} ${q[1]}" fill="none" stroke="${col}" stroke-width="${px}" stroke-dasharray="${3*px} ${3*px}"/>`}});
-  if(st.tips&&P.FX.length){const col={air:'var(--air)',out:'var(--out)',sun:'var(--sun)'};
+  if(P.FX.length){const col={air:'var(--air)',out:'var(--out)',sun:'var(--sun)'};
     s+='<defs>'+Object.keys(col).map(k=>`<marker id="ah-${k}" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="${col[k]}"/></marker>`).join('')+'</defs>';
     P.FX.forEach(f=>{const pts=f.pts.filter((q,i,a)=>i===0||Math.hypot(q[0]-a[i-1][0],q[2]-a[i-1][2])>0.05);if(pts.length<2)return;
       s+=`<path d="M${pts.map(q=>q[0]+' '+q[2]).join('L')}" fill="none" stroke="${col[f.k]}" stroke-width="${2.2*px}" stroke-dasharray="${6*px} ${4*px}" stroke-linejoin="round" marker-end="url(#ah-${f.k})"/>`})}
   P.LB.forEach(o=>{const f=o.sm?fs*0.92:fs,lines=[[o.n,700,0]];if(o.a!=null)lines.push([(o.ap?'≈':'')+nf(o.a)+' м²',400,0]);if(o.dm)lines.push([o.dm,400,1]);
     const y0=o.z-(lines.length-1)*f*0.62;
     lines.forEach(([t,wg,m],i)=>{s+=`<text x="${o.x}" y="${y0+i*f*1.24}" text-anchor="middle" dominant-baseline="middle" font-size="${m?f*0.92:f}" font-weight="${wg}" fill="${m?'var(--mute)':'var(--ink)'}" stroke="${o.sm?'var(--corr)':'var(--room)'}" stroke-width="${3*px}">${t}</text>`})});
-  if(st.tips)P.TIPS.forEach(tp=>(tp.pp||tp.p.map(q=>[q[0],q[2]])).forEach(([x,z])=>{const on=tp.n===st.tip;
+  P.TIPS.forEach(tp=>(tp.pp||tp.p.map(q=>[q[0],q[2]])).forEach(([x,z])=>{const on=tp.n===st.tip;
     s+=`<g data-n="${tp.n}" style="cursor:pointer"><circle cx="${x}" cy="${z}" r="${(on?12:10)*px}" fill="${on?'var(--yel)':'var(--ink)'}" stroke="var(--bg)" stroke-width="${2*px}"/><text x="${x}" y="${z}" text-anchor="middle" dominant-baseline="central" font-size="${11.5*px}" font-weight="700" fill="${on?'#17191e':'var(--bg)'}">${tp.n}</text></g>`}));
   svg.innerHTML=s;
 }
@@ -553,7 +551,8 @@ function init3d(){
       const cs=[];for(let i=0;i<n;i++){const m=new T.Mesh(coneG,M('fx_'+f.k));fx.add(m);cs.push(m)}FXA.push({c,L,cs,sp:f.k==='sun'?0.5:0.32})});animFx(0)}
   function animFx(now){const s=now/1000;FXA.forEach(o=>{const n=o.cs.length;o.cs.forEach((m,i)=>{const t=((i+0.5)/n+(reduce?0:s*o.sp/o.L))%1;o.c.getPointAt(t,m.position);m.quaternion.setFromUnitVectors(UP,o.c.getTangentAt(t))})})}
   const pinsEl=$('#pins');let pins=[];
-  function buildPins(){pinsEl.innerHTML='';pins=[];if(!st.tips)return;P.TIPS.forEach(tp=>tp.p.forEach(q=>{const b=document.createElement('button');b.className='pin'+(tp.n===st.tip?' on':'');b.textContent=tp.n;
+  let showPin=false;ctl.addEventListener('start',()=>{if(showPin){showPin=false;buildPins()}});
+  function buildPins(){pinsEl.innerHTML='';pins=[];if(!showPin||!st.tip)return;P.TIPS.filter(tp=>tp.n===st.tip).forEach(tp=>tp.p.forEach(q=>{const b=document.createElement('button');b.className='pin'+(tp.n===st.tip?' on':'');b.textContent=tp.n;
     b.setAttribute('aria-label','Совет '+tp.n+': '+tp.t);b.addEventListener('click',()=>selectTip(tp.n,true));pinsEl.appendChild(b);pins.push({el:b,v:new T.Vector3(q[0],q[1],q[2]),n:tp.n})}));dirty=true}
   function placePins(){const w=fig.clientWidth,h=fig.clientHeight;pins.forEach(o=>{vv.copy(o.v).project(cam);const off=vv.z>1||vv.z<-1||Math.abs(vv.x)>1.04||Math.abs(vv.y)>1.04;o.el.style.display=off?'none':'';
     if(!off){o.el.style.transform=`translate(${((vv.x+1)/2*w).toFixed(1)}px,${((1-vv.y)/2*h).toFixed(1)}px)`+(o.n===st.tip?' scale(1.2)':'');o.el.classList.toggle('on',o.n===st.tip)}})}
@@ -613,7 +612,7 @@ function init3d(){
   bg();new MutationObserver(bg).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   const mq=window.matchMedia('(prefers-color-scheme: dark)');mq.addEventListener&&mq.addEventListener('change',bg);
   rebuild();go('iso',true);requestAnimationFrame(loop);$('#load').remove();
-  three={rebuild,go,tipView,fx:()=>{buildFx();buildPins()},pins:buildPins};
+  three={rebuild,go,tipView,pins:on=>{showPin=on;buildPins()}};
 }
 
 /* ---------- controls ---------- */
@@ -632,18 +631,18 @@ function refresh(full){
   if(full)renderViews();
   drawPlan(P);renderText();three&&three.rebuild();
 }
-function setVariant(v,push){if(!VD[v])v='v1';const changed=v!==st.v;st.v=v;if(changed){st.tip=0;$('#cap').hidden=true}if(st.view==='tip')st.view='iso';if(st.view.startsWith('r'))st.view='iso';refresh(true);
+function setVariant(v,push){if(!VD[v])v='v1';const changed=v!==st.v;st.v=v;if(changed)st.tip=0;if(st.view==='tip')st.view='iso';if(st.view.startsWith('r'))st.view='iso';refresh(true);
   if(push){try{history.replaceState(null,'','#'+v)}catch(e){}}if(changed&&three)three.go(st.view)}
 $('#vars').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setVariant(b.dataset.v,true)});
 $('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.view=b.dataset.view;
   document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed',x===b));
   if(st.view.startsWith('r')&&st.cut<H){setCut(H);three&&three.rebuild()}three&&three.go(st.view)});
 $('#marks').addEventListener('click',()=>{st.marks=!st.marks;refresh(false)});
-$('#tipsb').addEventListener('click',()=>{st.tips=!st.tips;if(!st.tips){st.tip=0;$('#cap').hidden=true}refresh(false)});
+$('#tipsb').addEventListener('click',()=>{st.tips=!st.tips;refresh(false)});
 function selectTip(n,fromPin){const tp=P.TIPS.find(t=>t.n===n);if(!tp)return;st.tip=n;
   document.querySelectorAll('#tips .tip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===n));
-  const c=$('#cap');c.innerHTML=`<b>${tp.n}. ${tp.t}</b><br>Где: ${tp.w}`;c.hidden=false;drawPlan(P);
-  if(three){three.pins();if(!fromPin){st.view='tip';document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed','false'));if(st.cut<H){setCut(H);three.rebuild()}three.go(three.tipView(tp))}}
+  drawPlan(P);
+  if(three){three.pins(!fromPin);if(!fromPin){st.view='tip';document.querySelectorAll('#views button').forEach(x=>x.setAttribute('aria-pressed','false'));if(st.cut<H){setCut(H);three.rebuild()}three.go(three.tipView(tp))}}
   if(!fromPin){const f=$('#fig').getBoundingClientRect();if(f.top<0||f.bottom>innerHeight+40)$('#fig').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})}}
 $('#tips').addEventListener('click',e=>{const b=e.target.closest('.tip');if(b)selectTip(+b.dataset.n,false)});
 $('#plan').addEventListener('click',e=>{const g=e.target.closest('g[data-n]');if(g)selectTip(+g.dataset.n,false)});
