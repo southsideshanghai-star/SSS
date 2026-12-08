@@ -9,8 +9,10 @@ import { Pressable, View } from 'react-native';
 import { PhotoWorker, type PhotoWorkerHandle } from '@/components/photo/PhotoWorker';
 import type { ProcessOptions } from '@/components/photo/processJs';
 import { uuid } from '@/domain/id';
+import { privatePhotoPath } from '@/domain/photoSync';
 import type { Photo, PhotoEdits } from '@/domain/types';
-import { persistOriginal, saveDataUrl, shareOrDownload, toDataUrl, useDisplayUri } from '@/services/photoStore';
+import { persistOriginal, saveDataUrl, shareOrDownload } from '@/services/photoStore';
+import { photoToDataUrl, usePhotoDisplayUri } from '@/services/privatePhoto';
 import { useStore } from '@/store/store';
 import { Banner, Btn, C, Card, Chip, Empty, Field, H2, Row, Screen, T } from '@/ui/kit';
 import { confirmAsync } from '@/ui/actions';
@@ -20,10 +22,11 @@ const DEFAULT_EDITS: PhotoEdits = { rotate: 0, brightness: 1, contrast: 1, sharp
 const ASPECTS: { label: string; r?: number }[] = [{ label: 'Без обрезки' }, { label: '4:3', r: 4 / 3 }, { label: '3:2', r: 3 / 2 }, { label: '1:1', r: 1 }, { label: '16:9', r: 16 / 9 }];
 
 function Thumb({ photo, selected, onPress }: { photo: Photo; selected: boolean; onPress: () => void }) {
-  const uri = useDisplayUri(photo.editedUri ?? photo.originalUri);
+  const reference = photo.editedUri ?? photo.originalUri;
+  const uri = usePhotoDisplayUri(reference);
   return (
     <Pressable onPress={onPress} testID={`photo-thumb-${photo.id}`} style={{ width: 104, height: 78, borderRadius: 10, overflow: 'hidden', borderWidth: selected ? 3 : 1, borderColor: selected ? C.primary : C.line, backgroundColor: '#ddd' }}>
-      {uri ? <Image source={{ uri }} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
+      {uri ? <Image source={{ uri }} cachePolicy={privatePhotoPath(reference) === undefined ? undefined : 'none'} style={{ width: '100%', height: '100%' }} contentFit="cover" /> : null}
       {photo.isCover ? (
         <View style={{ position: 'absolute', left: 4, top: 4, backgroundColor: C.primary, borderRadius: 6, paddingHorizontal: 5 }}>
           <T small style={{ color: '#fff', fontSize: 11 }}>обложка</T>
@@ -80,8 +83,8 @@ export default function PhotosScreen() {
   const source = async (ph: Photo) => {
     const hit = srcCache.current.get(ph.originalUri);
     if (hit) return hit;
-    const d = await toDataUrl(ph.originalUri);
-    srcCache.current.set(ph.originalUri, d);
+    const d = await photoToDataUrl(ph.originalUri);
+    if (privatePhotoPath(ph.originalUri) === undefined) srcCache.current.set(ph.originalUri, d);
     return d;
   };
   const opts = (withMarks: boolean): ProcessOptions => ({
@@ -111,7 +114,7 @@ export default function PhotosScreen() {
       alive = false;
       clearTimeout(t);
     };
-  }, [photo?.id, edits, aspect, watermark, caption, dims.w]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [photo?.id, photo?.originalUri, edits, aspect, watermark, caption, dims.w]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!p) return <Empty text="Объект не найден." />;
 
@@ -142,6 +145,8 @@ export default function PhotosScreen() {
       const e = { ...edits, crop: opts(false).crop };
       setPhotos((ph) => ph.map((x) => (x.id === photo.id ? { ...x, editedUri: uri, edits: e } : x)));
       toast('Обработанная версия сохранена, оригинал не изменён');
+    } catch (e) {
+      toast(`Не удалось сохранить обработку: ${(e as Error).message}`);
     } finally {
       setBusy(false);
     }
@@ -149,8 +154,12 @@ export default function PhotosScreen() {
 
   const exportPhoto = async (withMarks: boolean) => {
     if (!photo) return;
-    const out = await worker.current!.process(await source(photo), opts(withMarks));
-    await shareOrDownload(out, `${withMarks ? 'foto-podpis' : 'foto-chistoe'}-${photo.id.slice(0, 6)}.jpg`);
+    try {
+      const out = await worker.current!.process(await source(photo), opts(withMarks));
+      await shareOrDownload(out, `${withMarks ? 'foto-podpis' : 'foto-chistoe'}-${photo.id.slice(0, 6)}.jpg`);
+    } catch (e) {
+      toast(`Не удалось экспортировать фото: ${(e as Error).message}`);
+    }
   };
 
   const step = (k: keyof PhotoEdits, d: number, min: number, max: number) => setEdits({ ...edits, [k]: Math.round(Math.min(max, Math.max(min, (edits[k] as number) + d)) * 100) / 100 });

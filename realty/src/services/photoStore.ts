@@ -26,6 +26,11 @@ export async function saveDataUrl(dataUrl: string): Promise<string> {
   return f.uri;
 }
 
+export async function readLocalPhoto(uri: string): Promise<ArrayBuffer> {
+  if (!uri.startsWith('file://')) throw new Error('Фото сохранено на другом устройстве');
+  return new File(uri).arrayBuffer();
+}
+
 export async function toDataUrl(uri: string): Promise<string> {
   const b64 = await new File(uri).base64();
   return `data:image/jpeg;base64,${b64}`;
