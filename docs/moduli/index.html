@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 модуля DomBox — план, 3D, расчёт</title>
+<meta name="claude:search" content="Интерактивная 3D-модель и чертёж ряда из трёх жилых модулей 6 на 3 метра, стоящих вплотную. Модель можно вращать и смотреть сверху или с фасада, крышу можно скрыть; ниже — архитектурный план с размерами и крупный план одного номера. В каждом модуле свой вход, санузел с душем и три спальных места, а перед входом — своя терраса со столиком и креслами. Внизу смета проекта, доход в год по трём сценариям и срок окупаемости. Похоже на планировку мини-гостиницы или гостевых домиков из контейнеров.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111111'/%3E%3Crect x='8' y='22' width='16' height='26' fill='%23f2f2ef'/%3E%3Crect x='24' y='22' width='16' height='26' fill='%23e6e7e8'/%3E%3Crect x='40' y='22' width='16' height='26' fill='%23f2f2ef'/%3E%3Crect x='10' y='40' width='44' height='8' fill='%23ffe600'/%3E%3C/svg%3E">
+<meta name="description" content="Три номера из модулей DomBox 6 × 3 м: 3D-модель, чертёж, смета и окупаемость.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Три номера в ряд: план, 3D и расчёт">
+<meta property="og:description" content="3 модуля 18 м² со своим санузлом, 3 спальными местами и террасой. 3D-модель, чертёж, смета и окупаемость.">
+<meta property="og:image" content="https://southsideshanghai-star.github.io/SSS/moduli/preview.jpg">
+<meta property="og:url" content="https://southsideshanghai-star.github.io/SSS/moduli/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, exact, like an architect's sheet for a client meeting.
+   IDEA: a drawing set — model on top, plan sheets below, dimensions in red pencil.
+   PICTURE: the rotatable 3D row of three modules, open roof, yellow blankets mark the 3 beds per room.
+   COLOUR and TYPE: white paper, black ink, concrete grey planes, safety yellow only on beds; Hanken Grotesk.
+   LAYOUT: modest title, model full width, then row plan (scrolls on phones) beside one-room plan, then specs. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#161616);--ink:light-dark(#111111,#ededeb);--mut:light-dark(#6b6b68,#a3a3a0);--line:light-dark(#d8d8d4,#3a3a38);--panel:light-dark(#f2f2ef,#202020);--acc:#ffe600;--dim:light-dark(#c4161c,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.05;font-weight:700;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+h2{font-size:22px;line-height:1.2;margin:0 0 6px;font-weight:700}
+p{margin:0;max-width:68ch}.mut{color:var(--mut)}.small{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.head{padding-bottom:12px}
+.lead{font-size:17px}
+</style>
+<header class="band head">
+  <h1>Три номера в ряд: план, 3D и расчёт</h1>
+  <p class="lead">3 модуля DomBox 6 × 3 м (18 м²) стоят вплотную. У каждого номера свой вход, санузел и 3 спальных места: две кровати поперёк комнаты и раскладной диван. Внизу — смета и окупаемость.</p>
+</header>
+
+<style>
+.viewer{position:relative;height:clamp(360px,64vh,620px);background:var(--panel);border-block:1px solid var(--line)}
+.viewer canvas{position:absolute;inset:0;width:100%!important;height:100%!important;touch-action:none;display:block}
+.tag{position:absolute;transform:translate(-50%,-50%);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;pointer-events:none}
+.msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:12px max(5vw,16px);max-width:1240px;margin:0 auto}
+.ctrl button{font:inherit;font-size:15px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ctrl button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctrl button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.ctrl .hint{margin-left:auto;font-size:13px;color:var(--mut)}
+@media(max-width:600px){.ctrl .hint{margin-left:0;width:100%}}
+</style>
+<section aria-label="3D-модель">
+  <div class="viewer" id="view"><div class="msg" id="msg">Загружаю 3D-модель…</div></div>
+  <div class="ctrl">
+    <button type="button" data-v="iso" aria-pressed="true">3D</button>
+    <button type="button" data-v="top" aria-pressed="false">Сверху</button>
+    <button type="button" data-v="front" aria-pressed="false">Фасад</button>
+    <button type="button" id="roof" aria-pressed="false">Крыша</button>
+    <span class="hint">Крутите пальцем или мышью, щипок или колесо — масштаб</span>
+  </div>
+</section>
+
+<style>
+.sheets{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:clamp(16px,3vw,40px);margin-top:18px}
+.sheet h3{font-size:16px;margin:0 0 8px;font-weight:700}
+.scrollx{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.sheet svg{width:100%;height:auto;display:block}
+.w{fill:var(--ink)}.bgf{fill:var(--bg)}.ln{stroke:var(--ink);fill:none;stroke-width:14}
+.fx{stroke:var(--mut);fill:none;stroke-width:12}.fxf{fill:var(--panel);stroke:var(--mut);stroke-width:12}
+.bed{fill:var(--acc);fill-opacity:.55;stroke:var(--ink);stroke-width:12}
+.gl{stroke:var(--mut);stroke-width:10;fill:none}.dk{fill:url(#boards);stroke:var(--mut);stroke-width:12}.tl{fill:url(#tile);stroke:var(--mut);stroke-width:12}.dm{stroke:var(--dim);stroke-width:10;fill:none}
+.dt{fill:var(--dim);font:500 200px "Hanken Grotesk",sans-serif;text-anchor:middle}
+.lb{fill:var(--ink);font:700 210px "Hanken Grotesk",sans-serif;text-anchor:middle}
+.lm{fill:var(--mut);font:500 180px "Hanken Grotesk",sans-serif;text-anchor:middle}
+.swipe{display:none;font-size:13px;color:var(--mut);margin-top:6px}
+@media(max-width:820px){.sheets{grid-template-columns:minmax(0,1fr)}.swipe{display:block}.scrollx svg{min-width:720px}}
+</style>
+<section class="band" aria-label="Чертёж">
+  <h2>Чертёж</h2>
+  <p class="mut">Размеры в миллиметрах, по чертежу DomBox: модуль 2990 × 6055. Санузел у дальней стены, вход и окно — с фасада.</p>
+  <div class="sheets">
+    <figure class="sheet" style="margin:0">
+      <h3>Ряд из 3 модулей</h3>
+      <div class="scrollx">
+      <svg viewBox="-1000 -800 10970 10750" role="img" aria-label="План ряда из трёх модулей с террасами и размерами">
+        <defs>
+          <pattern id="tile" width="150" height="150" patternUnits="userSpaceOnUse"><path d="M150 0H0V150" class="fx" stroke-width="6"/></pattern>
+          <pattern id="boards" width="150" height="2000" patternUnits="userSpaceOnUse"><rect width="150" height="2000" fill="var(--panel)"/><path d="M0 0V2000" class="fx" stroke-width="6"/></pattern>
+          <g id="mod">
+            <!-- floor -->
+            <rect x="0" y="0" width="2990" height="6055" class="bgf"/>
+            <!-- terrace in front: deck, screens, railing, steps, table, two armchairs -->
+            <rect x="0" y="6055" width="2990" height="2000" class="dk"/>
+            <rect x="0" y="6055" width="40" height="2000" class="w"/><rect x="2950" y="6055" width="40" height="2000" class="w"/>
+            <path d="M0 8020H2000M2800 8020H2990" class="ln" stroke-width="30"/>
+            <rect x="0" y="7955" width="100" height="100" class="w"/><rect x="2890" y="7955" width="100" height="100" class="w"/>
+            <rect x="2000" y="8055" width="800" height="325" class="fxf"/><rect x="2000" y="8380" width="800" height="325" class="fxf"/>
+            <circle cx="1000" cy="7055" r="300" class="fxf"/>
+            <rect x="250" y="6780" width="550" height="550" rx="80" class="fxf"/><rect x="250" y="6780" width="90" height="550" rx="30" class="w"/>
+            <rect x="1200" y="6780" width="550" height="550" rx="80" class="fxf"/><rect x="1660" y="6780" width="90" height="550" rx="30" class="w"/>
+            <!-- shower tiles -->
+            <rect x="100" y="135" width="900" height="900" class="tl"/>
+            <circle cx="550" cy="585" r="45" class="fx"/>
+            <!-- walls -->
+            <rect x="0" y="0" width="2990" height="115" class="w"/>
+            <rect x="0" y="5940" width="2990" height="115" class="w"/>
+            <rect x="0" y="0" width="75" height="6055" class="w"/>
+            <rect x="2915" y="0" width="75" height="6055" class="w"/>
+            <rect x="75" y="1540" width="2840" height="50" class="w"/>
+            <rect x="0" y="0" width="150" height="150" class="w"/><rect x="2840" y="0" width="150" height="150" class="w"/>
+            <rect x="0" y="5905" width="150" height="150" class="w"/><rect x="2840" y="5905" width="150" height="150" class="w"/>
+            <!-- windows -->
+            <rect x="1790" y="0" width="400" height="115" class="bgf"/><path d="M1790 40H2190M1790 75H2190" class="gl"/>
+            <rect x="300" y="5940" width="1200" height="115" class="bgf"/><path d="M300 5980H1500M300 6015H1500" class="gl"/>
+            <!-- entrance door, opens outward -->
+            <rect x="2000" y="5935" width="800" height="125" class="bgf"/>
+            <path d="M2800 6055V6855" class="ln"/><path d="M2000 6055A800 800 0 0 0 2800 6855" class="fx" stroke-dasharray="40 30"/>
+            <!-- bathroom door -->
+            <rect x="2150" y="1535" width="700" height="60" class="bgf"/>
+            <path d="M2850 1590V2290" class="ln"/><path d="M2150 1590A700 700 0 0 0 2850 2290" class="fx" stroke-dasharray="40 30"/>
+            <!-- shower glass -->
+            <path d="M1000 135V1035H100" class="gl" stroke-width="16"/>
+            <!-- toilet -->
+            <rect x="1250" y="135" width="400" height="170" rx="30" class="fxf"/>
+            <ellipse cx="1450" cy="520" rx="180" ry="230" class="fxf"/>
+            <!-- sink -->
+            <rect x="2300" y="135" width="560" height="440" rx="20" class="fxf"/>
+            <ellipse cx="2580" cy="350" rx="190" ry="140" class="fx"/>
+            <!-- boiler on wall -->
+            <circle cx="2700" cy="1150" r="170" class="fx" stroke-dasharray="30 24"/>
+            <!-- two single beds across the room, heads at the left wall -->
+            <rect x="80" y="1600" width="1995" height="890" rx="30" class="bed"/>
+            <rect x="80" y="2490" width="1995" height="890" rx="30" class="bed"/>
+            <rect x="80" y="1600" width="60" height="1780" class="w"/>
+            <rect x="180" y="1760" width="330" height="570" rx="60" class="bgf" stroke="var(--ink)" stroke-width="10"/>
+            <rect x="180" y="2650" width="330" height="570" rx="60" class="bgf" stroke="var(--ink)" stroke-width="10"/>
+            <!-- sofa bed along the left wall: unfolded outline, folded body, seat -->
+            <rect x="80" y="3655" width="1400" height="2000" rx="30" class="fx" stroke-dasharray="50 40"/>
+            <rect x="80" y="3655" width="900" height="2000" rx="30" class="fxf"/>
+            <rect x="280" y="3805" width="700" height="1700" rx="30" class="bed"/>
+            <!-- wardrobe on the right wall -->
+            <rect x="2315" y="4105" width="600" height="1000" class="fxf"/>
+            <!-- mini fridge between window and door -->
+            <rect x="1550" y="5455" width="430" height="485" rx="20" class="fxf"/>
+          </g>
+        </defs>
+        <use href="#mod"/><use href="#mod" x="2990"/><use href="#mod" x="5980"/>
+        <!-- end side windows -->
+        <rect x="0" y="3855" width="75" height="1600" class="bgf"/><path d="M25 3855V5455M50 3855V5455" class="gl"/>
+        <rect x="8895" y="1705" width="75" height="1600" class="bgf"/><path d="M8920 1705V3305M8945 1705V3305" class="gl"/>
+        <!-- room labels -->
+        <g><text x="1495" y="-330" class="lb">Номер 1</text><text x="4485" y="-330" class="lb">Номер 2</text><text x="7475" y="-330" class="lb">Номер 3</text></g>
+        <!-- dimensions: bottom -->
+        <g class="dm">
+          <path d="M0 9150H8970M0 9030V9270M2990 9030V9270M5980 9030V9270M8970 9030V9270"/>
+          <path d="M0 9600H8970M0 9480V9720M8970 9480V9720"/>
+          <path d="M9420 6055V8055M9300 6055H9540M9300 8055H9540"/>
+          <path d="M-450 0V6055M-570 0H-330M-570 6055H-330"/>
+          <path d="M9420 115V1540M9420 1590V5940M9300 115H9540M9300 1540H9540M9300 1590H9540M9300 5940H9540"/>
+        </g>
+        <g class="dt">
+          <text x="1495" y="9090">2990</text><text x="4485" y="9090">2990</text><text x="7475" y="9090">2990</text>
+          <text x="4485" y="9540">8970 — весь ряд</text>
+          <text transform="translate(9350 7055) rotate(-90)">2000</text>
+          <text transform="translate(-520 3028) rotate(-90)">6055</text>
+          <text transform="translate(9350 828) rotate(-90)">1425</text>
+          <text transform="translate(9350 3765) rotate(-90)">4350</text>
+        </g>
+      </svg>
+      </div>
+            <p class="swipe">Листайте чертёж вбок →</p>
+    </figure>
+
+    <figure class="sheet" style="margin:0">
+      <h3>Один номер крупно</h3>
+      <svg viewBox="-450 -350 3890 9350" role="img" aria-label="План одного модуля: санузел, комната, три спальных места, терраса">
+        <use href="#mod"/>
+        <text x="1500" y="-90" class="lm">санузел ≈ 4,0 м²</text>
+        <text x="550" y="1300" class="lm">душ</text>
+        <text x="2440" y="1215" class="lm" style="text-anchor:end">бойлер</text>
+        <text x="1280" y="2120" class="lb">90 × 200</text>
+        <text x="1280" y="3010" class="lb">90 × 200</text>
+        <text transform="translate(620 4655) rotate(-90)" class="lb">диван</text>
+        <text transform="translate(860 4655) rotate(-90)" class="lm">1 место</text>
+        <text transform="translate(1300 4655) rotate(-90)" class="lm">140 × 200</text>
+        <text transform="translate(2680 4605) rotate(-90)" class="lm">шкаф</text>
+        <text x="950" y="6330" class="lm">окно</text>
+        <text x="2400" y="7120" class="lm">вход</text>
+        <text x="1050" y="7760" class="lm">терраса 3 × 2 м</text>
+        <text x="2400" y="8950" class="lm">ступени</text>
+      </svg>
+      <p class="small mut" style="margin-top:6px">Две кровати 90 × 200 сдвигаются в одну 180 × 200. Пунктир — диван в разложенном виде. Дверь в санузел сдвинута к правой стене, чтобы кровати её не загораживали. Между окном и дверью — мини-холодильник. Комната ≈ 12,4 м².</p>
+    </figure>
+  </div>
+</section>
+
+<style>
+.specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 32px;margin-top:14px;border-top:2px solid var(--ink)}
+.specs div{padding:12px 0;border-bottom:1px solid var(--line)}
+.specs b{display:block;font-size:13px;color:var(--mut);font-weight:500}
+.yel{background:var(--acc);color:#111;padding:0 4px}
+</style>
+<section class="band" aria-label="Характеристики" style="padding-top:0">
+  <h2>Что внутри</h2>
+  <div class="specs">
+    <div><b>Ряд целиком</b>8,97 × 6,06 м — около 54 м² под крышей, с террасами 8,97 × 8,06 м</div>
+    <div><b>Терраса у каждого номера</b>3 × 2 м перед входом: столик и 2 кресла, перегородки от соседей, перила, навес (кнопка «Крыша»)</div>
+    <div><b>Один модуль</b>2,99 × 6,06 м, 18 м². Высоту уточнить у DomBox</div>
+    <div><b>Комната ≈ 12,4 м²</b><span class="yel">3 места</span>: две кровати 90 × 200 поперёк комнаты (сдвигаются в 180 × 200) и раскладной диван 140 × 200 вдоль стены; шкаф, мини-холодильник, кондиционер</div>
+    <div><b>Санузел ≈ 4,0 м²</b>Душ 90 × 90, унитаз, раковина с тумбой, бойлер, окно. Дверь у правой стены</div>
+    <div><b>Окна</b>У каждого номера окно 1,2 × 1,3 м у входа; у крайних — ещё большое боковое 1,6 × 1,3 м. Доплату за большие окна уточнить у DomBox</div>
+    <div><b>На участке</b>Ряд с террасами 9 × 8 м за домом, около 0,7 сотки; разрывы до дома и забора — по нормам</div>
+  </div>
+  <p class="small mut" style="margin-top:12px">Схема для обсуждения с DomBox: размеры модуля взяты с их чертежа, мебель расставлена условно.</p>
+</section>
+
+<style>
+.inv{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:14px 0 16px;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin-top:14px}
+.big{font-size:clamp(34px,5.5vw,48px);font-weight:700;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.two2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,44px);margin-top:20px}
+.two2 h3{font-size:16px;margin:0 0 6px}
+table.est{width:100%;border-collapse:collapse;font-size:15px}
+.est td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.est td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;padding-left:12px}
+.est small{display:block;color:var(--mut);font-size:13px}
+.est tr.tot td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.cards{display:grid;gap:12px}
+.card{background:var(--panel);padding:14px 18px 16px;border-top:4px solid var(--line)}
+.card.base{border-top-color:var(--acc)}
+.card h4{margin:0;font-size:16px}
+.card .pb{font-size:30px;font-weight:700;line-height:1.1;margin:6px 0 8px}
+.card dl{display:grid;grid-template-columns:1fr auto;gap:3px 12px;margin:0;font-size:15px}
+.card dt{color:var(--mut)}.card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.tips{padding-left:20px;margin:6px 0 0}ul.tips li{margin-bottom:6px}
+@media(max-width:820px){.two2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" aria-label="Расчёт" style="padding-top:8px">
+  <h2>Деньги: 3 модуля с террасами окупаются примерно за 6,8 года</h2>
+  <p class="mut">Если сдавать круглый год: летом посуточно, зимой помесячно. Только летом — около 11 лет.</p>
+  <div class="inv"><span class="big">≈ 2 614 500 сом</span><span class="mut">вложения под ключ, ~$29 900</span></div>
+  <div class="two2">
+    <div>
+      <h3>Смета на 3 модуля</h3>
+      <table class="est">
+        <tr><td>Модули DomBox под ключ<small>3 × 525 000 · санузел, утепление, отделка</small></td><td class="n">1 575 000</td></tr>
+        <tr><td>Доставка в Балыкчы<small>3 × 50 000</small></td><td class="n">150 000</td></tr>
+        <tr><td>Основание<small>пескоблоки с бетоном, 3 × 15 000</small></td><td class="n">45 000</td></tr>
+        <tr><td>Электричество<small>кабель, щиток, счётчик, возможно увеличение мощности</small></td><td class="n">60 000</td></tr>
+        <tr><td>Септик на 3 модуля, вода и трубы</td><td class="n">120 000</td></tr>
+        <tr><td>Утепление труб, греющий кабель<small>3 × 10 000</small></td><td class="n">30 000</td></tr>
+        <tr><td>Мебель и техника<small>3 × 100 000: две кровати с матрасами, диван, шкаф, мини-холодильник, кондиционер, бельё</small></td><td class="n">300 000</td></tr>
+        <tr><td>Двор<small>дорожка к террасам, свет</small></td><td class="n">30 000</td></tr>
+        <tr><td>Террасы<small>3 × 55 000: настил 3 × 2 м, навес, перегородки и перила, столик и 2 кресла</small></td><td class="n">165 000</td></tr>
+        <tr><td>Оформление<small>техпаспорт, справки</small></td><td class="n">15 000</td></tr>
+        <tr><td>Запас на непредвиденное, 5%</td><td class="n">124 500</td></tr>
+        <tr class="tot"><td>Итого</td><td class="n">2 614 500</td></tr>
+      </table>
+      <p class="small mut" style="margin-top:8px">Модули и доставка — цены DomBox, декабрь 2026. Остальное, включая террасы, — моя оценка, проверь у мастеров в Балыкчы.</p>
+    </div>
+    <div>
+      <h3>Доход и окупаемость, в год</h3>
+      <div class="cards">
+        <div class="card base"><h4>Лето + зима — база</h4><span class="small mut">50 ночей × 2 500 сом на модуль, зимой 8 000 сом в месяц</span>
+          <div class="pb">≈ 6,8 года</div>
+          <dl><dt>Доход</dt><dd>543 000</dd><dt>Расходы</dt><dd>160 400</dd><dt>Чистыми</dt><dd><b>382 600</b></dd></dl></div>
+        <div class="card"><h4>Только лето</h4><span class="small mut">50 ночей × 2 500 сом на модуль</span>
+          <div class="pb">≈ 11 лет</div>
+          <dl><dt>Доход</dt><dd>375 000</dd><dt>Расходы</dt><dd>142 400</dd><dt>Чистыми</dt><dd><b>232 600</b></dd></dl></div>
+        <div class="card"><h4>Оптимистично</h4><span class="small mut">60 ночей × 3 000 сом на модуль, плюс зима</span>
+          <div class="pb">≈ 5 лет</div>
+          <dl><dt>Доход</dt><dd>708 000</dd><dt>Расходы</dt><dd>189 700</dd><dt>Чистыми</dt><dd><b>518 300</b></dd></dl></div>
+      </div>
+      <p class="small mut" style="margin-top:10px">Расходы: патент (40 сом × 18 м² × 12 мес. на модуль), свет и вода, уборка и стирка, реклама и комиссия площадок 10% от летнего дохода, откачка септика, ремонт и бельё; зимой ещё 6 000 на модуль. Зимняя аренда 8 000 сом в месяц и цены за ночь — допущения по ценам Балыкчы на lalafo.</p>
+      <h3 style="margin-top:18px">Как окупить быстрее</h3>
+      <ul class="tips">
+        <li>Взять модули без отделки (325 000) и отделать самим примерно за 80 000 каждый: вложения ≈ 2,24 млн, окупаемость в базе ≈ 5,8 года.</li>
+        <li>Попросить у DomBox скидку за 3 модуля и одну общую доставку.</li>
+        <li>Брать брони напрямую через Instagram и WhatsApp, без комиссии площадок.</li>
+        <li>Держать 3 000 за ночь в июле–августе, а в июне и сентябре заполнять выходные скидками.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const view=document.getElementById('view'),msg=document.getElementById('msg');
+const W=2.99,D=6.055,F=0.35,H=2.75,T=0.075,FT=0.115;
+let ready=false;
+try{ready=!!(window.THREE&&THREE.OrbitControls)&&!!document.createElement('canvas').getContext('webgl')}catch(e){}
+if(!ready){msg.textContent='3D-модель не загрузилась на этом устройстве. Чертёж ниже показывает ту же планировку.'}
+else{
+msg.remove();
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio||1,2));
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+view.appendChild(R.domElement);
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(38,1,0.1,200);
+const ctl=new THREE.OrbitControls(cam,R.domElement);
+ctl.enableDamping=true;ctl.dampingFactor=0.08;ctl.maxPolarAngle=Math.PI*0.49;ctl.minDistance=3;ctl.maxDistance=70;ctl.enablePan=true;
+S.add(new THREE.HemisphereLight(0xffffff,0x8d8b84,0.78));
+const sun=new THREE.DirectionalLight(0xffffff,0.7);
+sun.position.set(-7,14,16);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});sun.shadow.bias=-0.0006;
+sun.target.position.set(4.5,0,4);S.add(sun,sun.target);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:0.12}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;S.add(ground);
+const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:0.85,metalness:0},o||{}));
+const mat={panel:M(0xe6e7e8),frame:M(0xfafafa,{roughness:0.6}),floor:M(0xb4b7b9),conc:M(0xb9b6ae),door:M(0x4a4f55,{roughness:0.5}),wood:M(0xc4935f),
+glass:M(0x9cc7d9,{transparent:true,opacity:0.35,roughness:0.1}),white:M(0xffffff,{roughness:0.4}),bed:M(0xece8e0),blanket:M(0xffe600,{roughness:0.9}),
+tile:M(0xdde6ea,{roughness:0.5}),dark:M(0x2c2c2c),roof:M(0xd6d6d2),sofa:M(0x7d8790),deck:M(0xa87c50),deck2:M(0xc49a68),rattan:M(0x6b5844)};
+const roof=new THREE.Group();roof.visible=false;S.add(roof);
+function B(x0,x1,y0,y1,d0,d1,m,g){
+  const me=new THREE.Mesh(new THREE.BoxGeometry(x1-x0,y1-y0,d1-d0),m);
+  me.position.set((x0+x1)/2,(y0+y1)/2,D-(d0+d1)/2);me.castShadow=m!==mat.glass;me.receiveShadow=true;(g||S).add(me);return me;
+}
+// wall with openings; along 'x' (front/back) or 'd' (sides)
+function wall(along,f0,f1,a0,a1,holes,m){
+  const seg=(p,q,y0,y1)=>{if(q-p<0.001||y1-y0<0.001)return;along==='x'?B(p,q,y0,y1,f0,f1,m):B(f0,f1,y0,y1,p,q,m)};
+  let cur=a0;
+  for(const h of holes){seg(cur,h.a,F,H);seg(h.a,h.b,F,h.y0);seg(h.a,h.b,h.y1,H);cur=h.b}
+  seg(cur,a1,F,H);
+}
+function win(along,f,a,b,y0,y1){
+  const t=0.04;
+  if(along==='x'){B(a,b,y0,y1,f-0.008,f+0.008,mat.glass);B(a,b,y0,y0+t,f-0.03,f+0.03,mat.frame);B(a,b,y1-t,y1,f-0.03,f+0.03,mat.frame);B(a,a+t,y0,y1,f-0.03,f+0.03,mat.frame);B(b-t,b,y0,y1,f-0.03,f+0.03,mat.frame);if(b-a>0.8)B((a+b)/2-t/2,(a+b)/2+t/2,y0,y1,f-0.03,f+0.03,mat.frame)}
+  else{B(f-0.008,f+0.008,y0,y1,a,b,mat.glass);B(f-0.03,f+0.03,y0,y0+t,a,b,mat.frame);B(f-0.03,f+0.03,y1-t,y1,a,b,mat.frame);B(f-0.03,f+0.03,y0,y1,a,a+t,mat.frame);B(f-0.03,f+0.03,y0,y1,b-t,b,mat.frame);if(b-a>0.8)B(f-0.03,f+0.03,y0,y1,(a+b)/2-t/2,(a+b)/2+t/2,mat.frame)}
+}
+function module(i){
+  const o=i*W,X=v=>o+v;
+  for(const x of[0.12,W-0.12])for(const d of[0.3,D/2,D-0.3])B(X(x-0.12),X(x+0.12),0,0.2,d-0.1,d+0.1,mat.conc);
+  B(X(0),X(W),0.2,F,0,D,mat.frame);
+  B(X(T),X(W-T),F,F+0.01,FT,D-FT,mat.floor);
+  for(const[x,d]of[[0,0],[W-0.15,0],[0,D-0.15],[W-0.15,D-0.15]])B(X(x),X(x+0.15),0.2,H+0.2,d,d+0.15,mat.frame);
+  B(X(0),X(W),H,H+0.2,0,0.15,mat.frame);B(X(0),X(W),H,H+0.2,D-0.15,D,mat.frame);
+  B(X(0),X(0.15),H,H+0.2,0,D,mat.frame);B(X(W-0.15),X(W),H,H+0.2,0,D,mat.frame);
+  // front wall: window + door
+  wall('x',0,FT,X(0.15),X(W-0.15),[{a:X(0.3),b:X(1.5),y0:F+0.8,y1:F+2.1},{a:X(2.0),b:X(2.8),y0:F,y1:F+2.05}],mat.panel);
+  win('x',FT/2,X(0.3),X(1.5),F+0.8,F+2.1);
+  B(X(2.02),X(2.78),F,F+2.03,0.035,0.08,mat.door);B(X(2.08),X(2.18),F+1.0,F+1.04,-0.02,0.035,mat.white);
+  // terrace in front: deck, steps, railing, screens, table, armchairs; canopy is part of the roof
+  const TD=2.0;
+  for(const x of[0.12,W/2,W-0.12])for(const d of[-0.25,-1.8])B(X(x-0.1),X(x+0.1),0,F-0.06,d-0.1,d+0.1,mat.conc);
+  B(X(0.02),X(W-0.02),F-0.06,F-0.015,-TD,0,mat.deck);
+  for(let k=0;k<13;k++){const x=0.03+k*0.226;B(X(x),X(x+0.2),F-0.015,F,-TD+0.02,-0.02,mat.deck2)}
+  B(X(2.0),X(2.8),0,0.12,-TD-0.6,-TD-0.3,mat.deck2);B(X(2.0),X(2.8),0,0.235,-TD-0.3,-TD,mat.deck2);
+  const rail=(x0,x1)=>{for(const x of[x0,(x0+x1)/2,x1])B(X(x-0.025),X(x+0.025),F,F+0.9,-TD,-TD+0.05,mat.wood);
+    B(X(x0-0.025),X(x1+0.025),F+0.88,F+0.93,-TD,-TD+0.05,mat.wood);B(X(x0),X(x1),F+0.45,F+0.48,-TD+0.01,-TD+0.04,mat.wood)};
+  rail(0.05,1.95);rail(2.85,W-0.05);
+  const side=x=>{for(const d of[-TD+0.03,-1.0,-0.05])B(X(x-0.025),X(x+0.025),F,F+0.9,d-0.025,d+0.025,mat.wood);B(X(x-0.025),X(x+0.025),F+0.88,F+0.93,-TD,0,mat.wood)};
+  if(i===0)side(0.05);if(i===2)side(W-0.05);
+  if(i<2){for(let k=0;k<10;k++){const d=-TD+0.04+k*0.196;B(X(W-0.025),X(W+0.025),F,F+1.8,d,d+0.12,mat.wood)}B(X(W-0.03),X(W+0.03),F+1.8,F+1.85,-TD,0,mat.wood)}
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.3,0.03,28),mat.wood);top.position.set(X(1.0),F+0.68,D+1.0);top.castShadow=true;S.add(top);
+  const leg=new THREE.Mesh(new THREE.CylinderGeometry(0.03,0.05,0.67,10),mat.dark);leg.position.set(X(1.0),F+0.335,D+1.0);S.add(leg);
+  const chair=(x0,x1,back)=>{const d0=-1.3,d1=-0.7;B(X(x0+0.04),X(x1-0.04),F,F+0.38,d0+0.04,d1-0.04,mat.rattan);
+    B(X(x0),X(x1),F+0.38,F+0.45,d0,d1,mat.rattan);B(X(x0+0.06),X(x1-0.06),F+0.45,F+0.53,d0+0.07,d1-0.07,mat.white);
+    back==='L'?B(X(x0),X(x0+0.08),F+0.38,F+0.92,d0,d1,mat.rattan):B(X(x1-0.08),X(x1),F+0.38,F+0.92,d0,d1,mat.rattan);
+    B(X(x0),X(x1),F+0.38,F+0.66,d0,d0+0.07,mat.rattan);B(X(x0),X(x1),F+0.38,F+0.66,d1-0.07,d1,mat.rattan)};
+  chair(0.25,0.8,'L');chair(1.2,1.75,'R');
+  B(X(0.03),X(0.11),F,H+0.06,-TD+0.02,-TD+0.1,mat.wood,roof);B(X(W-0.11),X(W-0.03),F,H+0.06,-TD+0.02,-TD+0.1,mat.wood,roof);
+  B(X(0),X(W),H+0.06,H+0.12,-TD-0.15,0,mat.roof,roof);
+  // back wall: bathroom window
+  wall('x',D-FT,D,X(0.15),X(W-0.15),[{a:X(1.79),b:X(2.19),y0:F+1.55,y1:F+2.0}],mat.panel);
+  win('x',D-FT/2,X(1.79),X(2.19),F+1.55,F+2.0);
+  // side walls, end windows on the outer sides
+  const swL={a:0.6,b:2.2,y0:F+0.9,y1:F+2.2},swR={a:2.75,b:4.35,y0:F+0.9,y1:F+2.2};
+  wall('d',X(0),X(T),0.15,D-0.15,i===0?[swL]:[],mat.panel);
+  wall('d',X(W-T),X(W),0.15,D-0.15,i===2?[swR]:[],mat.panel);
+  if(i===0)win('d',X(T/2),swL.a,swL.b,swL.y0,swL.y1);
+  if(i===2)win('d',X(W-T/2),swR.a,swR.b,swR.y0,swR.y1);
+  // partition + bathroom door
+  wall('x',4.465,4.515,X(T),X(W-T),[{a:X(2.15),b:X(2.85),y0:F,y1:F+2.0}],mat.panel);
+  B(X(2.17),X(2.83),F,F+1.98,4.475,4.505,mat.wood);
+  // two single beds across the room, heads at the left wall (push together = 180x200)
+  for(const[d0,d1]of[[3.565,4.465],[2.665,3.565]]){
+    B(X(0.08),X(2.075),F,F+0.3,d0+0.02,d1-0.02,mat.bed);B(X(0.08),X(0.14),F,F+0.95,d0+0.02,d1-0.02,mat.wood);
+    B(X(0.14),X(2.06),F+0.3,F+0.5,d0+0.04,d1-0.04,mat.white);B(X(0.55),X(2.065),F+0.5,F+0.54,d0+0.04,d1-0.04,mat.blanket);
+    B(X(0.18),X(0.5),F+0.5,F+0.62,d0+0.16,d1-0.16,mat.white);
+  }
+  // sofa bed along the left wall, folded (d 0.4..2.4); yellow seat = sleeping place
+  B(X(0.08),X(0.98),F,F+0.25,0.4,2.4,mat.sofa);B(X(0.08),X(0.28),F+0.25,F+0.85,0.55,2.25,mat.sofa);
+  B(X(0.08),X(0.98),F+0.25,F+0.6,0.4,0.55,mat.sofa);B(X(0.08),X(0.98),F+0.25,F+0.6,2.25,2.4,mat.sofa);
+  B(X(0.28),X(0.96),F+0.25,F+0.42,0.56,2.24,mat.blanket);
+  // wardrobe on the right wall, mini fridge between window and door, AC above the window
+  B(X(2.315),X(W-T),F,F+2.0,0.95,1.95,mat.white);
+  B(X(1.55),X(1.98),F,F+0.85,FT,0.6,mat.white);
+  B(X(0.4),X(1.3),F+2.13,F+2.37,FT,0.32,mat.white);
+  // bathroom
+  B(X(0.1),X(1.0),F,F+0.08,5.02,5.92,mat.white);
+  B(X(T),X(T+0.012),F,F+1.95,5.02,D-FT,mat.tile);B(X(0.1),X(1.0),F,F+1.95,D-FT-0.012,D-FT,mat.tile);
+  B(X(0.995),X(1.005),F+0.08,F+1.95,5.02,5.92,mat.glass);B(X(0.1),X(1.0),F+0.08,F+1.95,5.015,5.025,mat.glass);
+  B(X(1.27),X(1.63),F,F+0.4,5.3,5.75,mat.white);B(X(1.25),X(1.65),F+0.4,F+0.8,5.75,5.92,mat.white);
+  B(X(2.3),X(W-T),F,F+0.82,5.48,5.92,mat.white);B(X(2.32),X(W-T),F+0.82,F+0.86,5.46,5.92,mat.white);
+  const boil=new THREE.Mesh(new THREE.CylinderGeometry(0.18,0.18,0.75,24),mat.white);
+  boil.position.set(X(2.7),F+1.95,D-5.0);boil.castShadow=true;S.add(boil);
+  // roof
+  B(X(0.15),X(W-0.15),H,H+0.17,0.15,D-0.15,mat.roof,roof);
+}
+for(let i=0;i<3;i++)module(i);
+// number tags
+const tags=[0,1,2].map(i=>{const s=document.createElement('div');s.className='tag';s.textContent=i+1;view.appendChild(s);return{s,p:new THREE.Vector3(i*W+W/2,H+0.55,D/2)}});
+// views
+const C=new THREE.Vector3(1.5*W,0.9,D/2+1.1);
+const V={iso:{p:[C.x-6.5,10.2,C.z+9.6],t:[C.x,0.6,C.z]},top:{p:[C.x,16,C.z+0.6],t:[C.x,0,C.z]},front:{p:[C.x,2.0,C.z+13.5],t:[C.x,1.5,C.z]}};
+let anim=null,shown='iso';
+function target(name){
+  const v=V[name],a=view.clientWidth/Math.max(1,view.clientHeight),k=Math.max(1,(name==='front'?1.25:name==='top'?1.1:1.28)/a);
+  const t=new THREE.Vector3(...v.t),p=new THREE.Vector3(...v.p).sub(t).multiplyScalar(k).add(t);return{p,t};
+}
+function go(name,instant){
+  shown=name;const to=target(name);
+  for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed',b.dataset.v===name);
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(instant||reduce){cam.position.copy(to.p);ctl.target.copy(to.t);ctl.update();anim=null;return}
+  anim={p0:cam.position.clone(),t0:ctl.target.clone(),to,s:performance.now()};
+}
+for(const b of document.querySelectorAll('[data-v]'))b.addEventListener('click',()=>go(b.dataset.v));
+const rb=document.getElementById('roof');
+rb.addEventListener('click',()=>{roof.visible=!roof.visible;rb.setAttribute('aria-pressed',roof.visible)});
+ctl.addEventListener('start',()=>{anim=null;for(const b of document.querySelectorAll('[data-v]'))b.setAttribute('aria-pressed','false')});
+function size(){const w=view.clientWidth,h=view.clientHeight;R.setSize(w,h,false);cam.aspect=w/Math.max(1,h);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(()=>{size()});ro.observe(view);size();go('iso',true);
+let visible=true;const io=new IntersectionObserver(e=>{visible=e[0].isIntersecting});io.observe(view);
+const v3=new THREE.Vector3();
+function frame(now){
+  requestAnimationFrame(frame);
+  if(!visible)return;
+  if(anim){const u=Math.min(1,(now-anim.s)/700),e=u<.5?2*u*u:1-((-2*u+2)**2)/2;
+    cam.position.lerpVectors(anim.p0,anim.to.p,e);ctl.target.lerpVectors(anim.t0,anim.to.t,e);if(u>=1)anim=null}
+  ctl.update();R.render(S,cam);
+  const w=view.clientWidth,h=view.clientHeight;
+  for(const g of tags){v3.copy(g.p).project(cam);const hide=v3.z>1;g.s.style.display=hide?'none':'grid';g.s.style.left=((v3.x+1)/2*w)+'px';g.s.style.top=((1-v3.y)/2*h)+'px'}
+}
+requestAnimationFrame(frame);
+}
+}
+</script>
+</body>
+</html>
