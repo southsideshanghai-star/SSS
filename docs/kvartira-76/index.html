@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="build" content="20261210-4">
+<meta name="build" content="20261210-5">
 <script>
 /* GitHub Pages lets a browser keep the page for 10 minutes. Ask the server for the current build; if it is newer, reload once.
    Change the build value above on every publish. */
@@ -129,7 +129,7 @@ li b{font-weight:800}
     <p class="small">Размеры сняты с фотографии плана, возможна погрешность в несколько сантиметров. Мебель, отделка и цвета — предложение дизайнера, их легко поменять.</p>
   </div>
 </section>
-<footer class="band foot">Кровать 1,6 × 2 м, двухъярусная кровать 0,9 × 2 м, стол для учёбы 1,8 м на двоих, диван 2,5 м с шезлонгом, обеденный стол 1,8 × 0,9 м на шесть человек, кухня 4 м с колонной для холодильника и духового шкафа.</footer>
+<footer class="band foot">Кровать 1,6 × 2 м, двухъярусная кровать 0,9 × 2 м, стол для учёбы 1,8 м на двоих, диван 2,5 м с шезлонгом, стеллаж 2,6 м во всю стену, журнальный стол 95 × 95 см, обеденный стол 1,8 × 0,9 м на шесть человек, кухня 4 м с колонной для холодильника и духового шкафа.</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
@@ -166,8 +166,8 @@ try{const s=JSON.parse(localStorage.getItem('kv76')||'{}');if(STY[s.style])st.st
 const save=()=>{try{localStorage.setItem('kv76',JSON.stringify({style:st.style,eve:st.eve}))}catch(e){}};
 
 const ROOMS=[['01','Прихожая',10.1],['02','Кухня-гостиная',24.3],['03','Детская на двоих с балконом',14.8],['04','Балкон',1.4],['05','Спальня родителей',14.4],['06','Кабинет — ниша спальни',3.6],['—','Санузел при спальне',3.4],['08','Ванная',4.6]];
-const WHAT=['<b>Кухня-гостиная.</b> Угловая кухня вдоль глухой стены: у входа колонна с холодильником и духовым шкафом, дальше варочная панель, посудомоечная машина и мойка, над ними шкафы и открытые дубовые полки. Обеденный стол на шесть человек под двумя бумажными шарами. Диван с шезлонгом смотрит на телевизор на стене из дубовых реек, у окна кресло для чтения, торшер и олива в кадке.',
-  '<b>Свет в гостиной.</b> Над зоной отдыха парящий потолок: по контуру скрытая подсветка, на нём квадрат из световых линий. Две световые линии поднимаются по стене с телевизором, проходят по потолку и спускаются по стене за диваном. Под потолком по периметру спрятана светодиодная лента, она подсвечивает стены. За телевизором и под тумбой мягкая подсветка, над кухней трековые споты, у обеденного стола два бра по сторонам от картины. Свет видно изнутри комнат, лучше всего в режиме «Вечер».',
+const WHAT=['<b>Кухня-гостиная.</b> Угловая кухня вдоль глухой стены: у входа колонна с холодильником и духовым шкафом, дальше варочная панель, посудомоечная машина и мойка, над ними шкафы и открытые дубовые полки. Обеденный стол на шесть человек под двумя бумажными шарами. Напротив дивана с шезлонгом встроенный стеллаж из ореха во всю стену: в центре телевизор, по бокам и над ним открытые полки с книгами и керамикой, внизу закрытые шкафы. Перед диваном низкий квадратный журнальный стол из ореха на утопленном основании. У окна кресло для чтения, торшер и олива в кадке.',
+  '<b>Свет в гостиной.</b> Над зоной отдыха парящий потолок: по контуру скрытая подсветка, на нём квадрат из световых линий. Вдоль стеллажа в потолке щелевой светильник, он мягко подсвечивает полки. От его концов две световые линии идут по потолку и спускаются по стене за диваном. Под потолком по периметру спрятана светодиодная лента, она подсвечивает стены. Под каждой полкой стеллажа светодиодная подсветка, под шкафами подсвечен цоколь, над кухней трековые споты, у обеденного стола два бра по сторонам от картины. Свет видно изнутри комнат, лучше всего в режиме «Вечер».',
   '<b>Детская 03 на двоих с балконом.</b> Двухъярусная кровать 0,9 × 2 м у стены с росписью-горами, под нижним ярусом ящики, над кроватью гирлянда. Под окном общий стол 1,8 м на два рабочих места: тумба с ящиками посередине, две лампы, полки для книг над углом стола. В центре круглый ковёр с подушками для игр, рядом с кроватью вигвам. У входа стеллаж с цветными корзинами для игрушек, вдоль несущей стены шкаф на двоих. Проход к двери на балкон свободен.',
   '<b>Спальня родителей 05 и кабинет 06.</b> Кровать изголовьем к глухой стене, по бокам тумбы с лампами, у двери в санузел шкаф 1,75 м. Ниша у окна стала кабинетом: стол 1,5 м вдоль окна, кресло, шкаф и полка для книг. Свет в спальню идёт через нишу. У спальни свой санузел. На кровати спит рыжая кошка.',
   '<b>Прихожая.</b> Шкаф для верхней одежды у ванной, у несущей стены скамья для обуви с крючками и зеркало в рост. В гостиную ведёт широкий проём без двери.',
@@ -286,11 +286,37 @@ function build(){
   [[2.15,7.8],[2.79,7.8],[2.15,9.24],[2.79,9.24]].forEach(([x,z])=>B(x,z,x+0.06,z+0.06,0,0.72,'wood',{c:0}));
   [8.0,8.55,9.1].forEach(z=>{chair(1.77,z,90);chair(3.23,z,270)});
   globe(2.5,8.15,1.72,0.22);globe(2.5,8.95,1.72,0.22);cyl(2.5,8.55,0.08,0.76,0.92,'ceram',{rt:0.05});ico(2.5,8.55,1.02,0.09,'olive',{sy:1.3});
-  /* TV wall of oak battens, floating console */
-  B(4.01,6.78,6.29,6.785,0,H,'woodD',{c:0});for(let i=0;i<38;i++){const x=4.01+i*0.06+0.0125;B(x,6.785,x+0.035,6.815,0,H,'wood',{c:0})}
-  B(4.15,6.815,6.15,7.23,0.2,0.58,'woodD',{p:1,r:0.01});[4.65,5.15,5.65].forEach(x=>B(x-0.002,7.23,x+0.002,7.234,0.22,0.56,'gap',{c:0}));
-  B(4.43,6.815,5.87,6.85,1.0,1.83,'tv',{c:0,r:0.008});
-  cyl(4.35,7.02,0.07,0.58,0.86,'ceram',{rt:0.04});ico(4.35,7.02,0.95,0.09,'olive',{sy:1.4});B(5.85,6.9,6.08,7.12,0.58,0.64,'book3',{c:0});B(5.88,6.92,6.05,7.1,0.64,0.68,'book2',{c:0});
+  /* built-in wall unit in walnut, floor to ceiling: open shelves at the sides, TV in the middle, closed cabinets below, lit shelves */
+  {const X1=3.72,X2=6.36,Zb=6.8,Zf=7.12,t=0.025,D1=4.29,D2=5.79,top=H-0.03,cab=0.6,cb=cab+0.03;
+    B(X1,6.78,X2,Zb,0,H,'walnut',{c:0});
+    [[X1,X1+t],[D1-t/2,D1+t/2],[D2-t/2,D2+t/2],[X2-t,X2]].forEach(([a,b])=>B(a,Zb,b,Zf,0.07,top,'walnut',{c:0}));
+    B(X1,Zb,X2,Zf,top,H,'walnut',{c:0});
+    B(X1+0.03,Zb,X2-0.03,Zf-0.05,0,0.07,'walnutD',{c:0});B(X1+0.05,Zf-0.06,X2-0.05,Zf-0.05,0.008,0.016,'line',{c:0});glow((X1+X2)/2,0.004,Zf+0.05,X2-X1+0.3,0.55,'py','rect',0.4);
+    B(X1,Zb,X2,Zf+0.012,0.07,cab,'walnut',{p:1});B(X1,Zb,X2,Zf+0.018,cab,cb,'walnut',{c:0});
+    [D1,(D1+D2)/2,D2].forEach(x=>B(x-0.002,Zf+0.012,x+0.002,Zf+0.016,0.09,cab-0.01,'gap',{c:0}));B(X1+0.01,Zf+0.012,X2-0.01,Zf+0.016,cab-0.006,cab-0.002,'gap',{c:0});
+    const SH=[0.97,1.3,1.62,1.94,2.3],cols=[[X1+t,D1-t/2],[D2+t/2,X2-t]];
+    cols.forEach(([a,b])=>SH.forEach(y=>B(a,Zb,b,Zf,y,y+0.025,'walnut',{c:0})));
+    const ca=D1+t/2,cb2=D2-t/2;B(ca,Zb,cb2,Zf,1.94,1.98,'walnut',{c:0});B(ca,Zb,cb2,Zf,2.3,2.325,'walnut',{c:0});
+    for(let k=1;k<6;k++){const x=ca+k*(cb2-ca)/6;B(x-0.0015,Zb,x+0.0015,Zb+0.003,cb,1.94,'gap',{c:0})}
+    B(4.39,Zb,5.69,Zb+0.035,0.98,1.72,'tv',{r:0.006,c:0});B(4.62,6.86,5.46,6.95,cb,cb+0.065,'black',{r:0.012,c:0});
+    /* LED under every shelf and a soft spill on the back of each compartment */
+    const comp=[];cols.forEach(([a,b])=>{let y0=cb;SH.concat([top]).forEach(y=>{comp.push([a,b,y0,y]);y0=y+0.025})});comp.push([ca,cb2,1.98,2.3],[ca,cb2,2.325,top]);
+    comp.forEach(([a,b,y0,y1])=>{B(a+0.01,Zf-0.035,b-0.01,Zf-0.025,y1-0.004,y1,'line',{c:0});glow((a+b)/2,(y0+y1)/2,Zb+0.002,b-a,y1-y0,'pz','lin',0.5)});
+    /* books, mostly cream spines, with ceramics in between */
+    const bk=(x0,y,len,dep=0.21)=>{const C=['linen','book3','white','linen','book1','linen','book3','book2','white','linen','book4'];let u=0,i=0;
+      while(u<len-0.03){const w=0.02+((i*37)%5)*0.006,h=0.17+((i*53)%4)*0.024;B(x0+u,Zf-0.02-dep,x0+u+w,Zf-0.02,y,y+h,C[(i*7+Math.round(x0*10))%11],{c:0});u+=w+0.003;i++}};
+    const flat=(x,y,n)=>{for(let i=0;i<n;i++)B(x,Zf-0.24,x+0.24-(i%2)*0.02,Zf-0.05,y+i*0.032,y+i*0.032+0.03,['white','book3','linen','book2'][i%4],{c:0})};
+    const bowl=(x,y,r,h,m)=>cyl(x,(Zb+Zf)/2,r*0.6,y,y+h,m,{rt:r,c:0});
+    const vase=(x,y,r,h,m)=>{cyl(x,(Zb+Zf)/2,r,y,y+h*0.8,m,{rt:r*0.7,c:0});cyl(x,(Zb+Zf)/2,r*0.45,y+h*0.8,y+h,m,{rt:r*0.5,c:0})};
+    const [la,lb]=cols[0],[ra,rb]=cols[1],s1=y=>y+0.025;
+    bk(la+0.02,cb,0.49);bk(la+0.02,s1(0.97),0.24);vase(la+0.4,s1(0.97),0.065,0.2,'ceram');bk(la+0.02,s1(1.3),0.49);
+    vase(la+0.12,s1(1.62),0.06,0.14,'pot');bowl(la+0.3,s1(1.62),0.07,0.06,'stone');vase(la+0.43,s1(1.62),0.05,0.16,'pot');
+    bk(la+0.02,s1(1.94),0.49);flat(la+0.05,s1(2.3),3);sph(la+0.4,(Zb+Zf)/2,s1(2.3)+0.06,0.06,'stone',{c:0});
+    bk(ra+0.02,cb,0.49);bk(ra+0.02,s1(0.97),0.3);bowl(ra+0.42,s1(0.97),0.08,0.06,'pot');bk(ra+0.02,s1(1.3),0.49);
+    B(ra+0.05,Zb+0.04,ra+0.3,Zf-0.03,s1(1.62),s1(1.62)+0.18,'rattan',{r:0.01,c:0});bk(ra+0.32,s1(1.62),0.18);bk(ra+0.02,s1(1.94),0.49);bowl(ra+0.27,s1(2.3),0.15,0.08,'ceram');
+    bk(ca+0.05,1.98,0.88);B(ca+1.08,Zb+0.06,ca+1.14,Zf-0.06,1.98,2.0,'walnutD',{c:0});sph(ca+1.11,(Zb+Zf)/2,2.06,0.045,'stone',{c:0});cyl(ca+1.11,(Zb+Zf)/2,0.012,2.0,2.02,'stone',{c:0});
+    bowl(ca+0.2,2.325,0.13,0.07,'ceram');bk(ca+0.45,2.325,0.5);flat(ca+0.98,2.325,2);vase(ca+1.3,2.325,0.07,0.22,'ceram');
+    ico(ca+1.3,(Zb+Zf)/2,2.58,0.055,'olive',{sy:1.3})}
   /* corner sofa against the bottom wall, chaise to the window side */
   {const a=at(5.1,10.12,180),h=1.25,D=0.95,CL=1.62,cw=0.82;
     legs(a,[[-h+0.08,0.08],[h-0.08,0.08],[h-0.08,D-0.08],[-h+0.08,CL-0.08],[-h+cw-0.08,CL-0.08]],0.1,'woodD',0.02);
@@ -301,8 +327,10 @@ function build(){
     a.box(0.55,0.44,0.98,0.58,0.56,0.94,'cush1',{r:0.06});a.box(0.12,0.44,0.5,0.58,0.56,0.9,'cush2',{r:0.06});a.box(-1.0,0.44,-0.58,0.58,0.56,0.92,'cush2',{r:0.06});
     a.box(-h+0.06,1.0,-h+cw-0.04,1.45,0.56,0.585,'throw',{r:0.01})}
   rug(3.75,7.55,6.25,9.95,'rugL');
-  cyl(4.75,8.45,0.42,0.36,0.4,'wood',{p:1});cyl(4.75,8.45,0.36,0.04,0.36,'woodD',{c:0,rt:0.36});cyl(4.0,8.85,0.25,0.42,0.45,'woodD',{p:1});cyl(4.0,8.85,0.04,0,0.42,'metal',{c:0});cyl(4.0,8.85,0.16,0,0.015,'metal',{c:0});
-  B(4.6,8.3,4.95,8.55,0.4,0.44,'book1',{c:0,ry:0.3});B(4.63,8.32,4.92,8.53,0.44,0.47,'book3',{c:0,ry:0.3});cyl(4.95,8.65,0.07,0.4,0.55,'ceram',{rt:0.05});cyl(4.95,8.65,0.004,0.55,0.95,'trunk',{c:0});
+  B(4.25,7.85,5.2,8.8,0.22,0.34,'walnut',{p:1,r:0.006});B(4.47,8.07,4.98,8.58,0,0.22,'walnutD',{c:0});
+  B(4.4,8.38,4.74,8.62,0.34,0.365,'book4',{c:0,ry:-0.05});B(4.42,8.4,4.72,8.6,0.365,0.39,'white',{c:0,ry:-0.05});
+  cyl(4.6,8.47,0.05,0.39,0.42,'stone',{rt:0.06,c:0});cyl(4.6,8.47,0.012,0.42,0.52,'woodD',{c:0});
+  cyl(4.88,8.18,0.1,0.34,0.4,'ceram',{rt:0.16,c:0});[[4.85,8.15],[4.93,8.2],[4.86,8.24],[4.92,8.12]].forEach(([x,z],k)=>ico(x,z,0.44+(k%2)*0.03,0.07,'olive',{sy:0.75}));
   art('z',4.25,4.95,ZB,1.25,2.0,-1,'art1');art('z',5.15,5.85,ZB,1.25,2.0,-1,'art2');
   /* reading corner by the window */
   {const a=at(7.55,8.62,265);
@@ -313,22 +341,20 @@ function build(){
   curt(7.45,9.84,'curtain');
 
   /* ===== light design of the kitchen-living room ===== */
-  /* two light lines climb the TV wall, cross the ceiling and come down the wall behind the sofa */
-  [3.95,6.33].forEach(x=>{B(x-0.012,6.78,x+0.012,6.792,0,H,'line',{c:0});B(x-0.012,ZB-0.012,x+0.012,ZB,0,H,'line',{c:0});
-    B(x-0.012,6.78,x+0.012,ZB,H-0.012,H,'line',{c:0,cl:1});
-    glow(x,H/2,6.793,0.75,H,'pz','band',0.55);glow(x,H/2,ZB-0.013,0.75,H,'nz','band',0.55);glow(x,H-0.002,(6.78+ZB)/2,0.8,ZB-6.78,'ny','band',0.6,{cl:1})});
+  /* a slot light in the ceiling runs along the wall unit; from its ends two light lines cross the ceiling and come down the wall behind the sofa */
+  B(3.938,7.4,6.342,7.424,H-0.012,H,'line',{c:0,cl:1});glow(5.14,H-0.002,7.41,2.9,0.9,'ny','bandh',0.6,{cl:1});glow(5.04,1.75,7.14,2.64,1.9,'pz','lin',0.35);
+  [3.95,6.33].forEach(x=>{B(x-0.012,ZB-0.012,x+0.012,ZB,0,H,'line',{c:0});B(x-0.012,7.4,x+0.012,ZB,H-0.012,H,'line',{c:0,cl:1});
+    glow(x,H/2,ZB-0.013,0.75,H,'nz','band',0.55);glow(x,H-0.002,(7.4+ZB)/2,0.8,ZB-7.4,'ny','band',0.6,{cl:1})});
   /* floating ceiling over the lounge with a hidden LED cove and a frame of light lines */
-  B(4.34,7.45,5.94,9.75,2.56,2.6,'ceil',{c:0,cl:1});
-  [[4.36,7.47,5.92,7.49],[4.36,9.71,5.92,9.73],[4.36,7.47,4.38,9.73],[5.9,7.47,5.92,9.73]].forEach(r=>B(r[0],r[1],r[2],r[3],2.6,2.61,'line',{c:0,cl:1}));
-  [[4.64,7.75,5.64,7.775],[4.64,9.425,5.64,9.45],[4.64,7.75,4.665,9.45],[5.615,7.75,5.64,9.45]].forEach(r=>B(r[0],r[1],r[2],r[3],2.555,2.56,'line',{c:0,cl:1}));
-  glow(5.14,H-0.003,8.6,2.7,3.4,'ny','rect',0.85,{cl:1});
+  B(4.34,7.8,5.94,9.75,2.56,2.6,'ceil',{c:0,cl:1});
+  [[4.36,7.82,5.92,7.84],[4.36,9.71,5.92,9.73],[4.36,7.82,4.38,9.73],[5.9,7.82,5.92,9.73]].forEach(r=>B(r[0],r[1],r[2],r[3],2.6,2.61,'line',{c:0,cl:1}));
+  [[4.64,8.1,5.64,8.125],[4.64,9.425,5.64,9.45],[4.64,8.1,4.665,9.45],[5.615,8.1,5.64,9.45]].forEach(r=>B(r[0],r[1],r[2],r[3],2.555,2.56,'line',{c:0,cl:1}));
+  glow(5.14,H-0.003,8.775,2.7,3.05,'ny','rect',0.85,{cl:1});
   /* hidden LED in the shadow gap under the ceiling, washing the walls */
-  B(0,6.78,4.01,6.79,2.665,2.68,'line',{c:0});B(4.01,6.815,6.29,6.825,2.665,2.68,'line',{c:0});
+  B(0,6.78,3.7,6.79,2.665,2.68,'line',{c:0});
   B(0,ZB-0.01,6.5,ZB,2.665,2.68,'line',{c:0});B(6.95,ZB-0.01,8.33,ZB,2.665,2.68,'line',{c:0});B(0,7.4,0.01,ZB,2.665,2.68,'line',{c:0});
-  glow(2.005,2.27,6.792,4.01,0.85,'pz','lin',0.45);glow(5.15,2.27,6.827,2.28,0.85,'pz','lin',0.5);
+  glow(1.85,2.27,6.792,3.7,0.85,'pz','lin',0.45);
   glow(3.25,2.27,ZB-0.012,6.5,0.85,'nz','lin',0.45);glow(7.64,2.27,ZB-0.012,1.38,0.85,'nz','lin',0.45);glow(0.012,2.27,(7.4+ZB)/2,ZB-7.4,0.85,'px','lin',0.4);
-  /* soft light behind the TV and under the floating console */
-  glow(5.15,1.415,6.818,2.3,1.5,'pz','rect',0.75);B(4.2,7.19,6.1,7.21,0.194,0.2,'line',{c:0});glow(5.15,0.004,7.15,2.4,0.9,'py','rect',0.45);
   /* magnetic track with four spots over the kitchen worktop */
   B(0.83,7.55,0.87,9.95,H-0.035,H,'black',{c:0,cl:1});
   [7.85,8.45,9.05,9.65].forEach(z=>{cyl(0.85,z,0.006,H-0.07,H-0.035,'black',{c:0,cl:1});cyl(0.85,z,0.036,H-0.21,H-0.07,'black',{c:0,cl:1});cyl(0.85,z,0.029,H-0.214,H-0.21,'spot',{c:0,cl:1});
@@ -337,12 +363,10 @@ function build(){
   art('z',2.1,2.9,ZB,1.25,1.95,-1,'art3');
   [1.55,3.45].forEach(x=>{disc(x,ZB-0.008,1.72,0.1,'z','metal',{c:0});sph(x,ZB-0.07,1.72,0.075,'paper',{c:0});glow(x,1.72,ZB-0.012,1.1,1.1,'nz','rad',0.6)});
   /* decor of the living room */
-  {const vx=3.82,vz=7.02;cyl(vx,vz,0.11,0,0.5,'ceram',{rt:0.07,p:1});cyl(vx,vz,0.07,0.5,0.56,'ceram',{rt:0.05,c:0});
+  {const vx=6.2,vz=7.38;cyl(vx,vz,0.11,0,0.5,'ceram',{rt:0.07,p:1});cyl(vx,vz,0.07,0.5,0.56,'ceram',{rt:0.05,c:0});
     for(let i=0;i<6;i++){const ps=i*1.05+0.4,al=0.16+(i%3)*0.09,L=0.62+(i%2)*0.14,cy=0.52+Math.cos(al)*L/2,ox=Math.sin(al)*Math.sin(ps),oz=Math.sin(al)*Math.cos(ps);
       I.push({t:'b',cx:vx+ox*L/2,cz:vz+oz*L/2,w:0.008,d:0.008,y0:cy-L/2,y1:cy+L/2,m:'trunk',ry:ps,rx:al,c:0});sph(vx+ox*L,vz+oz*L,0.52+Math.cos(al)*L+0.06,0.045,'pampas',{sy:2.4,c:0})}}
-  B(4.55,6.88,5.75,6.97,0.58,0.65,'black',{r:0.012,c:0});
   cyl(3.6,9.86,0.17,0,0.36,'rattan',{rt:0.19,p:1});cyl(3.6,9.86,0.15,0.3,0.44,'throw',{rt:0.12,c:0});
-  cyl(4.55,8.68,0.11,0.4,0.415,'woodD',{c:0});[[4.5,8.66,0.13],[4.6,8.72,0.09]].forEach(([x,z,h])=>cyl(x,z,0.025,0.415,0.415+h,'linen',{c:0}));
   B(2.38,7.72,2.62,9.38,0.76,0.763,'linen',{c:0});[8.2,8.9].forEach(z=>{cyl(2.5,z,0.032,0.763,0.785,'metal',{c:0});cyl(2.5,z,0.011,0.785,0.97,'linen',{c:0})});
   /* kitchen worktop: kettle, utensil crock, oil, soap and a sponge */
   cyl(0.36,7.62,0.075,0.9,1.07,'steel',{rt:0.058});cyl(0.36,7.62,0.022,1.07,1.095,'black',{c:0});B(0.35,7.68,0.37,7.71,0.95,1.08,'black',{c:0});B(0.35,7.62,0.37,7.71,1.07,1.09,'black',{c:0});
@@ -498,7 +522,7 @@ function build(){
   return{W,I,DR,FL,LB,GZ,OP};
 }
 
-const EYES=[{id:'liv',l:'Гостиная',p:[0.95,1.6,9.45],t:[6.3,1.25,7.7]},{id:'kit',l:'Кухня',p:[6.15,1.6,8.05],t:[0.4,1.05,8.7]},
+const EYES=[{id:'liv',l:'Гостиная',p:[5.04,1.45,9.98],t:[5.04,1.2,6.8]},{id:'kit',l:'Кухня',p:[6.15,1.6,8.05],t:[0.4,1.05,8.7]},
   {id:'b03',l:'Детская',p:[7.7,1.6,5.45],t:[4.5,0.8,3.55]},{id:'stu',l:'Учёба',p:[5.2,1.5,5.45],t:[8.2,0.85,4.15]},
   {id:'b05',l:'Спальня',p:[6.5,1.6,2.35],t:[3.4,0.75,0.6]},{id:'hall',l:'Прихожая',p:[3.6,1.6,6.3],t:[0.3,1.0,5.0]},
   {id:'bath',l:'Ванная',p:[2.3,1.6,4.3],t:[0.6,0.8,2.75]},{id:'wc',l:'Санузел',p:[1.58,1.6,1.95],t:[0.3,0.85,0.45]}];
@@ -556,7 +580,7 @@ function init3d(){
   sun.castShadow=true;const sm=window.innerWidth>700?2048:1024;sun.shadow.mapSize.set(sm,sm);
   Object.assign(sun.shadow.camera,{left:-9,right:9,top:9,bottom:-9,near:1,far:60});sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.02;
   /* evening lamps: always present (no shader recompiles), lit only in the evening */
-  const LP=[[2.5,1.5,8.55,1.1,5.5],[7.95,1.4,8.0,0.9,4.5],[5.04,1.9,3.5,0.55,3.5],[5.0,0.95,0.35,0.75,4],[8.1,1.15,4.35,0.6,3.2],[8.05,1.1,1.0,0.5,3],[1.9,2.35,5.5,0.7,4.5],[1.4,2.3,3.4,0.6,3.2],[0.9,2.3,1.0,0.55,3],[5.14,2.63,8.6,0.9,5],[0.8,2.2,8.7,0.6,3.2]];
+  const LP=[[2.5,1.5,8.55,1.1,5.5],[7.95,1.4,8.0,0.9,4.5],[5.04,1.9,3.5,0.55,3.5],[5.0,0.95,0.35,0.75,4],[8.1,1.15,4.35,0.6,3.2],[8.05,1.1,1.0,0.5,3],[1.9,2.35,5.5,0.7,4.5],[1.4,2.3,3.4,0.6,3.2],[0.9,2.3,1.0,0.55,3],[5.14,2.63,8.78,0.9,5],[0.8,2.2,8.7,0.6,3.2]];
   const lamps=LP.map(([x,y,z,i,d])=>{const l=new T.PointLight(0xffc98a,0,d,2);l.position.set(x,y,z);l.userData.i=i;scene.add(l);return l});
   const aniso=Math.min(8,ren.capabilities.getMaxAnisotropy());
 
@@ -621,6 +645,8 @@ function init3d(){
     else if(n==='seam')m=new T.MeshStandardMaterial({color:new T.Color(S.c.fabric).multiplyScalar(0.72),roughness:1});
     else if(n==='wood|v'||n==='woodD|v')m=new T.MeshStandardMaterial({color:S.c[n.slice(0,-2)],roughness:RS[n.slice(0,-2)],map:TX.grainV});
     else if(n==='wood'||n==='woodD')m=new T.MeshStandardMaterial({color:S.c[n],roughness:RS[n],map:TX.grain});
+    else if(n==='walnut'||n==='walnutD')m=new T.MeshStandardMaterial({color:n==='walnut'?'#6f4630':'#4a2f20',roughness:0.5,map:TX.grain});
+    else if(n==='walnut|v'||n==='walnutD|v')m=new T.MeshStandardMaterial({color:n==='walnut|v'?'#6f4630':'#4a2f20',roughness:0.5,map:TX.grainV});
     else if(S.c[n])m=new T.MeshStandardMaterial({color:S.c[n],roughness:RS[n]||0.8});
     else if(MD0[n]){const d=MD0[n];m=new T.MeshStandardMaterial({color:d[0],roughness:d[1],metalness:d[2]||0,flatShading:n==='leaf'||n==='leaf2'||n==='olive'||n==='tent'})}
     else m=new T.MeshStandardMaterial({color:'#ff00ff'});
@@ -635,6 +661,7 @@ function init3d(){
   const GT={rad:alphaTex(128,128,(u,v)=>{const r=Math.hypot(u-0.5,v-0.5)*2;return (1-sm3(r))**1.6}),
     lin:alphaTex(64,128,(u,v)=>(1-v)**2.2*edge(u,0.08)),
     band:alphaTex(128,64,(u,v)=>(1-sm3(Math.abs(u-0.5)*2))**1.8*edge(v,0.04)),
+    bandh:alphaTex(64,128,(u,v)=>(1-sm3(Math.abs(v-0.5)*2))**1.8*edge(u,0.04)),
     rect:alphaTex(128,128,(u,v)=>edge(u,0.3)*edge(v,0.3))};
   const GM=(k,i)=>{const n='g:'+k+i;if(mats[n])return mats[n];const m=new T.MeshBasicMaterial({map:GT[k],color:'#ffc27e',transparent:true,blending:T.AdditiveBlending,depthWrite:false});
     m.userData.glow=i;tune(m);return mats[n]=m};
@@ -643,7 +670,7 @@ function init3d(){
   const root=new T.Group();scene.add(root);let temp=[];
   let tgt=null;
   const mesh=(g,m,cast,x,y,z)=>{const me=new T.Mesh(g,m);me.position.set(x,y,z);me.castShadow=cast;me.receiveShadow=true;(tgt||root).add(me);return me};
-  function addB(o,m,cast,y0,y1){const h=y1-y0;if(o.w<=0||h<=0||o.d<=0)return;let g=null;const wd=o.m==='wood'||o.m==='woodD',ks=`${o.w.toFixed(3)}_${h.toFixed(3)}_${o.d.toFixed(3)}`;
+  function addB(o,m,cast,y0,y1){const h=y1-y0;if(o.w<=0||h<=0||o.d<=0)return;let g=null;const wd=o.m==='wood'||o.m==='woodD'||o.m==='walnut'||o.m==='walnutD',ks=`${o.w.toFixed(3)}_${h.toFixed(3)}_${o.d.toFixed(3)}`;
     if(o.r){const rr=Math.min(o.r,o.w/2-0.002,h/2-0.002,o.d/2-0.002);if(rr>0.004)g=G(`r${wd?'w':''}${ks}_${rr.toFixed(3)}`,()=>{const q=new T.RoundedBoxGeometry(o.w,h,o.d,3,rr);return wd?grainUV(q,o.w,h,o.d):q})}
     if(!g&&wd)g=G('w'+ks,()=>grainUV(new T.BoxGeometry(o.w,h,o.d),o.w,h,o.d));
     const me=mesh(g||unit,m,cast,o.cx,(y0+y1)/2,o.cz);if(!g)me.scale.set(o.w,h,o.d);
@@ -695,7 +722,7 @@ function init3d(){
       if(o.y0>=cut-1e-3)return;const y1=Math.min(o.y1,cut);
       if(o.t==='clad'){const w=o.x2-o.x1,h=y1-o.y0,dd=o.z2-o.z1;mesh(uvBox(w,h,dd,0.6),M(o.m),false,(o.x1+o.x2)/2,(o.y0+y1)/2,(o.z1+o.z2)/2);return}
       if(o.t==='cyl'){const h=y1-o.y0,g=G(`c${o.r}_${o.rt||o.r}_${h.toFixed(3)}_${o.seg||28}`,()=>new T.CylinderGeometry(o.rt||o.r,o.r,h,o.seg||28));
-        mesh(g,M(o.m==='wood'||o.m==='woodD'?o.m+'|v':o.m),o.c!==0,o.x,(o.y0+y1)/2,o.z);return}
+        mesh(g,M(o.m==='wood'||o.m==='woodD'||o.m==='walnut'||o.m==='walnutD'?o.m+'|v':o.m),o.c!==0,o.x,(o.y0+y1)/2,o.z);return}
       addB(o,M(o.m),o.c!==0,o.y0,y1)}
     P.I.forEach(o=>{tgt=o.cl?ceil:null;addItem(o)});tgt=null;
     shadows(cut);
