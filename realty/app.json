@@ -1,0 +1,72 @@
+{
+  "expo": {
+    "name": "Ассистент агента",
+    "slug": "realty-assistant",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "realtyassistant",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "icon": "./assets/expo.icon",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "Микрофон нужен для голосовых заметок.",
+        "NSPhotoLibraryUsageDescription": "Доступ к фото нужен для фотографий объектов, документов и скриншотов статистики.",
+        "NSCameraUsageDescription": "Камера нужна для съёмки объектов и документов.",
+        "NSLocationWhenInUseUsageDescription": "Геопозиция помогает поставить точку объекта на карте."
+      },
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Ассистент агента",
+      "shortName": "Агент",
+      "lang": "ru",
+      "themeColor": "#0e7c66",
+      "backgroundColor": "#f4f6f5"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0e7c66",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 76
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Микрофон нужен для голосовых заметок."
+        }
+      ],
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Доступ к фото нужен для фотографий объектов, документов и скриншотов статистики.",
+          "cameraPermission": "Камера нужна для съёмки объектов и документов."
+        }
+      ],
+      "expo-notifications"
+    ],
+    "experiments": {
+      "typedRoutes": false,
+      "reactCompiler": true
+    }
+  }
+}
