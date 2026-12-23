@@ -145,7 +145,7 @@ export class Flat{
     let s=this.C;this.bl.forEach((t,i)=>{this.pass(this.M.down,{t:s.texture,uF:i?0:1},t);s=t});for(let i=this.bl.length-1;i>0;i--)this.pass(this.M.up,{t:this.bl[i].texture},this.bl[i-1]);
     this.pass(this.M.out,{t:this.C.texture,tB:this.bl[0].texture},null);this.acc++}
   frame(t,force){
-    if(this.lost)return;const dt=clamp((t-(this.lt||t))/1000,0,.05);this.lt=t;if(!this.ready)return;const t0=performance.now();
+    if(this.lost)return;const dt=clamp((t-(this.lt||t))/1000,0,.05);this.rd=clamp((t-(this.lt||t))/1000,0,.2);this.lt=t;if(!this.ready)return;const t0=performance.now();
     const gt=Math.log(this.gain());this.lg??=gt;let ad=false;if(Math.abs(gt-this.lg)>.01){this.lg=dt?mix(this.lg,gt,1-Math.exp(-dt*3.2)):gt;ad=true;this.dirty=2;this.acc=Math.min(this.acc,2)}
     this.M.out.uniforms.uEx.value=this.ex*Math.exp(this.lg);
     const moving=this.step(dt,t);if(moving){this.acc=0;this.dirty=2}
@@ -169,29 +169,29 @@ export class Flat{
     if(f[E]<0)return null;let p=[];for(let i=E;i>=0;i=f[i]){p.push([n.X+(i%n.W+.5)*n.s,n.Z+(((i/n.W)|0)+.5)*n.s]);if(i===S)break}p.reverse();p[0]=a;p[p.length-1]=b;const o=[p[0]];let i=0;while(i<p.length-1){let j=p.length-1;while(j>i+1&&!this.los(p[i],p[j]))j--;o.push(p[j]);i=j}
     let q=o;for(let k=0;k<3;k++){const r=[q[0]];for(let i=1;i<q.length-1;i++){const A=q[i-1],B=q[i],C=q[i+1],u=[mix(A[0],B[0],.75),mix(A[1],B[1],.75)],v=[mix(B[0],C[0],.25),mix(B[1],C[1],.25)];if(this.los(u,v)&&this.can(...u)&&this.can(...v))r.push(u,v);else r.push(B)}r.push(q[q.length-1]);q=r}return q}
   walk(to,o={}){const p=this.path([this.pos.x,this.pos.z],to);if(!p){return false}const L=[0];for(let i=1;i<p.length;i++)L.push(L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));const len=L[L.length-1];this.vel=[0,0];
-    this.tr={p,L,len,t:0,T:clamp(len/(o.fast?3.4:1.9)+.25,.35,o.fast?4.2:5),look:o.look,turn:o.fast||false};this.on('move');this.wake();return true}
+    this.tr={p,L,len,t:0,T:clamp(len/(o.fast?4:1.9)+.25,.35,o.fast?3:4.5),look:o.look,turn:o.fast||false};this.on('move');this.wake();return true}
   at(s){const{p,L}=this.tr;let i=1;while(i<L.length-1&&L[i]<s)i++;const k=clamp((s-L[i-1])/Math.max(L[i]-L[i-1],1e-6),0,1);return[mix(p[i-1][0],p[i][0],k),mix(p[i-1][1],p[i][1],k)]}
   aim(t,p=this.pos){const d=V3(...t).sub(p);return[Math.atan2(-d.x,-d.z),Math.atan2(d.y,Math.hypot(d.x,d.z))]}
   baseFov(){const a=this.cam.aspect;return a>=1.2?clamp(2*Math.atan(Math.tan(39*Math.PI/180)/a)*180/Math.PI,44,64):mix(76,62,clamp((a-.5)/.7,0,1))}
-  go(id,T=1){const s=SPOTS.find(q=>q.id===id);if(!s)return;const q=this.near(...s.p)||s.p,fv=s.f||1;this.fovT=fv;
+  go(id,T=1){const s=SPOTS.find(q=>q.id===id);if(!s)return;if(this.tr?.id===id)T=0;const q=this.near(...s.p)||s.p,fv=s.f||1;this.fovT=fv;this.spot={id,x:q[0],z:q[1]};
     if(this.mode!=='in'){this.toIn(q,this.aim(s.t,V3(q[0],EYE,q[1])),fv);return}
     if(!T||matchMedia('(prefers-reduced-motion:reduce)').matches){this.tr=null;this.pos.set(q[0],EYE,q[1]);[this.yaw,this.pitch]=this.aim(s.t);this.fov=fv;this.touchView();this.on('move');return}
-    if(!this.walk(q,{fast:true,look:s.t})){this.pos.set(q[0],EYE,q[1]);[this.yaw,this.pitch]=this.aim(s.t);this.touchView()}}
+    if(this.walk(q,{fast:true,look:s.t}))this.tr.id=id;else{this.pos.set(q[0],EYE,q[1]);[this.yaw,this.pitch]=this.aim(s.t);this.touchView()}}
   turnTo(t){const[y,p]=this.aim(t);this.look2=[y,p];this.wake()}
   roomAt(x,z){let b=null;for(const r in ROOMS){if(r==='ext')continue;const q=ROOMS[r].b;if(x>=q[0]-.1&&x<=Math.min(q[3],9.5)+.1&&z>=q[2]-.1&&z<=q[5]+.1){b=r;if(r!=='par')break}}return b}
   step(dt,now){
     const o=this.orb;let mv=false;
-    if(this.tw){const w=this.tw;w.t+=dt/w.T;const k=ease(clamp(w.t,0,1));this.cam.position.lerpVectors(w.a.p,w.b.p,k);this.cam.quaternion.slerpQuaternions(w.a.q,w.b.q,k);this.cam.fov=mix(w.a.f,w.b.f,k);const ins=this.cam.position.y<2.58;if(ins!==this.inside)this.setInside(ins);if(w.t>=1){this.tw=null;w.end&&w.end()}mv=true}
+    if(this.tw){const w=this.tw;w.t+=this.rd/w.T;const k=ease(clamp(w.t,0,1));this.cam.position.lerpVectors(w.a.p,w.b.p,k);this.cam.quaternion.slerpQuaternions(w.a.q,w.b.q,k);this.cam.fov=mix(w.a.f,w.b.f,k);const ins=this.cam.position.y<2.58;if(ins!==this.inside)this.setInside(ins);if(w.t>=1){this.tw=null;w.end&&w.end()}mv=true}
     if(this.mode!=='in'){
       if(!this.tw&&o.enabled){const y=performance.now();mv=o.update()||mv}
       const d=V3(this.cam.position.x-4.45,this.cam.position.y,this.cam.position.z-5.1),hz=Math.hypot(d.x,d.z),el=Math.atan2(d.y,hz),lo=Math.min(1,this.top),on=el<1.25;const T=this.mode==='plan'?[9,9,9,9]:[on&&d.x/hz<-.3?lo:9,on&&d.x/hz>.3?lo:9,on&&d.z/hz<-.3?lo:9,on&&d.z/hz>.3?lo:9];const u=this.U.uCut.value,cv=[u.x,u.y,u.z,u.w].map((c,i)=>{const t=Math.min(T[i],2.75);c=Math.min(c,2.75);const n=Math.abs(t-c)<.004?t:mix(c,t,1-Math.exp(-dt*9));if(n!==c)mv=true;return n});u.set(...cv);const tt=this.mode==='plan'?1.25:this.top>=2.69?2.75:this.top;let c=Math.min(this.U.uTop.value,2.75);const nt=Math.abs(tt-c)<.004?tt:mix(c,tt,1-Math.exp(-dt*9));if(nt!==c)mv=true;this.U.uTop.value=nt;this.U.uKid.value=this.mode==='plan'?1.95:0;
       return mv}
     if(this.tw)return true;
     // path
-    if(this.tr){const r=this.tr;r.t+=dt/r.T;const k=clamp(r.t,0,1),e=k<.5?2*k*k:1-2*(1-k)*(1-k),s=e*r.len,p=this.at(s);this.pos.x=p[0];this.pos.z=p[1];
-      if(r.turn){const left=r.len-s,q=this.at(Math.min(r.len,s+.9));let y=this.yaw,pt=-.05;if(left>1.5&&Math.hypot(q[0]-p[0],q[1]-p[1])>.05){y=Math.atan2(-(q[0]-p[0]),-(q[1]-p[1]))}else if(r.look)[y,pt]=this.aim(r.look);const g=1-Math.exp(-dt*4.2);this.yaw+=angle(this.yaw,y)*g;this.pitch+=(pt-this.pitch)*g}
+    if(this.tr){const r=this.tr;r.t+=this.rd/r.T;const k=clamp(r.t,0,1),e=k<.5?2*k*k:1-2*(1-k)*(1-k),s=e*r.len,p=this.at(s);this.pos.x=p[0];this.pos.z=p[1];
+      if(r.turn){const left=r.len-s,q=this.at(Math.min(r.len,s+.9));let y=this.yaw,pt=-.05;if(left>1.5&&Math.hypot(q[0]-p[0],q[1]-p[1])>.05){y=Math.atan2(-(q[0]-p[0]),-(q[1]-p[1]))}else if(r.look)[y,pt]=this.aim(r.look);const g=1-Math.exp(-this.rd*4.8);this.yaw+=angle(this.yaw,y)*g;this.pitch+=(pt-this.pitch)*g}
       if(r.t>=1){this.tr=null;if(r.look)this.look2=this.aim(r.look)}mv=true;this.on('move')}
-    if(this.look2){const g=1-Math.exp(-dt*5),a=angle(this.yaw,this.look2[0]),b=this.look2[1]-this.pitch;this.yaw+=a*g;this.pitch+=b*g;if(Math.abs(a)+Math.abs(b)<.002)this.look2=null;mv=true}
+    if(this.look2){const g=1-Math.exp(-this.rd*5),a=angle(this.yaw,this.look2[0]),b=this.look2[1]-this.pitch;this.yaw+=a*g;this.pitch+=b*g;if(Math.abs(a)+Math.abs(b)<.002)this.look2=null;mv=true}
     // keys
     const K=this.keys,f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),r=(K.KeyD?1:0)-(K.KeyA?1:0),tn=(K.ArrowLeft||K.KeyQ?1:0)-(K.ArrowRight||K.KeyE?1:0),sp=K.ShiftLeft?3.2:1.9;
     if(f||r||tn){this.tr=null;this.look2=null}

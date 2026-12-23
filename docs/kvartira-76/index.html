@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="build" content="20261223-1">
+<meta name="build" content="20261223-2">
 <script>
 /* GitHub Pages lets a browser keep the page for 10 minutes. Ask the server for the current build; if it is newer, reload once.
    Change the build value above on every publish. */
@@ -12,13 +12,13 @@
     if(!m||m[1]===b)return;try{if(sessionStorage.getItem('kv76-build')===m[1])return;sessionStorage.setItem('kv76-build',m[1])}catch(e){}location.reload()}).catch(function(){})}catch(e){}})();
 </script>
 <title>Квартира 79,0 м²: 3D-модель с мебелью</title>
-<meta name="claude:search" content="Интерактивная 3D-модель квартиры 79,0 м² с мебелью и прогулкой по комнатам: кухня-гостиная с угловой кухней и стеллажом из ореха, детская на двоих с двухъярусной кроватью и выходом на балкон, спальня родителей с кабинетом в нише, две ванные, прихожая и длинный балкон. Просчитанный свет, день и вечер, вид сверху, план, площади комнат.">
+<meta name="claude:search" content="Интерактивная 3D-модель квартиры 79,0 м² с мебелью и прогулкой по комнатам: кухня-гостиная с угловой кухней и стеллажом из ореха, детская на двоих с двухъярусной кроватью и выходом на балкон, спальня родителей с кабинетом в нише, две ванные, прихожая и длинный балкон. Просчитанный свет, день и вечер, три стиля отделки, вид сверху, план, площади комнат.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2356634f'/%3E%3Cpath d='M14 50V22h22v28M36 50V32h14v18' fill='none' stroke='%23f4efe6' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
-<meta name="description" content="Квартира 79,0 м²: прогулка по комнатам в 3D, день и вечер, план и площади.">
+<meta name="description" content="Квартира 79,0 м²: прогулка по комнатам в 3D, день и вечер, три стиля отделки, план и площади.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Квартира 79,0 м²: дизайн-проект в 3D">
-<meta property="og:description" content="Пройдитесь по комнатам: кухня-гостиная, детская на двоих, спальня с кабинетом, две ванные и длинный балкон. День и вечер.">
+<meta property="og:description" content="Пройдитесь по комнатам: кухня-гостиная, детская на двоих, спальня с кабинетом, две ванные и длинный балкон. Три стиля отделки, день и вечер.">
 <meta property="og:image" content="https://southsideshanghai-star.github.io/SSS/kvartira-76/preview.jpg">
 <meta property="og:url" content="https://southsideshanghai-star.github.io/SSS/kvartira-76/">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -88,7 +88,7 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 #hint{left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 72px);transform:translateX(-50%);padding:10px 16px;font-size:15px;line-height:1.35;text-align:center;opacity:0!important;transition:opacity .5s;pointer-events:none!important;max-width:min(440px,calc(100% - 260px));text-wrap:balance}
 #hint.on{opacity:1!important}
 #busy{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:4px solid rgba(255,255,255,.55);border-top-color:var(--acc);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
-#load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:0 20px 44px;background:center/cover no-repeat url(m20/poster.webp);transition:opacity .6s;text-align:center;z-index:3}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:0 20px 44px;background:center/cover no-repeat url(m21/poster.webp);transition:opacity .6s;text-align:center;z-index:3}
 #load.off{opacity:0;pointer-events:none}
 #load>div{padding:14px 18px;width:min(360px,100%)}#load.err>div{width:min(520px,100%)}
 #ltxt{display:block;font-weight:600}.trk{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 4px}#bar{display:block;height:100%;width:0;background:var(--acc)}#pct{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -130,18 +130,18 @@ li b{font-weight:800}
 <body>
 <header class="band top">
   <h1>Квартира 79,0 м²: дизайн-проект в 3D</h1>
-  <p>Пройдитесь по комнатам, посмотрите квартиру сверху, включите вечерний свет. Стены, окна и двери стоят по планировке застройщика, мебель показана в реальном размере.</p>
+  <p>Пройдитесь по комнатам, посмотрите квартиру сверху, включите вечерний свет или другой стиль отделки. Стены, окна и двери стоят по планировке застройщика, мебель показана в реальном размере.</p>
 </header>
 
 <section>
-  <div class="fig3d" id="fig" data-mode="in" data-base="m20/">
+  <div class="fig3d" id="fig" data-mode="in" data-base="m21/">
     <canvas id="cv" tabindex="0" aria-label="3D-модель квартиры с мебелью. Стрелки и клавиши W, A, S, D двигают по комнатам"></canvas>
     <canvas id="fade" hidden></canvas>
     <div class="ui" id="labels"></div>
     <div class="ui ltop">
       <div class="pan seg" role="group" aria-label="Вид"><button data-mode="in" aria-pressed="true">Внутри</button><button data-mode="top" aria-pressed="false">Сверху</button><button data-mode="plan" aria-pressed="false">План</button></div>
       <span class="sp"></span>
-      <div class="pan seg" id="sty" hidden role="group" aria-label="Стиль отделки"><button data-style="jp" aria-label="Японди" title="Японди"><i style="background:#646d5d"></i><span class="t">Японди</span></button></div>
+      <div class="pan seg" id="sty" role="group" aria-label="Стиль отделки"><button data-style="jp" aria-label="Японди" title="Японди"><i style="background:#646d5d"></i><span class="t">Японди</span></button><button data-style="sc" aria-label="Скандинавский" title="Скандинавский"><i style="background:#c9d1d6"></i><span class="t">Скандинавский</span></button><button data-style="md" aria-label="Тёплый модерн" title="Тёплый модерн"><i style="background:#96785f"></i><span class="t">Тёплый модерн</span></button></div>
       <div class="pan seg" role="group" aria-label="Свет"><button data-eve="0">День</button><button data-eve="1">Вечер</button></div>
     </div>
     <button class="ui pan" id="map" aria-label="План квартиры: нажмите на комнату, чтобы пройти туда"><canvas id="mapc" width="404" height="444"></canvas></button>
@@ -157,7 +157,7 @@ li b{font-weight:800}
 <section class="band grid">
   <div class="planbox" id="planbox">
     <h2>План с мебелью</h2>
-    <div class="pl"><img src="m20/plan.webp" alt="План квартиры с мебелью, вид сверху" width="1200" height="1319" loading="lazy"><canvas id="plan-c" aria-hidden="true"></canvas><button data-go="hall" style="left:24.26%;top:55.86%"><b>01</b> Прихожая<span>10,1 м²</span></button><button data-go="liv" style="left:37.13%;top:73.87%"><b>02</b> Кухня-гостиная<span>24,3 м²</span></button><button data-go="bal" style="left:93.56%;top:54.05%"><b>03</b> Балкон<span>3,8 м²</span></button><button data-go="kid" style="left:73.76%;top:54.95%"><b>04</b> Детская<span>14,8 м²</span></button><button data-go="par" style="left:44.06%;top:26.13%"><b>05</b> Спальня<span>14,4 м²</span></button><button data-go="nook" style="left:80.20%;top:23.42%"><b>06</b> Кабинет<span>3,6 м²</span></button><button data-go="ens" style="left:14.36%;top:13.96%">Санузел<span>3,4 м²</span></button><button data-go="bath" style="left:18.81%;top:35.14%"><b>08</b> Ванная<span>4,6 м²</span></button></div>
+    <div class="pl"><img src="m21/plan.webp" alt="План квартиры с мебелью, вид сверху" width="1200" height="1319" loading="lazy"><canvas id="plan-c" aria-hidden="true"></canvas><button data-go="hall" style="left:24.26%;top:55.86%"><b>01</b> Прихожая<span>10,1 м²</span></button><button data-go="liv" style="left:37.13%;top:73.87%"><b>02</b> Кухня-гостиная<span>24,3 м²</span></button><button data-go="bal" style="left:93.56%;top:54.05%"><b>03</b> Балкон<span>3,8 м²</span></button><button data-go="kid" style="left:73.76%;top:54.95%"><b>04</b> Детская<span>14,8 м²</span></button><button data-go="par" style="left:44.06%;top:26.13%"><b>05</b> Спальня<span>14,4 м²</span></button><button data-go="nook" style="left:80.20%;top:23.42%"><b>06</b> Кабинет<span>3,6 м²</span></button><button data-go="ens" style="left:14.36%;top:13.96%">Санузел<span>3,4 м²</span></button><button data-go="bath" style="left:18.81%;top:35.14%"><b>08</b> Ванная<span>4,6 м²</span></button></div>
     <p class="small">Нажмите на комнату, чтобы войти в неё.</p>
   </div>
   <div class="side">
@@ -184,6 +184,6 @@ li b{font-weight:800}
 </section>
 <footer class="band foot">Часть предметов декора, текстуры и виды за окном — Poly Haven, свободная лицензия CC0. Вид за окном условный.</footer>
 <dialog id="dlg"><img alt=""><p></p></dialog>
-<script type="module" src="m20/app.js"></script>
+<script type="module" src="m21/app.js"></script>
 </body>
 </html>
