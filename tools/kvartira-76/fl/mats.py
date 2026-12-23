@@ -1,0 +1,28 @@
+# name: (texture set, colour key or hex, roughness, metal, normal strength)
+STY={
+ 'jp':dict(floor='#8d7153',tileF='#a2978a',tileW='#d3c9ba',tileA='#9c8f7d',wall='#e4ddd2',acc1='#b09c86',acc2='#8e957e',wood='#b08a63',woodD='#3f342c',white2='#ddd5c9',front='#646d5d',front2='#c3a27c',frontT='#646d5d',stone='#dcd5c9',sofa='#c3b8a6',sofaL='#cabfae',cush1='#a65d3c',cush2='#727a62',throw='#8a7f6c',duvet1='#c9bba6',duvet2='#8e957e',fabric='#a89a87',chairU='#c2a57c',pot='#b19b83',curtain='#dcd3c4',rugL='#e0d5c2',rugB='#dacdb9',metal='#23221f',brass='#a5834f',kid1='#d09a45',kid2='#8b9a83',kid3='#cf927b',kid4='#8199ab',walnut='#8a5f42',walnutD='#4a3528'),
+ 'sc':dict(floor='#cdbfa6',tileF='#c9c9c7',tileW='#eeeeeb',tileA='#c2cbd0',wall='#f3f2ee',acc1='#c9d1d6',acc2='#e4d5c9',wood='#d8bd97',woodD='#a78d70',white2='#f1f0ec',front='#efeeea',front2='#d9bf9b',frontT='#efeeea',stone='#ecebe7',sofa='#bcc0c2',sofaL='#c6cacc',cush1='#d6a646',cush2='#7890a5',throw='#e2d5c1',duvet1='#dfe5ea',duvet2='#e9d8cb',fabric='#cdd0d2',chairU='#e0d6c6',pot='#efeeeb',curtain='#f1f0ec',rugL='#efece6',rugB='#edeae5',metal='#2d2e30',brass='#b9b9b7',kid1='#e3b44f',kid2='#9cc2b4',kid3='#eab3a6',kid4='#86a9cf',walnut='#c9a67c',walnutD='#8f765a'),
+ 'md':dict(floor='#76543c',tileF='#5b5b57',tileW='#8b8c85',tileA='#4c5651',wall='#e6e0d8',acc1='#656b61',acc2='#7b6757',wood='#8c6243',woodD='#2f2722',white2='#d6cfc5',front='#3d3e3d',front2='#83593c',frontT='#3d3e3d',stone='#d9d3ca',sofa='#96785f',sofaL='#a0826a',cush1='#b0592f',cush2='#d8cab2',throw='#5b5f56',duvet1='#8a867d',duvet2='#ab7f60',fabric='#6b635b',chairU='#7a5338',pot='#3d3c3a',curtain='#cdc3b3',rugL='#cbbfae',rugB='#b9ab99',metal='#26241f',brass='#b08d57',kid1='#c98f3a',kid2='#7d8f6e',kid3='#b5674c',kid4='#6e8aa0',walnut='#7d5236',walnutD='#38281e')}
+M={
+ 'wall':('plaster','wall',.93,0,.5),'acc1':('plaster','acc1',.93,0,.8),'ceil':('plaster','#f4f1eb',.95,0,.3),'ext':('plaster','#d9d5cc',.95,0,1),'cap':('plain','#3a3733',.9,0,0),
+ 'floor':('floor','floor',.40,0,1),'tileF':('tileF','tileF',.38,0,1),'tileW':('tileW','tileW',.30,0,1),'mosaic':('mosaic','tileA',.22,0,1),
+ 'wood':('oak','wood',.52,0,.6),'woodD':('oak','woodD',.5,0,.6),'walnut':('walnut','walnut',.45,0,.6),'walnutD':('walnut','walnutD',.5,0,.6),'deck':('oak','#8d7760',.7,0,1),
+ 'white':('plain','#efece6',.45,0,0),'white2':('plain','white2',.48,0,0),'front':('plain','front',.42,0,0),'front2':('oak','front2',.5,0,.6),'frontT':('plain','frontT',.42,0,0),'gap':('plain','#161513',.9,0,0),'plinth':('plain','#2a2825',.6,0,0),
+ 'stone':('stone','stone',.22,0,0),'ceram':('plain','#ede8df',.25,0,0),'ceramW':('plain','#f6f5f2',.1,0,0),'pot':('stone','pot',.75,0,0),'potD':('stone','#4b4640',.7,0,0),'soil':('jute','#3a2d23',1,0,1),
+ 'sofa':('boucle','sofa',.95,0,1),'sofaL':('boucle','sofaL',.95,0,1),'pipe':('plain','sofa',.95,0,0),'cush1':('linen','cush1',.95,0,1),'cush2':('waffle','cush2',.95,0,1),'cush3':('boucle','#ded4c3',.95,0,1),'throw':('wool','throw',.95,0,1),
+ 'duvet1':('linen','duvet1',.95,0,1),'duvet2':('linen','duvet2',.95,0,1),'linen':('linen','#ece6db',.95,0,.8),'fabric':('wool','fabric',.95,0,1),'fabricL':('linen','fabric',.95,0,1),'chairU':('jute','chairU',.85,0,1),'curtain':('linen','curtain',.95,0,1),
+ 'rugL':('rug','rugL',1,0,1),'rugB':('rug','rugB',1,0,1),'rugK':('wool','#e6dccb',1,0,1.3),'mat':('jute','#77695a',1,0,1),'towel':('waffle','#e7dfd1',.95,0,1),'towel2':('waffle','cush2',.95,0,1),
+ 'metal':('plain','metal',.38,.6,0),'brass':('plain','brass',.3,1,0),'steel':('plain','#c4c5c4',.28,1,0),'chrome':('plain','#dcdddd',.09,1,0),'inox':('plain','#c9cac9',.36,1,0),'black':('plain','#1b1a19',.4,0,0),'blackG':('plain','#0b0b0c',.06,0,0),'rubber':('plain','#2b2a28',.8,0,0),
+ 'tv':('plain','#08090a',.07,0,0),'screen':('plain','#10151c',.1,0,0),'paper':('plain','#f3ecdd',.9,0,0),'shade':('linen','#efe6d5',.95,0,1),'cord':('plain','#2a2826',.8,0,0),
+ 'leather':('leather','#2c2825',.45,0,1),'leatherB':('leather','#8a5a3a',.45,0,1),'rattan':('jute','#a98455',.8,0,1),'bookP':('plain','#e9e1cf',.95,0,0),
+ 'book1':('plain','#a65d3c',.7,0,0),'book2':('plain','#4f5a4a',.7,0,0),'book3':('plain','#d8cbb2',.75,0,0),'book4':('plain','#3a3733',.7,0,0),'book5':('plain','#efe8da',.75,0,0),'book6':('plain','#8aa0aa',.7,0,0),
+ 'kid1':('waffle','kid1',.9,0,.8),'kid2':('waffle','kid2',.9,0,.8),'kid3':('waffle','kid3',.9,0,.8),'kid4':('waffle','kid4',.9,0,.8),'kp1':('plain','kid1',.5,0,0),'kp2':('plain','kid2',.5,0,0),'kp3':('plain','kid3',.5,0,0),'kp4':('plain','kid4',.5,0,0),'bear':('fur','#a37a55',1,0,1.3),
+ 'cat':('fur','#c99a68',1,0,.8),'catD':('fur','#ab7243',1,0,.8),'catW':('fur','#efe4d2',1,0,.8),'catN':('plain','#b9705f',.5,0,0),'bottle':('plain','#5a5128',.1,0,0),'green':('plain','#5c6e4c',.6,0,0),'tent':('linen','#e9e0cf',.95,0,1),'terra':('stone','#b06a4a',.85,0,0),
+ 'art':('art','#ffffff',.9,0,0),'mural':('mural','#ffffff',.93,0,0),'pampas':('fur','#d9c6a4',1,0,1),'branch':('oak','#5a4636',.9,0,1),'water':('plain','#7fa3a8',.03,0,0),'clock':('plain','#8fd3ff',.5,0,0),
+ # drawn by the viewer in its own way
+ 'glass':('N:glass','#ffffff',.02,0,0),'glassT':('N:glass','#ffffff',.02,0,0),'glassF':('N:frost','#eef2f0',.5,0,0),'mirror':('N:mirror','#ffffff',.02,1,0),
+ 'line':('N:line','#fff4e2',.5,0,0),'bulb':('N:bulb','#fff0d8',.5,0,0)}
+EMIT={'paper':1.0,'shade':.9}   # lit from the inside in the evening
+SCALE={'oak':1.3,'walnut':1.5,'floor':(2.26274,2.54558),'linen':.55,'boucle':.32,'waffle':.35,'wool':.5,'leather':.6,'plaster':2.4,'tileW':2.4,'tileF':2.4,'mosaic':.6,'stone':1.6,'rug':(1.0,1.0),'jute':.45,'fur':.35,'art':1,'mural':1,'plain':1}
+if __name__=='__main__':
+    import json;json.dump(dict(STY=STY,M=M,SCALE=SCALE,EMIT=EMIT),open('mats.json','w'))

@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="build" content="__BUILD__">
+<script>
+/* GitHub Pages lets a browser keep the page for 10 minutes. Ask the server for the current build; if it is newer, reload once.
+   Change the build value above on every publish. */
+(function(){try{var b=document.querySelector('meta[name=build]').content,u=location.href.split('#')[0];if(!/^https?:/.test(u))return;
+  fetch(u,{cache:'reload'}).then(function(r){return r.ok?r.text():''}).then(function(t){var m=/<meta name="build" content="([^"]+)"/.exec(t);
+    if(!m||m[1]===b)return;try{if(sessionStorage.getItem('kv76-build')===m[1])return;sessionStorage.setItem('kv76-build',m[1])}catch(e){}location.reload()}).catch(function(){})}catch(e){}})();
+</script>
+<title>Квартира 79,0 м²: 3D-модель с мебелью</title>
+<meta name="claude:search" content="Интерактивная 3D-модель квартиры 79,0 м² с мебелью и прогулкой по комнатам: кухня-гостиная с угловой кухней и стеллажом из ореха, детская на двоих с двухъярусной кроватью и выходом на балкон, спальня родителей с кабинетом в нише, две ванные, прихожая и длинный балкон. Просчитанный свет, день и вечер, три стиля отделки, вид сверху, план, площади комнат, фотореалистичные кадры.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2356634f'/%3E%3Cpath d='M14 50V22h22v28M36 50V32h14v18' fill='none' stroke='%23f4efe6' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
+<meta name="description" content="Квартира 79,0 м²: прогулка по комнатам в 3D, день и вечер, три стиля отделки, план и площади.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Квартира 79,0 м²: дизайн-проект в 3D">
+<meta property="og:description" content="Пройдитесь по комнатам: кухня-гостиная, детская на двоих, спальня с кабинетом, две ванные и длинный балкон. Три стиля отделки, день и вечер.">
+<meta property="og:image" content="https://southsideshanghai-star.github.io/SSS/kvartira-76/preview.jpg">
+<meta property="og:url" content="https://southsideshanghai-star.github.io/SSS/kvartira-76/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE calm and warm: an interior studio presenting a furnished flat to its future owners
+   IDEA walk through the finished flat; the maquette from above and the plan are one tap away
+   PICTURE the live model itself, lit by path-traced light: oak herringbone, sage kitchen, walnut wall unit
+   COLOUR warm white paper and dark ink; sage from the kitchen for active controls; the palette swatches change with the chosen style
+   TYPE Manrope 800 for titles, Manrope for text
+   LAYOUT title; the model with its controls on it; photos; plan left, palette, rooms and notes right; phone: stacked */
+:root{color-scheme:light dark;--bg:#fbfaf7;--ink:#1d1c1a;--mute:#66625b;--line:#e4e0d8;--scene:#ebe7e0;--acc:#56634f;--accT:#ffffff;--focus:#2f5bea;--glass:rgba(251,250,247,.9)}
+@media(prefers-color-scheme:dark){:root{--bg:#141412;--ink:#eceae5;--mute:#a7a39b;--line:#2e2d2a;--scene:#1d1c1a;--acc:#a9b89f;--accT:#141412;--glass:rgba(20,20,18,.86)}}
+:root[data-theme=light]{color-scheme:light;--bg:#fbfaf7;--ink:#1d1c1a;--mute:#66625b;--line:#e4e0d8;--scene:#ebe7e0;--acc:#56634f;--accT:#ffffff;--glass:rgba(251,250,247,.9)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141412;--ink:#eceae5;--mute:#a7a39b;--line:#2e2d2a;--scene:#1d1c1a;--acc:#a9b89f;--accT:#141412;--glass:rgba(20,20,18,.86)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+html.lock{overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{padding-block:clamp(16px,2vw,26px)}
+h1{font-weight:800;font-size:clamp(26px,3.4vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+.top p{margin:8px 0 0;color:var(--mute);max-width:78ch}
+button{font:600 15px/1.2 Manrope,system-ui,sans-serif;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.fig3d{position:relative;height:clamp(460px,80svh,1000px);background:var(--scene);overflow:hidden;isolation:isolate}
+.fig3d.max{position:fixed;inset:0;height:auto;z-index:50}
+.fig3d:fullscreen{height:100%}
+#cv,#fade{position:absolute;inset:0;width:100%;height:100%;display:block}
+#cv{touch-action:none;outline:0;cursor:grab}
+#cv:focus-visible{box-shadow:inset 0 0 0 3px var(--focus)}
+#fade{pointer-events:none;opacity:1}#fade.go{opacity:0;transition:opacity .6s ease}
+.ui{position:absolute;opacity:0;transition:opacity .5s;pointer-events:none}
+.on .ui{opacity:1;pointer-events:auto}
+.pan{background:var(--glass);border-radius:14px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 6px 22px rgba(0,0,0,.14)}
+.seg{display:flex;gap:2px;padding:4px}
+.seg button{min-height:40px;padding:0 14px;border:0;border-radius:10px;background:transparent;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--acc);color:var(--accT)}
+.seg i{width:14px;height:14px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.seg button[aria-pressed=true] i{box-shadow:0 0 0 2px var(--accT)}
+.seg svg,.ico svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ico{display:flex;gap:2px;padding:4px}.ico button{width:44px;height:40px;border:0;border-radius:10px;background:transparent;display:grid;place-items:center}
+@media(hover:hover){.seg button:not([aria-pressed=true]):hover,.ico button:hover{background:color-mix(in srgb,var(--ink) 9%,transparent)}}
+.ltop{left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));top:max(14px,env(safe-area-inset-top,0px));display:flex;flex-wrap:wrap;gap:10px;pointer-events:none!important}
+.ltop>*{pointer-events:auto}.ltop .sp{flex:1 1 0;pointer-events:none}
+.lbot{left:0;right:0;bottom:0;padding:0 0 max(14px,env(safe-area-inset-bottom,0px));display:flex;justify-content:center;pointer-events:none!important}
+#rooms{display:flex;gap:2px;padding:4px;max-width:calc(100% - 32px);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;pointer-events:auto}#rooms::-webkit-scrollbar{display:none}
+.chip{min-height:42px;padding:0 14px;border:0;border-radius:10px;background:transparent;white-space:nowrap;flex:none}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--accT)}
+#map{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 64px);width:clamp(112px,13vw,186px);padding:6px;border:0;cursor:pointer;line-height:0}
+#mapc{width:100%;height:auto;border-radius:9px;display:block}
+.zoom{right:max(16px,env(safe-area-inset-right,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 64px)}.zoom.ico{flex-direction:column}
+.fig3d[data-mode=in] #walls,.fig3d[data-mode=plan] #walls,.fig3d:not([data-mode=in]) #map,.fig3d[data-mode=in] #labels{display:none}
+#walls{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 64px);display:grid;grid-template-columns:auto auto;gap:0 14px;padding:10px 14px 4px;font-size:14px;width:190px}
+#walls output{justify-self:end;font-weight:600;font-variant-numeric:tabular-nums}#walls input{grid-column:1/-1}
+input[type=range]{-webkit-appearance:none;appearance:none;height:40px;background:transparent;width:100%;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--acc);border:2px solid var(--bg);box-shadow:0 0 0 1.5px var(--acc);margin-top:-9px}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
+#labels{inset:0;pointer-events:none!important}
+.lb{position:absolute;left:0;top:0;border:0;border-radius:9px;padding:5px 10px;background:var(--glass);box-shadow:0 1px 6px rgba(0,0,0,.18);font-size:14px;line-height:1.25;text-align:center;white-space:nowrap;pointer-events:auto}
+.fig3d[data-mode=top] .lb{padding:4px 9px;font-size:13px}.fig3d[data-mode=top] .lb span{display:none}
+.lb span{display:block;font-weight:400;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+#hint{left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom,0px)) + 72px);transform:translateX(-50%);padding:10px 16px;font-size:15px;line-height:1.35;text-align:center;opacity:0!important;transition:opacity .5s;pointer-events:none!important;max-width:min(440px,calc(100% - 260px));text-wrap:balance}
+#hint.on{opacity:1!important}
+#busy{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px;border-radius:50%;border:4px solid rgba(255,255,255,.55);border-top-color:var(--acc);animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(1turn)}}
+#load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;padding:0 20px 44px;background:center/cover no-repeat url(__M__/poster.webp);transition:opacity .6s;text-align:center;z-index:3}
+#load.off{opacity:0;pointer-events:none}
+#load>div{padding:14px 18px;width:min(360px,100%)}#load.err>div{width:min(520px,100%)}
+#ltxt{display:block;font-weight:600}.trk{display:block;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px 0 4px}#bar{display:block;height:100%;width:0;background:var(--acc)}#pct{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+h2{font-size:22px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
+.lead{margin:-4px 0 16px;color:var(--mute);max-width:70ch}
+#photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+#photos a{color:inherit;text-decoration:none;display:block}#photos a.w{grid-column:span 2;grid-row:span 2}
+#photos img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--scene)}#photos span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100dvh;color:#fff}dialog[open]{display:grid;place-content:center;gap:10px}dialog::backdrop{background:rgba(12,12,11,.92)}dialog img{max-width:96vw;max-height:86dvh;border-radius:8px;display:block}dialog p{margin:0;text-align:center}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+.side h2:not(:first-child){margin-top:32px}
+.pl{position:relative;aspect-ratio:404/444}
+.pl img,.pl canvas{position:absolute;inset:0;width:100%;height:100%;display:block}.pl canvas{opacity:0;transition:opacity .5s}.pl.live canvas{opacity:1}
+.pl button{position:absolute;transform:translate(-50%,-50%);border:0;border-radius:8px;padding:4px 9px;background:var(--glass);box-shadow:0 1px 5px rgba(0,0,0,.18);font-size:clamp(11px,1.15vw,14px);line-height:1.25;text-align:center;white-space:nowrap}
+.pl button b{font-weight:800}.pl button span{display:block;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
+.sd{margin:0 0 14px;color:var(--mute)}
+.pal{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.pal div{display:flex;flex-direction:column;gap:6px;font-size:13px;line-height:1.3}
+.pal span{display:block;aspect-ratio:1/1.1;border-radius:10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.pal b{font-weight:600;font-size:14px}
+.pal em{font-style:normal;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.no{color:var(--mute);width:2.6em;font-variant-numeric:tabular-nums}
+tr.sum td{border-bottom:0;font-weight:800}
+ul{margin:0;padding-left:1.2em}
+li{margin:0 0 10px}
+li b{font-weight:800}
+.small{font-size:14px;color:var(--mute);margin:14px 0 0}
+.foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
+@media(min-width:900px){.planbox{position:sticky;top:16px}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}#photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.fig3d{height:clamp(440px,78svh,760px)}.ltop{gap:8px;left:10px;right:10px;top:max(10px,env(safe-area-inset-top,0px))}.seg button{padding:0 11px;font-size:14px;min-height:38px}#sty .t{display:none}#sty button{padding:0 9px}#sty i{width:20px;height:20px}.eve0{display:none}#rooms{max-width:calc(100% - 20px)}#map{left:10px;width:106px;padding:5px}.zoom{right:10px}#zin,#zout{display:none}#walls{left:10px}#hint{bottom:auto;top:116px;max-width:calc(100% - 48px)}.lb{padding:3px 7px;font-size:12px}.lb span{font-size:11px}#photos{gap:10px}#photos span{font-size:13px}.pal{gap:6px}.pal div{font-size:12px}.pal b{font-size:13px}table{font-size:14px}th,td{padding:6px 4px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band top">
+  <h1>Квартира 79,0 м²: дизайн-проект в 3D</h1>
+  <p>Пройдитесь по комнатам, посмотрите квартиру сверху, включите вечерний свет или другой стиль отделки. Стены, окна и двери стоят по планировке застройщика, мебель показана в реальном размере.</p>
+</header>
+
+<section>
+  <div class="fig3d" id="fig" data-mode="in" data-base="__M__/">
+    <canvas id="cv" tabindex="0" aria-label="3D-модель квартиры с мебелью. Стрелки и клавиши W, A, S, D двигают по комнатам"></canvas>
+    <canvas id="fade" hidden></canvas>
+    <div class="ui" id="labels"></div>
+    <div class="ui ltop">
+      <div class="pan seg" role="group" aria-label="Вид"><button data-mode="in" aria-pressed="true">Внутри</button><button data-mode="top" aria-pressed="false">Сверху</button><button data-mode="plan" aria-pressed="false">План</button></div>
+      <span class="sp"></span>
+      <div class="pan seg" id="sty" role="group" aria-label="Стиль отделки"><button data-style="jp" aria-label="Японди" title="Японди"><i style="background:#646d5d"></i><span class="t">Японди</span></button><button data-style="sc" aria-label="Скандинавский" title="Скандинавский"><i style="background:#c9d1d6"></i><span class="t">Скандинавский</span></button><button data-style="md" aria-label="Тёплый модерн" title="Тёплый модерн"><i style="background:#96785f"></i><span class="t">Тёплый модерн</span></button></div>
+      <div class="pan seg" role="group" aria-label="Свет"><button data-eve="0">День</button><button data-eve="1">Вечер</button></div>
+    </div>
+    <button class="ui pan" id="map" aria-label="План квартиры: нажмите на комнату, чтобы пройти туда"><canvas id="mapc" width="404" height="444"></canvas></button>
+    <label class="ui pan" id="walls" for="cut"><span>Высота стен</span><output id="cut-o">2,7 м</output><input type="range" id="cut" min="0.3" max="2.7" step="0.1" value="2.7"></label>
+    <div class="ui pan ico zoom"><button id="full" aria-label="На весь экран" title="На весь экран"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="Отдалить" title="Отдалить"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+    <div class="ui lbot"><div class="pan" id="rooms" role="group" aria-label="Перейти в комнату"></div></div>
+    <div class="ui pan" id="hint" role="status"></div>
+    <div id="busy" hidden></div>
+    <div id="load"><div class="pan"><span id="ltxt">Открываю квартиру…</span><span class="trk"><span id="bar"></span></span><span id="pct">0 %</span></div></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2>Кадры</h2>
+  <p class="lead">Те же комнаты в студийном качестве: свет просчитан целиком, с тенями, бликами и отражениями. Нажмите на кадр, чтобы открыть его крупно.</p>
+  <div id="photos">__PHOTOS__</div>
+</section>
+
+<section class="band grid">
+  <div class="planbox" id="planbox">
+    <h2>План с мебелью</h2>
+    <div class="pl"><img src="__M__/plan.webp" alt="План квартиры с мебелью, вид сверху" width="1200" height="1319" loading="lazy"><canvas id="plan-c" aria-hidden="true"></canvas>__PLAN__</div>
+    <p class="small">Нажмите на комнату, чтобы войти в неё.</p>
+  </div>
+  <div class="side">
+    <h2 id="pal-h">Палитра</h2>
+    <p class="sd" id="sd"></p>
+    <div class="pal" id="pal"></div>
+    <h2>Комнаты</h2>
+    <table><thead><tr><th class="no">№</th><th>Помещение</th><th class="n">м²</th></tr></thead><tbody>
+    <tr><td class="no">01</td><td>Прихожая</td><td class="n">10,1</td></tr><tr><td class="no">02</td><td>Кухня-гостиная</td><td class="n">24,3</td></tr><tr><td class="no">03</td><td>Балкон вдоль детской и гостиной</td><td class="n">3,8</td></tr><tr><td class="no">04</td><td>Детская на двоих с балконом</td><td class="n">14,8</td></tr><tr><td class="no">05</td><td>Спальня родителей</td><td class="n">14,4</td></tr><tr><td class="no">06</td><td>Кабинет — ниша спальни</td><td class="n">3,6</td></tr><tr><td class="no">—</td><td>Санузел при спальне</td><td class="n">3,4</td></tr><tr><td class="no">08</td><td>Ванная</td><td class="n">4,6</td></tr><tr class="sum"><td></td><td>Всего</td><td class="n">79,0</td></tr></tbody></table>
+    <p class="small">Номера и площади — по плану застройщика. Потолок взят типовой, 2,7 м.</p>
+    <h2>Что где стоит</h2>
+    <ul>
+      <li><b>Кухня.</b> Угловая. Холодильник стоит в торце короткой стороны у прихожей, от варочной панели его отделяют метр столешницы и угол. Дальше по порядку: столешница с ящиками, угол, варочная панель с духовкой под ней, посудомоечная машина, мойка, ящики. Путь от холодильника к мойке и плите не пересекает проход. Над столешницей шкафы до потолка с подсветкой и встроенной микроволновкой, над мойкой открытые дубовые полки.</li>
+      <li><b>Столовая и гостиная.</b> Обеденный стол на четверых под двумя бумажными шарами. Диван с шезлонгом со стороны стола, поэтому путь к балкону свободен. Напротив встроенный стеллаж из ореха во всю стену с телевизором и подсветкой полок, между ними квадратный стол из ореха. У окна кресло для чтения, торшер и пахира в кадке.</li>
+      <li><b>Свет в гостиной.</b> Парящая панель на потолке со скрытой подсветкой и четырьмя спотами, свет под каждой полкой и под цоколем стеллажа, две световые линии на стене за диваном. Лучше всего видно в режиме «Вечер».</li>
+      <li><b>Детская на двоих.</b> Двухъярусная кровать 0,9 × 2 м у стены с росписью-горами, бортик верхнего яруса на 45 см выше матраса, внизу ящики. Стол 1,8 м на два рабочих места под окном, рядом полки для книг. Вигвам, круглый ковёр для игр, стеллаж с корзинами, шкаф на двоих. Проход к балкону свободен.</li>
+      <li><b>Спальня родителей и кабинет.</b> Кровать 1,6 × 2 м под мягким изголовьем с подсветкой, тумбы с лампами, шкаф с раздвижными дверями: он не мешает двери санузла. В нише у окна рабочий стол, кресло, полки и ещё один шкаф. На кровати спит рыжая кошка.</li>
+      <li><b>Прихожая.</b> Шкаф с зеркальной раздвижной дверью, скамья для обуви с крючками, зеркало в рост, узкая консоль у стены детской.</li>
+      <li><b>Ванные.</b> При спальне душ за стеклом, тумба с накладной раковиной и подвесной унитаз. Общая: ванна 1,7 м со стеклянной шторкой, тумба с раковиной, стиральная машина под столешницей, стеллаж для полотенец, унитаз.</li>
+      <li><b>Балкон.</b> Столик и два складных стула со стороны гостиной. Цветы стоят на полу внутри, за ограждением ничего не висит, само ограждение 1,2 м.</li>
+    </ul>
+    <p class="small">Размеры сняты с фотографии плана, возможна погрешность в несколько сантиметров. Мебель, отделка и цвета — предложение дизайнера, их легко поменять.</p>
+  </div>
+</section>
+<footer class="band foot">Часть предметов декора, текстуры и виды за окном — Poly Haven, свободная лицензия CC0. Вид за окном условный.</footer>
+<dialog id="dlg"><img alt=""><p></p></dialog>
+<script type="module" src="__M__/app.js"></script>
+</body>
+</html>
