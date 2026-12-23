@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="build" content="20261223-2">
+<meta name="build" content="20261223-3">
 <script>
 /* GitHub Pages lets a browser keep the page for 10 minutes. Ask the server for the current build; if it is newer, reload once.
    Change the build value above on every publish. */
@@ -12,7 +12,7 @@
     if(!m||m[1]===b)return;try{if(sessionStorage.getItem('kv76-build')===m[1])return;sessionStorage.setItem('kv76-build',m[1])}catch(e){}location.reload()}).catch(function(){})}catch(e){}})();
 </script>
 <title>Квартира 79,0 м²: 3D-модель с мебелью</title>
-<meta name="claude:search" content="Интерактивная 3D-модель квартиры 79,0 м² с мебелью и прогулкой по комнатам: кухня-гостиная с угловой кухней и стеллажом из ореха, детская на двоих с двухъярусной кроватью и выходом на балкон, спальня родителей с кабинетом в нише, две ванные, прихожая и длинный балкон. Просчитанный свет, день и вечер, три стиля отделки, вид сверху, план, площади комнат.">
+<meta name="claude:search" content="Интерактивная 3D-модель квартиры 79,0 м² с мебелью и прогулкой по комнатам: кухня-гостиная с угловой кухней и стеллажом из ореха, детская на двоих с двухъярусной кроватью и выходом на балкон, спальня родителей с кабинетом в нише, две ванные, прихожая и длинный балкон. Просчитанный свет, день и вечер, три стиля отделки, вид сверху, план, площади комнат, фотореалистичные кадры.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2356634f'/%3E%3Cpath d='M14 50V22h22v28M36 50V32h14v18' fill='none' stroke='%23f4efe6' stroke-width='5' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="description" content="Квартира 79,0 м²: прогулка по комнатам в 3D, день и вечер, три стиля отделки, план и площади.">
@@ -95,8 +95,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;bac
 h2{font-size:22px;line-height:1.15;margin:0 0 12px;letter-spacing:-.01em;text-wrap:balance}
 .lead{margin:-4px 0 16px;color:var(--mute);max-width:70ch}
 #photos{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-#photos a{color:inherit;text-decoration:none;display:block}#photos a.w{grid-column:span 2;grid-row:span 2}
-#photos img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--scene)}#photos span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
+#photos a{color:inherit;text-decoration:none;display:block}#photos a.w{grid-column:span 2;grid-row:span 2;display:flex;flex-direction:column}#photos a.w img{flex:1 0 auto}
+#photos img{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:var(--scene)}#photos span{display:block;font-size:14px;color:var(--mute);margin-top:6px}
 dialog{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100dvh;color:#fff}dialog[open]{display:grid;place-content:center;gap:10px}dialog::backdrop{background:rgba(12,12,11,.92)}dialog img{max-width:96vw;max-height:86dvh;border-radius:8px;display:block}dialog p{margin:0;text-align:center}
 .grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
 .side h2:not(:first-child){margin-top:32px}
@@ -122,7 +122,7 @@ li b{font-weight:800}
 .small{font-size:14px;color:var(--mute);margin:14px 0 0}
 .foot{color:var(--mute);font-size:14px;border-top:1px solid var(--line)}
 @media(min-width:900px){.planbox{position:sticky;top:16px}}
-@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}#photos{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}#photos{grid-template-columns:repeat(2,minmax(0,1fr))}#photos a.w{grid-row:auto}}
 @media(max-width:760px){.fig3d{height:clamp(440px,78svh,760px)}.ltop{gap:8px;left:10px;right:10px;top:max(10px,env(safe-area-inset-top,0px))}.seg button{padding:0 11px;font-size:14px;min-height:38px}#sty .t{display:none}#sty button{padding:0 9px}#sty i{width:20px;height:20px}.eve0{display:none}#rooms{max-width:calc(100% - 20px)}#map{left:10px;width:106px;padding:5px}.zoom{right:10px}#zin,#zout{display:none}#walls{left:10px}#hint{bottom:auto;top:116px;max-width:calc(100% - 48px)}.lb{padding:3px 7px;font-size:12px}.lb span{font-size:11px}#photos{gap:10px}#photos span{font-size:13px}.pal{gap:6px}.pal div{font-size:12px}.pal b{font-size:13px}table{font-size:14px}th,td{padding:6px 4px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -152,6 +152,12 @@ li b{font-weight:800}
     <div id="busy" hidden></div>
     <div id="load"><div class="pan"><span id="ltxt">Открываю квартиру…</span><span class="trk"><span id="bar"></span></span><span id="pct">0 %</span></div></div>
   </div>
+</section>
+
+<section class="band">
+  <h2>Кадры</h2>
+  <p class="lead">Те же комнаты в студийном качестве: свет просчитан целиком, с тенями, бликами и отражениями. Нажмите на кадр, чтобы открыть его крупно.</p>
+  <div id="photos"><a href="m21/photo/liv.webp" class="w"><img src="m21/photo/liv.webp" alt="Гостиная, день" width="1440" height="892" loading="lazy"><span>Гостиная, день</span></a><a href="m21/photo/kit.webp"><img src="m21/photo/kit.webp" alt="Кухня: холодильник отделён от плиты" width="1440" height="892" loading="lazy"><span>Кухня: холодильник отделён от плиты</span></a><a href="m21/photo/par.webp"><img src="m21/photo/par.webp" alt="Спальня родителей" width="1440" height="892" loading="lazy"><span>Спальня родителей</span></a><a href="m21/photo/kid.webp"><img src="m21/photo/kid.webp" alt="Детская на двоих" width="1440" height="892" loading="lazy"><span>Детская на двоих</span></a><a href="m21/photo/desk.webp"><img src="m21/photo/desk.webp" alt="Стол для учёбы" width="1440" height="892" loading="lazy"><span>Стол для учёбы</span></a><a href="m21/photo/live.webp" class="w"><img src="m21/photo/live.webp" alt="Гостиная, вечер" width="1440" height="892" loading="lazy"><span>Гостиная, вечер</span></a><a href="m21/photo/pare.webp"><img src="m21/photo/pare.webp" alt="Спальня, вечер" width="1440" height="892" loading="lazy"><span>Спальня, вечер</span></a><a href="m21/photo/bath.webp"><img src="m21/photo/bath.webp" alt="Ванная" width="1440" height="892" loading="lazy"><span>Ванная</span></a><a href="m21/photo/nook.webp"><img src="m21/photo/nook.webp" alt="Кабинет в нише" width="1440" height="892" loading="lazy"><span>Кабинет в нише</span></a><a href="m21/photo/hall.webp"><img src="m21/photo/hall.webp" alt="Прихожая" width="1440" height="892" loading="lazy"><span>Прихожая</span></a></div>
 </section>
 
 <section class="band grid">
